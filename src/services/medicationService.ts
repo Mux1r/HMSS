@@ -5,6 +5,8 @@ import { isOppositeLevel, kgRequestText } from '../lib/medicalKeywords';
 const STORAGE_KEY = 'hosp_medications_v2';
 const HASH_KEY = 'hosp_medications_hash';
 
+export type MedicationStatus = 'active' | 'discontinued' | 'suspended' | 'archived';
+
 export interface Medication {
   id: string;
   code: string;
@@ -43,6 +45,23 @@ export interface Medication {
   // 價格
   priceNhi?: number;
   priceRegular?: number;
+  // 院內 HIS 擴充欄位（來自 O:\runtime\EXE\os99_*）
+  status?: MedicationStatus;
+  statusCode?: string;
+  substituteCode?: string;
+  appearance?: string;
+  changeNote?: string;
+  hisUpdatedAt?: string;
+  renalDosing?: Record<string, number>;
+  tdmRequired?: boolean;
+  skinTestRequired?: boolean;
+  manufacturer?: string;
+  licenseNo?: string;
+}
+
+/** 是否為停用／暫停／歷史品項（AI 推薦排除、一般搜尋降權並顯示警示） */
+export function isMedicationInactive(m: Pick<Medication, 'status'>): boolean {
+  return m.status === 'discontinued' || m.status === 'suspended' || m.status === 'archived';
 }
 
 const ATC_SYSTEM: Record<string, string> = {
@@ -176,6 +195,20 @@ const mapSupabaseRow = (row: any): Medication => {
     avoidMyasthenia: row.avoid_myasthenia || '',
     priceNhi: row.price_nhi ?? undefined,
     priceRegular: row.price_regular ?? undefined,
+    status: (row.status as MedicationStatus) || 'active',
+    statusCode: row.status_code || '',
+    substituteCode: row.substitute_code || '',
+    appearance: row.appearance || '',
+    changeNote: row.change_note || '',
+    hisUpdatedAt: row.his_updated_at || '',
+    renalDosing:
+      row.renal_dosing && typeof row.renal_dosing === 'object' && !Array.isArray(row.renal_dosing)
+        ? row.renal_dosing
+        : undefined,
+    tdmRequired: Boolean(row.tdm_required),
+    skinTestRequired: Boolean(row.skin_test_required),
+    manufacturer: row.manufacturer || '',
+    licenseNo: row.license_no || '',
     searchKeywords: [
       code, row.generic_name, row.brand_name, row.chinese_name,
       row.component, row.bag_label_name, atcCode, dosageForm,

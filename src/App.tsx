@@ -424,9 +424,11 @@ const SharpStar = ({
 import {
   localMedicationService,
   Medication,
+  isMedicationInactive,
   searchKg,
   KgResult,
 } from "./services/medicationService";
+import { MedHisDetails, MedStatusBadge } from "./components/MedHisDetails";
 import { consumeJustUpdated } from "./lib/appUpdate";
 import { consumeStaleEphemeral, isDeviceRemembered } from "./lib/device";
 
@@ -1154,10 +1156,12 @@ const [isSyncing, setIsSyncing] = useState(false);
     const nameHit = (m: Medication) =>
       ingredientMatches([m.component, m.genericName, m.chineseName, m.brandName], ingredient);
 
-    // 1. 建立候選池：成分名與 ATC 一致者最優先，其次成分名，再其次 ATC，最後同類。
+    // 1. 建立候選池（僅從現行啟用藥中推薦，排除已停用／暫停／歷史品項）：
+    //    成分名與 ATC 一致者最優先，其次成分名，再其次 ATC，最後同類。
+    const activeMeds = medications.filter((m) => !isMedicationInactive(m));
     const atc = (atcCode || "").trim().toUpperCase();
-    const atcPool = atc.length >= 7 ? medications.filter((m) => atcMatches(m.atcCode, atc)) : [];
-    const namePool = medications.filter(nameHit);
+    const atcPool = atc.length >= 7 ? activeMeds.filter((m) => atcMatches(m.atcCode, atc)) : [];
+    const namePool = activeMeds.filter(nameHit);
     const both = atcPool.filter(nameHit);
     let candidates: Medication[];
     let kind: MatchKind;
@@ -1171,7 +1175,7 @@ const [isSyncing, setIsSyncing] = useState(false);
       candidates = atcPool;
       kind = "atc";
     } else if (atc.length >= 5) {
-      candidates = medications.filter((m) => atcMatches(m.atcCode, atc.slice(0, 5)));
+      candidates = activeMeds.filter((m) => atcMatches(m.atcCode, atc.slice(0, 5)));
       kind = "class";
     } else {
       return [];
@@ -1984,6 +1988,11 @@ ${query}`;
         // 5. 劑型常用度微調：全身性(口服/針劑)優先於局部劑型，口服固體又優先於液體。
         //    分數刻意小，僅打破同分，不影響臨床匹配大權重。
         score += formPrefScore(m.code) / tieOnly;
+
+        // 6. 停用／暫停／歷史品項降權，讓現行啟用藥優先顯示（但精確輸入代碼仍可查到並跳轉替代藥）
+        if (isMedicationInactive(m)) {
+          score -= 3500;
+        }
 
         return score;
       };
@@ -3260,6 +3269,7 @@ ${query}`;
                               onTouchMove={cancelLongPress}
                               className={cn(
                                 "medication-card group bg-transparent border border-transparent p-2 md:p-2.5 rounded-xl transition-all flex flex-col gap-1 items-start relative overflow-hidden select-none",
+                                isMedicationInactive(med) && "opacity-60",
                                 theme === "dark"
                                   ? "hover:bg-white/[0.05] hover:shadow-2xl cursor-pointer"
                                   : "hover:bg-white hover:shadow-xl hover:shadow-slate-200/60 cursor-pointer",
@@ -3295,6 +3305,7 @@ ${query}`;
                                       >
                                         <span>{med.code}</span>
                                       </button>
+                                      <MedStatusBadge med={med} theme={theme} compact />
                                       <span
                                         className={cn(
                                           "text-[10px] font-bold uppercase tracking-wider truncate",
@@ -4195,6 +4206,18 @@ ${query}`;
                   </div>
                 </div>
 
+                {/* ── 院內 HIS 擴充欄位（狀態／替代藥／臨床安全／外觀／異動／腎功能調整／藥廠） ── */}
+                <div className="mt-4">
+                  <MedHisDetails
+                    med={selectedMed}
+                    allMeds={medications}
+                    theme={theme}
+                    onSelectMed={(target) => setSelectedMed(target)}
+                    onSearchCode={(code) => setSearchQuery(code)}
+                    onCopyCode={handleCopyCode}
+                  />
+                </div>
+
                 {/* ── 適應症 ── */}
                 {selectedMed.indications && (
                   <div className={cn("border-t mt-6 pt-5", theme === "dark" ? "border-white/[0.07]" : "border-slate-100")}>
@@ -4384,6 +4407,25 @@ ${query}`;
                     <span className={cn("w-12 shrink-0 text-xs pt-0.5", theme === "dark" ? "text-zinc-500" : "text-slate-400")}>藥理</span>
                     <button onClick={() => setSearchQuery(selectedMed.pharmacologicalClass)} className={cn("flex-1 text-left leading-relaxed hover:text-brand-accent transition-colors", theme === "dark" ? "text-zinc-200" : "text-slate-700")}>{selectedMed.pharmacologicalClass}</button>
                   </div>
+                </div>
+
+                {/* 院內 HIS 擴充欄位 */}
+                <div className="mt-3">
+                  <MedHisDetails
+                    med={selectedMed}
+                    allMeds={medications}
+                    theme={theme}
+                    compact
+                    onSelectMed={(target) => {
+                      setSelectedMed(target);
+                      setMobileExpanded(true);
+                    }}
+                    onSearchCode={(code) => {
+                      setSearchQuery(code);
+                      closeDetail();
+                    }}
+                    onCopyCode={handleCopyCode}
+                  />
                 </div>
 
                 {/* 適應症 */}
