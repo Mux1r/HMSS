@@ -1,7 +1,13 @@
 import type { ReactNode } from "react";
-import { ArrowRight, ExternalLink, AlertTriangle } from "lucide-react";
+import { ArrowRight, ExternalLink, AlertTriangle, FileText } from "lucide-react";
 import { cn } from "../lib/utils";
 import { isMedicationInactive, type Medication, type MedicationStatus } from "../services/medicationService";
+import {
+  formatTaiwanLicenseNo,
+  getTfdaLeafletUrl,
+  NHI_DRUG_SEARCH_URL,
+  TFDA_LIC_SEARCH_URL,
+} from "../lib/leafletLinks";
 
 const STATUS_META: Record<MedicationStatus, { label: string; dark: string; light: string }> = {
   active: {
@@ -148,39 +154,75 @@ export function MedHisDetails({
     infoRows.push({
       label: "健保碼",
       value: (
-        <button
-          onClick={() => onCopyCode(med.nhiCode!)}
-          className="font-mono hover:text-brand-accent transition-colors cursor-pointer"
-          title="點擊複製健保代碼"
-        >
-          {med.nhiCode}
-        </button>
+        <div className="flex items-center flex-wrap gap-2">
+          <button
+            onClick={() => onCopyCode(med.nhiCode!)}
+            className="font-mono hover:text-brand-accent transition-colors cursor-pointer"
+            title="點擊複製健保代碼"
+          >
+            {med.nhiCode}
+          </button>
+          <a
+            href={NHI_DRUG_SEARCH_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => onCopyCode(med.nhiCode!)}
+            className={cn(
+              "inline-flex items-center gap-1 text-[11px] underline underline-offset-2",
+              dark ? "text-emerald-400/85 hover:text-emerald-300" : "text-emerald-700 hover:text-emerald-800",
+            )}
+            title="複製健保代碼並前往健保署用藥品項查詢"
+          >
+            健保查詢 <ExternalLink className="w-3 h-3" />
+          </a>
+        </div>
       ),
     });
   }
-  if (med.licenseNo) {
+  const formattedLicense = formatTaiwanLicenseNo(med.licenseNo, med.nhiCode);
+  const leafletUrl = getTfdaLeafletUrl(med.licenseNo, med.nhiCode);
+  if (med.licenseNo || formattedLicense) {
+    const copyLic = formattedLicense || med.licenseNo!;
     infoRows.push({
-      label: "許可證",
+      label: "仿單證號",
       value: (
         <div className="flex items-center flex-wrap gap-2">
           <button
-            onClick={() => onCopyCode(med.licenseNo!)}
+            onClick={() => onCopyCode(copyLic)}
             className="font-mono hover:text-brand-accent transition-colors cursor-pointer"
             title="點擊複製許可證字號"
           >
-            {med.licenseNo}
+            {formattedLicense || med.licenseNo}
           </button>
+          {leafletUrl && (
+            <a
+              href={leafletUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(
+                "inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-bold transition-colors",
+                dark
+                  ? "bg-sky-500/15 border-sky-500/30 text-sky-300 hover:bg-sky-500/25"
+                  : "bg-sky-50 border-sky-200 text-sky-700 hover:bg-sky-100",
+              )}
+              title="直接開啟衛福部食藥署官方電子仿單"
+            >
+              <FileText className="w-3 h-3" />
+              官方仿單 <ExternalLink className="w-3 h-3" />
+            </a>
+          )}
           <a
-            href="https://lmspiq.fda.gov.tw/web/DRPIQ/DRPIQLicSearch"
+            href={TFDA_LIC_SEARCH_URL}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => onCopyCode(copyLic)}
             className={cn(
               "inline-flex items-center gap-1 text-[11px] underline underline-offset-2",
-              dark ? "text-sky-400/80 hover:text-sky-300" : "text-sky-600 hover:text-sky-700",
+              dark ? "text-zinc-400 hover:text-zinc-200" : "text-slate-500 hover:text-slate-700",
             )}
-            title="前往食藥署查詢仿單與外觀"
+            title="複製證號並前往食藥署許可證查詢系統"
           >
-            TFDA 查詢 <ExternalLink className="w-3 h-3" />
+            TFDA 搜尋 <ExternalLink className="w-3 h-3" />
           </a>
         </div>
       ),
