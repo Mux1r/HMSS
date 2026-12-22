@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hmss-v3';
+const CACHE_NAME = 'hmss-v4';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

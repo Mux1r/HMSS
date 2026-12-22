@@ -2510,7 +2510,12 @@ ${query}`;
             )}
           </button>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-3">
+            <img
+              src="./icon-192.png?v=2"
+              alt="Rixvia"
+              className="w-8 h-8 rounded-[22%] shadow-sm ring-1 ring-black/5 dark:ring-white/15 shrink-0 select-none"
+            />
             {/* Segmented Tab Switcher */}
             <div
               data-tour="mode"
@@ -4533,16 +4538,15 @@ ${query}`;
                     : "border-slate-100 bg-slate-50",
                 )}
               >
-                <div className="flex items-center gap-2.5">
-                  <div className={cn(
-                    "p-1.5 rounded-xl flex items-center justify-center shrink-0",
-                    theme === "dark" ? "bg-brand-accent/15 text-brand-accent" : "bg-brand-accent/10 text-brand-accent"
-                  )}>
-                    <HelpCircle className="w-4 h-4" />
-                  </div>
+                <div className="flex items-center gap-3">
+                  <img
+                    src="./icon-192.png?v=2"
+                    alt="Rixvia"
+                    className="w-9 h-9 rounded-[22%] shadow-sm ring-1 ring-black/5 dark:ring-white/15 shrink-0"
+                  />
                   <div>
                     <h3 className="text-sm font-bold tracking-tight">
-                      使用說明
+                      Rixvia 使用說明
                     </h3>
                     <p className={cn(
                       "text-[10px] mt-0.5",
