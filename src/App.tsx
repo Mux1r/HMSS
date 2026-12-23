@@ -2386,7 +2386,12 @@ ${query}`;
                   </button>
                 </div>
 
-                <p className={cn("text-center text-[10px] pt-1", muted)}>
+                {/* 關於：App 圖示放這裡，不放 top bar（彩色圖示夾在線條按鈕中間會像貼上去的） */}
+                <div className="flex flex-col items-center pt-4">
+                  <img src={appIconSrc} alt="" className="w-16 h-16 rounded-[22%] shadow-md" />
+                  <p className="text-sm font-bold mt-2.5">Rixvia</p>
+                </div>
+                <p className={cn("text-center text-[10px]", muted)}>
                   HMSS v{__APP_VERSION__} · 僅供醫療專業人員參考 ·{" "}
                   <a href="./privacy.html" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-brand-accent">
                     隱私權政策
@@ -2617,11 +2622,6 @@ ${query}`;
           </button>
 
           <div className="flex items-center gap-3">
-            <img
-              src={appIconSrc}
-              alt="Rixvia"
-              className="w-8 h-8 rounded-[22%] shadow-sm ring-1 ring-black/5 dark:ring-white/15 shrink-0 select-none"
-            />
             {/* Segmented Tab Switcher */}
             <div
               data-tour="mode"

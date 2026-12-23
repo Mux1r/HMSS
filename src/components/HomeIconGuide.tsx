@@ -31,24 +31,28 @@ export default function HomeIconGuide({ open, platform, iconStyle, iconSrc, them
     }
   };
 
+  const copyStep = (
+    <>
+      先複製專用連結
+      <span className="mt-1.5 flex items-center gap-2">
+        <span className={cn("flex-1 min-w-0 break-all select-all rounded-lg px-2.5 py-2 text-[11px]", dark ? "bg-white/5" : "bg-slate-100")}>
+          {link}
+        </span>
+        <button
+          onClick={copy}
+          className="shrink-0 h-9 px-3 rounded-full bg-brand-accent text-white text-xs font-bold flex items-center gap-1.5"
+        >
+          {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+          <span aria-live="polite">{copied ? "已複製" : "複製"}</span>
+        </button>
+      </span>
+    </>
+  );
+
   const steps: ReactNode[] =
     platform === "ios"
       ? [
-          <>
-            複製專用連結
-            <span className="mt-1.5 flex items-center gap-2">
-              <span className={cn("flex-1 min-w-0 break-all select-all rounded-lg px-2.5 py-2 text-[11px]", dark ? "bg-white/5" : "bg-slate-100")}>
-                {link}
-              </span>
-              <button
-                onClick={copy}
-                className="shrink-0 h-9 px-3 rounded-full bg-brand-accent text-white text-xs font-bold flex items-center gap-1.5"
-              >
-                {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                <span aria-live="polite">{copied ? "已複製" : "複製"}</span>
-              </button>
-            </span>
-          </>,
+          copyStep,
           "打開 Safari，貼上連結並前往",
           "點「分享」（找不到就先點「⋯」），選「加入主畫面」，再按「加入」",
           "打開新的 Rixvia，重新登入",
@@ -56,14 +60,16 @@ export default function HomeIconGuide({ open, platform, iconStyle, iconSrc, them
         ]
       : platform === "windows"
       ? [
+          copyStep,
           "在「開始」選單找到 Rixvia，按右鍵選「解除安裝」",
-          "打開原本安裝時用的瀏覽器（Chrome 或 Edge），進入 Rixvia",
+          "打開原本安裝時用的瀏覽器（Chrome 或 Edge），貼上連結",
           "打開控制中心，點「安裝 App」",
           "如果之前有釘選在工作列，請重新釘選",
         ]
       : [
+          copyStep,
           "長按主畫面上的 Rixvia，選「解除安裝」或「移除」",
-          "打開原本安裝時用的瀏覽器（通常是 Chrome），進入 Rixvia",
+          "打開原本安裝時用的瀏覽器（通常是 Chrome），貼上連結",
           "打開控制中心，點「安裝 App」",
         ];
 
