@@ -963,6 +963,23 @@ const [isSyncing, setIsSyncing] = useState(false);
     return "dark";
   });
 
+  const [iconStyle, setIconStyle] = useState<"pro" | "mascot">(() =>
+    typeof window !== "undefined" && localStorage.getItem("hmss_icon_style") === "mascot"
+      ? "mascot"
+      : "pro",
+  );
+  const appIconSrc = iconStyle === "mascot" ? "./mascot-192.png?v=3" : "./icon-192.png?v=3";
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("hmss_icon_style", iconStyle);
+    } catch {}
+    const fav = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (fav) fav.href = iconStyle === "mascot" ? "./mascot-favicon.png?v=3" : "./favicon.png?v=3";
+    const apple = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
+    if (apple) apple.href = iconStyle === "mascot" ? "./mascot-192.png?v=3" : "./apple-touch-icon.png?v=3";
+  }, [iconStyle]);
+
   // --- Browser Back Button & Navigation Sync ---
   const isNavigatingRef = useRef(false);
 
@@ -2239,6 +2256,55 @@ ${query}`;
                   </div>
 
                   <div className="flex items-center justify-between gap-3 px-4 py-3">
+                    <span className="text-sm font-bold">圖示風格</span>
+                    <div
+                      className={cn(
+                        "w-44 p-1 rounded-xl flex items-center gap-1 border relative transition-colors h-10",
+                        theme === "dark" ? "bg-white/5 border-white/10" : "bg-slate-100 border-slate-200",
+                      )}
+                    >
+                      <motion.div
+                        className={cn(
+                          "absolute h-[calc(100%-8px)] rounded-lg shadow-md z-0",
+                          theme === "dark" ? "bg-zinc-800 border border-white/10" : "bg-white border border-slate-200",
+                        )}
+                        initial={false}
+                        animate={{
+                          left: iconStyle === "mascot" ? "calc(50% + 1px)" : "4px",
+                          width: "calc(50% - 5px)",
+                        }}
+                        transition={{ type: "spring", bounce: 0.1, duration: 0.5 }}
+                      />
+                      <button
+                        onClick={() => setIconStyle("pro")}
+                        aria-pressed={iconStyle === "pro"}
+                        className={cn(
+                          "relative z-10 flex-1 h-full rounded-lg transition-colors flex items-center justify-center gap-1.5 text-xs font-bold",
+                          iconStyle === "pro"
+                            ? theme === "dark" ? "text-white" : "text-slate-800"
+                            : "text-zinc-500 hover:text-zinc-400",
+                        )}
+                      >
+                        <img src="./icon-192.png?v=3" alt="" className="w-4 h-4 rounded-[22%] shrink-0" />
+                        原始
+                      </button>
+                      <button
+                        onClick={() => setIconStyle("mascot")}
+                        aria-pressed={iconStyle === "mascot"}
+                        className={cn(
+                          "relative z-10 flex-1 h-full rounded-lg transition-colors flex items-center justify-center gap-1.5 text-xs font-bold",
+                          iconStyle === "mascot"
+                            ? theme === "dark" ? "text-white" : "text-slate-800"
+                            : "text-zinc-500 hover:text-zinc-400",
+                        )}
+                      >
+                        <img src="./mascot-192.png?v=3" alt="" className="w-4 h-4 rounded-[22%] shrink-0" />
+                        醫療姬
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 px-4 py-3">
                     <div className="min-w-0">
                       <p className="text-sm font-bold">藥品資料</p>
                       <p className={cn("text-[11px] truncate", muted)}>
@@ -2512,7 +2578,7 @@ ${query}`;
 
           <div className="flex items-center gap-3">
             <img
-              src="./icon-192.png?v=2"
+              src={appIconSrc}
               alt="Rixvia"
               className="w-8 h-8 rounded-[22%] shadow-sm ring-1 ring-black/5 dark:ring-white/15 shrink-0 select-none"
             />
@@ -4540,7 +4606,7 @@ ${query}`;
               >
                 <div className="flex items-center gap-3">
                   <img
-                    src="./icon-192.png?v=2"
+                    src={appIconSrc}
                     alt="Rixvia"
                     className="w-9 h-9 rounded-[22%] shadow-sm ring-1 ring-black/5 dark:ring-white/15 shrink-0"
                   />
