@@ -1,7 +1,7 @@
 {
   "name": "react-example",
   "private": true,
-  "version": "3.19.0",
+  "version": "3.20.0",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
@@ -11,7 +11,7 @@
     "lint": "tsc --noEmit",
     "eval:kg": "node scripts/kg-eval.ts",
     "sync:his": "node scripts/sync-his.mjs",
-    "test": "node src/lib/formulary.test.ts && node src/lib/medicalKeywords.test.ts && node src/lib/groq.test.ts && node src/lib/device.test.ts && node src/lib/folders.test.ts && node src/lib/leafletLinks.test.ts && node scripts/his-sync.test.mjs"
+    "test": "node src/lib/formulary.test.ts && node src/lib/medicalKeywords.test.ts && node src/lib/groq.test.ts && node src/lib/device.test.ts && node src/lib/folders.test.ts && node src/lib/leafletLinks.test.ts && node src/lib/homeIcon.test.ts && node scripts/his-sync.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.108.2",

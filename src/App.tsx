@@ -46,6 +46,8 @@ import ApiKeySetup from "./components/ApiKeySetup";
 import Feedback from "./components/Feedback";
 import FavoritesPage from "./components/FavoritesPage";
 import Tour, { type TourStep } from "./components/Tour";
+import HomeIconGuide from "./components/HomeIconGuide";
+import { installPlatform, type IconStyle } from "./lib/homeIcon";
 import { EMPTY_FOLDERS, mergeFolders, normalizeFolders, type FavoriteFolders } from "./lib/folders";
 import {
   GROQ_MODEL,
@@ -962,6 +964,38 @@ const [isSyncing, setIsSyncing] = useState(false);
     }
     return "dark";
   });
+
+  const [iconStyle, setIconStyle] = useState<IconStyle>(() =>
+    typeof window !== "undefined" && localStorage.getItem("hmss_icon_style") === "mascot"
+      ? "mascot"
+      : "pro",
+  );
+  const appIconSrc = iconStyle === "mascot" ? "./mascot-192.png?v=3" : "./icon-192.png?v=3";
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("hmss_icon_style", iconStyle);
+    } catch {}
+    const fav = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (fav) fav.href = iconStyle === "mascot" ? "./mascot-favicon.png?v=3" : "./favicon.png?v=3";
+    const apple = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
+    if (apple) apple.href = iconStyle === "mascot" ? "./mascot-192.png?v=3" : "./apple-touch-icon.png?v=3";
+    const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+    if (manifest) manifest.href = iconStyle === "mascot" ? "./manifest-mascot.json?v=2" : "./manifest.json?v=7";
+  }, [iconStyle]);
+
+  // 已安裝的 app 圖示不會跟著變，切換後引導使用者重新加入
+  const [isIconGuideOpen, setIsIconGuideOpen] = useState(false);
+  const iconGuidePlatform = isStandalone ? installPlatform(navigator.userAgent, navigator.maxTouchPoints) : null;
+  const chooseIconStyle = (style: IconStyle) => {
+    if (style === iconStyle) return;
+    setIconStyle(style);
+    // 拿掉專用連結的 ?icon=，不然重新整理會蓋掉剛選的
+    if (new URLSearchParams(window.location.search).has("icon")) {
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+    }
+    if (iconGuidePlatform && localStorage.getItem("hmss_icon_guide_off") !== "1") setIsIconGuideOpen(true);
+  };
 
   // --- Browser Back Button & Navigation Sync ---
   const isNavigatingRef = useRef(false);
@@ -2101,7 +2135,11 @@ ${query}`;
             <div className={cn("shrink-0 border-b", theme === "dark" ? "border-white/10" : "border-slate-200")}>
               <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <img src="./splash.webp" alt="" className="w-9 h-9 rounded-full shrink-0" />
+                  <img
+                    src={iconStyle === "mascot" ? "./splash.webp" : appIconSrc}
+                    alt=""
+                    className={cn("w-9 h-9 shrink-0", iconStyle === "mascot" ? "rounded-full" : "rounded-[22%]")}
+                  />
                   <div>
                     <h2 id="control-center-title" className="text-base font-bold leading-tight">控制中心</h2>
                     <p className={cn("text-[11px]", muted)}>Rixvia</p>
@@ -2250,6 +2288,55 @@ ${query}`;
                   </div>
 
                   <div className="flex items-center justify-between gap-3 px-4 py-3">
+                    <span className="text-sm font-bold">圖示風格</span>
+                    <div
+                      className={cn(
+                        "w-44 p-1 rounded-xl flex items-center gap-1 border relative transition-colors h-10",
+                        theme === "dark" ? "bg-white/5 border-white/10" : "bg-slate-100 border-slate-200",
+                      )}
+                    >
+                      <motion.div
+                        className={cn(
+                          "absolute h-[calc(100%-8px)] rounded-lg shadow-md z-0",
+                          theme === "dark" ? "bg-zinc-800 border border-white/10" : "bg-white border border-slate-200",
+                        )}
+                        initial={false}
+                        animate={{
+                          left: iconStyle === "mascot" ? "calc(50% + 1px)" : "4px",
+                          width: "calc(50% - 5px)",
+                        }}
+                        transition={{ type: "spring", bounce: 0.1, duration: 0.5 }}
+                      />
+                      <button
+                        onClick={() => chooseIconStyle("pro")}
+                        aria-pressed={iconStyle === "pro"}
+                        className={cn(
+                          "relative z-10 flex-1 h-full rounded-lg transition-colors flex items-center justify-center gap-1.5 text-xs font-bold",
+                          iconStyle === "pro"
+                            ? theme === "dark" ? "text-white" : "text-slate-800"
+                            : "text-zinc-500 hover:text-zinc-400",
+                        )}
+                      >
+                        <img src="./icon-192.png?v=3" alt="" className="w-4 h-4 rounded-[22%] shrink-0" />
+                        原始
+                      </button>
+                      <button
+                        onClick={() => chooseIconStyle("mascot")}
+                        aria-pressed={iconStyle === "mascot"}
+                        className={cn(
+                          "relative z-10 flex-1 h-full rounded-lg transition-colors flex items-center justify-center gap-1.5 text-xs font-bold",
+                          iconStyle === "mascot"
+                            ? theme === "dark" ? "text-white" : "text-slate-800"
+                            : "text-zinc-500 hover:text-zinc-400",
+                        )}
+                      >
+                        <img src="./mascot-192.png?v=3" alt="" className="w-4 h-4 rounded-[22%] shrink-0" />
+                        醫療姬
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 px-4 py-3">
                     <div className="min-w-0">
                       <p className="text-sm font-bold">藥品資料</p>
                       <p className={cn("text-[11px] truncate", muted)}>
@@ -2274,6 +2361,16 @@ ${query}`;
                       {isSyncing ? "同步中" : isDataFresh ? "已更新" : "同步"}
                     </button>
                   </div>
+
+                  {iconGuidePlatform && (
+                    <button onClick={() => setIsIconGuideOpen(true)} className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left">
+                      <span className="min-w-0">
+                        <span className="block text-sm font-bold">{iconGuidePlatform === "windows" ? "更換 App 圖示" : "更換主畫面圖示"}</span>
+                        <span className={cn("block text-[11px]", muted)}>{iconGuidePlatform === "windows" ? "重新安裝，換成上面選的圖示" : "重新加入，換成上面選的圖示"}</span>
+                      </span>
+                      <Smartphone className="w-4 h-4 text-brand-accent shrink-0" />
+                    </button>
+                  )}
 
                   {!isStandalone && (
                     <button onClick={handleInstallApp} className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left">
@@ -2304,7 +2401,12 @@ ${query}`;
                   </button>
                 </div>
 
-                <p className={cn("text-center text-[10px] pt-1", muted)}>
+                {/* 關於：App 圖示放這裡，不放 top bar（彩色圖示夾在線條按鈕中間會像貼上去的） */}
+                <div className="flex flex-col items-center pt-4">
+                  <img src={appIconSrc} alt="" className="w-16 h-16 rounded-[22%] shadow-md" />
+                  <p className="text-sm font-bold mt-2.5">Rixvia</p>
+                </div>
+                <p className={cn("text-center text-[10px]", muted)}>
                   HMSS v{__APP_VERSION__} · 僅供醫療專業人員參考 ·{" "}
                   <a href="./privacy.html" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-brand-accent">
                     隱私權政策
@@ -2363,6 +2465,19 @@ ${query}`;
           </>
         )}
       </AnimatePresence>
+
+      <HomeIconGuide
+        open={isIconGuideOpen}
+        platform={iconGuidePlatform}
+        iconStyle={iconStyle}
+        iconSrc={appIconSrc}
+        theme={theme}
+        onClose={() => setIsIconGuideOpen(false)}
+        onLater={() => {
+          localStorage.setItem("hmss_icon_guide_off", "1");
+          setIsIconGuideOpen(false);
+        }}
+      />
 
       {isTourOpen && <Tour steps={TOUR_STEPS} theme={theme} onClose={endTour} />}
 
@@ -2521,7 +2636,7 @@ ${query}`;
             )}
           </button>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-3">
             {/* Segmented Tab Switcher */}
             <div
               data-tour="mode"
