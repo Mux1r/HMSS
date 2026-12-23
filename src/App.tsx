@@ -2389,7 +2389,7 @@ ${query}`;
                 {/* 關於：App 圖示放這裡，不放 top bar（彩色圖示夾在線條按鈕中間會像貼上去的） */}
                 <div className="flex flex-col items-center pt-4">
                   <img src={appIconSrc} alt="" className="w-16 h-16 rounded-[22%] shadow-md" />
-                  <p className="text-sm font-bold mt-2.5">Rixvia</p>
+                  <p className="text-sm font-bold mt-2.5">Rixvia 藥典</p>
                 </div>
                 <p className={cn("text-center text-[10px]", muted)}>
                   HMSS v{__APP_VERSION__} · 僅供醫療專業人員參考 ·{" "}

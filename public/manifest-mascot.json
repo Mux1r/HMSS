@@ -1,7 +1,7 @@
 {
   "id": "HMSS-PWA",
-  "name": "Rixvia",
-  "short_name": "Rixvia",
+  "name": "Rixvia 藥典",
+  "short_name": "Rixvia 藥典",
   "description": "醫護人員專用的藥物快速查詢與 AI 建議系統",
   "start_url": "./index.html?icon=mascot",
   "scope": "./",
