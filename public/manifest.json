@@ -1,7 +1,7 @@
 {
   "id": "HMSS-PWA",
-  "name": "Rixvia",
-  "short_name": "Rixvia",
+  "name": "Rixvia 院內藥品查詢",
+  "short_name": "Rixvia 查藥",
   "description": "醫護人員專用的藥物快速查詢與 AI 建議系統",
   "start_url": "./index.html",
   "scope": "./",

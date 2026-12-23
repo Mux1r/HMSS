@@ -1353,6 +1353,11 @@ const [isSyncing, setIsSyncing] = useState(false);
     }
   }, []);
 
+  // 開場畫面在 index.html；藥品資料備妥就收掉
+  useEffect(() => {
+    if (!loading) (window as any).__hideSplash?.();
+  }, [loading]);
+
   useEffect(() => {
     const initData = async () => {
       setLoading(true);
@@ -2095,7 +2100,13 @@ ${query}`;
           >
             <div className={cn("shrink-0 border-b", theme === "dark" ? "border-white/10" : "border-slate-200")}>
               <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
-                <h2 id="control-center-title" className="text-base font-bold">控制中心</h2>
+                <div className="flex items-center gap-2.5">
+                  <img src="./splash.webp" alt="" className="w-9 h-9 rounded-full shrink-0" />
+                  <div>
+                    <h2 id="control-center-title" className="text-base font-bold leading-tight">控制中心</h2>
+                    <p className={cn("text-[11px]", muted)}>Rixvia</p>
+                  </div>
+                </div>
                 <button
                   onClick={() => setIsSettingsOpen(false)}
                   aria-label="關閉控制中心"
@@ -2510,12 +2521,7 @@ ${query}`;
             )}
           </button>
 
-          <div className="flex items-center gap-3">
-            <img
-              src="./icon-192.png?v=2"
-              alt="Rixvia"
-              className="w-8 h-8 rounded-[22%] shadow-sm ring-1 ring-black/5 dark:ring-white/15 shrink-0 select-none"
-            />
+          <div className="flex items-center gap-6">
             {/* Segmented Tab Switcher */}
             <div
               data-tour="mode"
@@ -4538,12 +4544,13 @@ ${query}`;
                     : "border-slate-100 bg-slate-50",
                 )}
               >
-                <div className="flex items-center gap-3">
-                  <img
-                    src="./icon-192.png?v=2"
-                    alt="Rixvia"
-                    className="w-9 h-9 rounded-[22%] shadow-sm ring-1 ring-black/5 dark:ring-white/15 shrink-0"
-                  />
+                <div className="flex items-center gap-2.5">
+                  <div className={cn(
+                    "p-1.5 rounded-xl flex items-center justify-center shrink-0",
+                    theme === "dark" ? "bg-brand-accent/15 text-brand-accent" : "bg-brand-accent/10 text-brand-accent"
+                  )}>
+                    <HelpCircle className="w-4 h-4" />
+                  </div>
                   <div>
                     <h3 className="text-sm font-bold tracking-tight">
                       Rixvia 使用說明
