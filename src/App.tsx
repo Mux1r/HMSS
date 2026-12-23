@@ -981,7 +981,7 @@ const [isSyncing, setIsSyncing] = useState(false);
     const apple = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
     if (apple) apple.href = iconStyle === "mascot" ? "./mascot-192.png?v=3" : "./apple-touch-icon.png?v=3";
     const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
-    if (manifest) manifest.href = iconStyle === "mascot" ? "./manifest-mascot.json?v=1" : "./manifest.json?v=6";
+    if (manifest) manifest.href = iconStyle === "mascot" ? "./manifest-mascot.json?v=2" : "./manifest.json?v=7";
   }, [iconStyle]);
 
   // 已安裝的 app 圖示不會跟著變，切換後引導使用者重新加入
@@ -1386,6 +1386,11 @@ const [isSyncing, setIsSyncing] = useState(false);
       setToast({ message: `網站已更新到 v${__APP_VERSION__}`, type: "info", duration: 6000 });
     }
   }, []);
+
+  // 開場畫面在 index.html；藥品資料備妥就收掉
+  useEffect(() => {
+    if (!loading) (window as any).__hideSplash?.();
+  }, [loading]);
 
   useEffect(() => {
     const initData = async () => {
@@ -2129,7 +2134,17 @@ ${query}`;
           >
             <div className={cn("shrink-0 border-b", theme === "dark" ? "border-white/10" : "border-slate-200")}>
               <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
-                <h2 id="control-center-title" className="text-base font-bold">控制中心</h2>
+                <div className="flex items-center gap-2.5">
+                  <img
+                    src={iconStyle === "mascot" ? "./splash.webp" : appIconSrc}
+                    alt=""
+                    className={cn("w-9 h-9 shrink-0", iconStyle === "mascot" ? "rounded-full" : "rounded-[22%]")}
+                  />
+                  <div>
+                    <h2 id="control-center-title" className="text-base font-bold leading-tight">控制中心</h2>
+                    <p className={cn("text-[11px]", muted)}>Rixvia</p>
+                  </div>
+                </div>
                 <button
                   onClick={() => setIsSettingsOpen(false)}
                   aria-label="關閉控制中心"
@@ -4644,12 +4659,13 @@ ${query}`;
                     : "border-slate-100 bg-slate-50",
                 )}
               >
-                <div className="flex items-center gap-3">
-                  <img
-                    src={appIconSrc}
-                    alt="Rixvia"
-                    className="w-9 h-9 rounded-[22%] shadow-sm ring-1 ring-black/5 dark:ring-white/15 shrink-0"
-                  />
+                <div className="flex items-center gap-2.5">
+                  <div className={cn(
+                    "p-1.5 rounded-xl flex items-center justify-center shrink-0",
+                    theme === "dark" ? "bg-brand-accent/15 text-brand-accent" : "bg-brand-accent/10 text-brand-accent"
+                  )}>
+                    <HelpCircle className="w-4 h-4" />
+                  </div>
                   <div>
                     <h3 className="text-sm font-bold tracking-tight">
                       Rixvia 使用說明
