@@ -63,10 +63,6 @@ export function clearGmrPin() {
   } catch {}
 }
 
-export function clearGmrNodeCache() {
-  cachedNode = null;
-}
-
 export function formatNodeLabel(url: string): string {
   if (url.includes("127.0.0.1") || url.includes("localhost")) return "本機 127.0.0.1";
   const m = url.match(/^https?:\/\/([^./]+)/i);

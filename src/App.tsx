@@ -25,7 +25,6 @@ import {
   Loader2,
   X,
   CheckCircle2,
-  Trash2,
   Database,
   Settings,
   Sparkles,
@@ -224,7 +223,6 @@ function ModeIntro({ dark, ai, title, desc, examples, onExample, note }: {
 }) {
   const accent = ai ? "from-violet-500 to-orange-400" : "from-teal-500 to-cyan-400";
   const muted = dark ? "text-zinc-400" : "text-slate-600";
-  const faint = dark ? "text-zinc-500" : "text-slate-500";
   return (
     <div className="min-h-full flex flex-col items-center justify-center text-center px-2 py-10 max-w-xl mx-auto">
       <span className={cn("block w-10 h-[3px] rounded-full bg-gradient-to-r", accent)} aria-hidden="true" />
@@ -482,7 +480,6 @@ const [isSyncing, setIsSyncing] = useState(false);
   const [isDataFresh, setIsDataFresh] = useState(false);
   const [isSystemOpen, setIsSystemOpen] = useState(false);
   const [isClassOpen, setIsClassOpen] = useState(false);
-  const [isDosageFormOpen, setIsDosageFormOpen] = useState(false);
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [isAiSymptomRequested, setIsAiSymptomRequested] = useState(false);
@@ -1273,7 +1270,6 @@ const [isSyncing, setIsSyncing] = useState(false);
       ) {
         setIsSystemOpen(false);
         setIsClassOpen(false);
-        setIsDosageFormOpen(false);
         setShowFilters(false);
       }
     };
@@ -2126,7 +2122,7 @@ ${query}`;
             <div className={cn("shrink-0 border-b", theme === "dark" ? "border-white/10" : "border-slate-200")}>
               <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <BrandMark mascot={iconStyle === "mascot"} className="w-8 h-8 shrink-0 text-[var(--brand-ink)]" />
+                  <BrandMark mascot={iconStyle === "mascot"} className="w-9 h-9 shrink-0 text-[var(--brand-ink)]" />
                   <div>
                     <h2 id="control-center-title" className="text-base font-bold leading-tight">設定</h2>
                     <p className={cn("text-[11px]", muted)}>Rixvia</p>
@@ -2246,7 +2242,7 @@ ${query}`;
                 {/* 關於 */}
                 <div className={cn("pt-1 text-center text-[11px]", muted)}>
                   <p className="flex items-center justify-center gap-1.5">
-                    <BrandMark mascot={iconStyle === "mascot"} className="w-5 h-5 text-[var(--brand-ink)]" />
+                    <BrandMark mascot={iconStyle === "mascot"} className="w-6 h-6 -my-0.5 text-[var(--brand-ink)]" />
                     <span className={cn("text-xs font-bold", theme === "dark" ? "text-white" : "text-slate-900")}><span className="text-[var(--brand-ink)]">Rix</span>via 藥典</span>
                     v{__APP_VERSION__}
                   </p>
@@ -2354,81 +2350,6 @@ ${query}`;
         className={cn("page-wash page-ai absolute inset-0 pointer-events-none z-0 transition-opacity duration-200", isAiMode ? "opacity-100" : "opacity-0")}
       />
 
-      {/* Decorative Background Lines */}
-      <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden opacity-20">
-        <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <pattern
-              id="grid"
-              width="60"
-              height="60"
-              patternUnits="userSpaceOnUse"
-            >
-              <path
-                d="M 60 0 L 0 0 0 60"
-                fill="none"
-                stroke={
-                  theme === "dark"
-                    ? "rgba(255,255,255,0.03)"
-                    : "rgba(0,0,0,0.03)"
-                }
-                strokeWidth="0.5"
-              />
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#grid)" />
-
-          <line
-            x1="10%"
-            y1="0"
-            x2="40%"
-            y2="100%"
-            stroke={
-              theme === "dark"
-                ? (isAiMode ? "rgba(139,92,246,0.08)" : "rgba(13,148,136,0.08)")
-                : (isAiMode ? "rgba(139,92,246,0.12)" : "rgba(13,148,136,0.12)")
-            }
-            strokeWidth="1"
-          />
-          <line
-            x1="60%"
-            y1="0"
-            x2="30%"
-            y2="100%"
-            stroke={
-              theme === "dark"
-                ? (isAiMode ? "rgba(249,115,22,0.05)" : "rgba(6,182,212,0.05)")
-                : (isAiMode ? "rgba(249,115,22,0.08)" : "rgba(6,182,212,0.08)")
-            }
-            strokeWidth="1"
-          />
-          <line
-            x1="0"
-            y1="20%"
-            x2="100%"
-            y2="40%"
-            stroke={
-              theme === "dark"
-                ? (isAiMode ? "rgba(139,92,246,0.04)" : "rgba(13,148,136,0.04)")
-                : (isAiMode ? "rgba(139,92,246,0.06)" : "rgba(13,148,136,0.06)")
-            }
-            strokeWidth="1"
-          />
-          <line
-            x1="0"
-            y1="80%"
-            x2="100%"
-            y2="60%"
-            stroke={
-              theme === "dark"
-                ? (isAiMode ? "rgba(249,115,22,0.06)" : "rgba(6,182,212,0.06)")
-                : (isAiMode ? "rgba(249,115,22,0.1)" : "rgba(6,182,212,0.1)")
-            }
-            strokeWidth="1"
-          />
-        </svg>
-      </div>
-
       {/* 懸浮的 top bar：標誌＋全名、功能下拉、AI 建議按鈕，最右邊設定，與 Pheluna、Vitas 同一套 */}
       <header
         className="glass-bar h-12 mx-2 md:mx-4 mt-[calc(0.5rem+env(safe-area-inset-top))] px-2 rounded-full flex items-center justify-between shrink-0 z-[70]"
@@ -2439,7 +2360,7 @@ ${query}`;
         {!inFavorites && (
         <div className={cn("flex items-center shrink-0 turn turn-back", inSheet && "max-md:hidden")}>
         <span className={cn("flex items-center gap-1.5 pl-1.5 text-sm font-semibold", theme === "dark" ? "text-white" : "text-slate-900")}>
-          <BrandMark mascot={iconStyle === "mascot"} className="w-5 h-5 shrink-0 text-[var(--brand-ink)] max-[350px]:hidden" />
+          <BrandMark mascot={iconStyle === "mascot"} className="w-6 h-6 shrink-0 text-[var(--brand-ink)] max-[350px]:hidden" />
           <span><span className="text-[var(--brand-ink)]">Rix</span>via</span>
         </span>
         <div className="relative" onKeyDown={(e) => { if (e.key === "Escape") setIsModeMenuOpen(false); }}>
@@ -2548,7 +2469,7 @@ ${query}`;
             )}
           </AnimatePresence>
                 {/* 共用搜尋列：兩個模式位置不變，只換顏色、提示字和右邊的按鈕 */}
-                <div className="absolute top-[var(--bar)] inset-x-0 z-40 px-3 md:px-4 pt-2 pointer-events-none">
+                <div className="absolute top-[var(--bar)] inset-x-0 z-40 px-2 md:px-4 pt-2 pointer-events-none">
                   <div className="flex items-center gap-3 pointer-events-auto">
                     {/* Global Search */}
                     <form data-tour="search"
@@ -2559,7 +2480,7 @@ ${query}`;
                         const input = e.currentTarget.querySelector("input");
                         if (input) input.blur();
                       }}
-                      className="relative flex-1 group dropdown-container rounded-full border border-brand-accent/40 focus-within:border-brand-accent transition-colors duration-300 field [--field:var(--glass-pop)] backdrop-blur-md"
+                      className="relative flex-1 group dropdown-container rounded-full border border-brand-accent/40 focus-within:border-brand-accent transition-colors field [--field:var(--glass-pop)] backdrop-blur-md"
                     >
                       {isAiMode ? (
                         <Sparkles className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 z-10 text-purple-400" />
@@ -2650,7 +2571,7 @@ ${query}`;
                           onlyFavorites) && (
                           <span
                             className={cn(
-                              "w-2 h-2 rounded-full bg-brand-accent absolute -top-1 -right-1 shadow-lg border animate-pulse",
+                              "w-2 h-2 rounded-full bg-brand-accent absolute -top-1 -right-1 shadow-lg border",
                               theme === "dark"
                                 ? "shadow-brand-accent/50 border-brand-bg"
                                 : "shadow-brand-accent/30 border-white",
@@ -2737,9 +2658,8 @@ ${query}`;
                                           : "bg-slate-200 border-slate-300",
                                     )}
                                   >
-                                    <motion.div
-                                      animate={{ x: onlyFavorites ? 16 : 0 }}
-                                      className="w-2.5 h-2.5 rounded-full bg-white shadow-sm"
+                                    <div
+                                      className={cn("w-2.5 h-2.5 rounded-full bg-white shadow-sm transition-transform duration-200", onlyFavorites && "translate-x-4")}
                                     />
                                   </div>
                                 </div>
@@ -2775,7 +2695,6 @@ ${query}`;
                                           e.stopPropagation();
                                           setIsSystemOpen(!isSystemOpen);
                                           setIsClassOpen(false);
-                                          setIsDosageFormOpen(false);
                                         }}
                                         className={cn(
                                           "w-full border rounded-lg pl-3 pr-2 py-2.5 text-xs flex items-center justify-between cursor-pointer focus:border-brand-accent/40 transition-all shadow-sm group disabled:cursor-not-allowed disabled:opacity-50",
@@ -2862,7 +2781,6 @@ ${query}`;
                                           e.stopPropagation();
                                           setIsClassOpen(!isClassOpen);
                                           setIsSystemOpen(false);
-                                          setIsDosageFormOpen(false);
                                         }}
                                         className={cn(
                                           "w-full border rounded-lg pl-3 pr-2 py-2.5 text-xs flex items-center justify-between cursor-pointer focus:border-brand-accent/40 transition-all shadow-sm group disabled:cursor-not-allowed disabled:opacity-50",
@@ -3025,7 +2943,7 @@ ${query}`;
                 <div
                   ref={scrollContainerRef}
                   className={cn(
-                    "flex-1 pt-[calc(68px+var(--bar))] px-3 md:px-5 overflow-y-auto custom-scrollbar transition-all duration-500",
+                    "flex-1 pt-[calc(68px+var(--bar))] px-2 md:px-4 overflow-y-auto custom-scrollbar",
                     selectedMed ? "pb-[40vh] md:pb-5" : "pb-5",
                   )}
                   onScroll={(e) => {
@@ -3112,25 +3030,11 @@ ${query}`;
                   {displayedMedications.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2 md:gap-3">
                       <AnimatePresence mode="popLayout" initial={false}>
-                        {displayedMedications.map((med, medIndex) => {
+                        {displayedMedications.map((med) => {
                           const dosageStyle = getDosageColor(med.code);
                           return (
-                            <motion.div
+                            <motion.div {...anim.rise}
                               key={med.id}
-                              layout="position"
-                              initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                              animate={{ opacity: 1, y: 0, scale: 1 }}
-                              exit={{ opacity: 0, y: -8, scale: 0.98 }}
-                              transition={{
-                                type: "spring",
-                                bounce: 0,
-                                duration: 0.4,
-                                layout: {
-                                  type: "spring",
-                                  bounce: 0.1,
-                                  duration: 0.6,
-                                },
-                              }}
                               onClick={() => {
                                 if (isLongPressRef.current) {
                                   isLongPressRef.current = false;
@@ -3323,7 +3227,7 @@ ${query}`;
                         {/* Content Area */}
                         <div
                           className={cn(
-                            "flex-1 overflow-y-auto custom-scrollbar pt-2 px-3 md:px-5 transition-all duration-500",
+                            "flex-1 overflow-y-auto custom-scrollbar pt-2 px-2 md:px-4",
                             selectedMed ? "pb-[40vh] md:pb-8" : "pb-8",
                           )}
                         >
@@ -3364,14 +3268,8 @@ ${query}`;
 
                                 <div className="space-y-8">
                                   {aiHistory.map((item, hIdx) => (
-                                    <motion.div
+                                    <motion.div {...anim.rise}
                                       key={`history-${item.timestamp}`}
-                                      initial={{ opacity: 0, scale: 0.99 }}
-                                      animate={{ opacity: 1, scale: 1 }}
-                                      transition={{
-                                        ease: [0.22, 1, 0.36, 1],
-                                        duration: 0.6,
-                                      }}
                                       className="space-y-3"
                                     >
                                       {/* User Question */}
@@ -4131,7 +4029,7 @@ ${query}`;
         {/* 手機：收起是底部的藥丸，展開是滑上來的詳情頁。兩個各自進出場，不變形 */}
           <AnimatePresence>
             {selectedMed && !mobileExpanded && (
-              <motion.div {...anim.toast}
+              <motion.div {...anim.rise}
                 key="med-pill"
                 className="md:hidden fixed inset-x-0 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-[100] flex justify-center pointer-events-none"
               >
@@ -4415,7 +4313,7 @@ ${query}`;
       {/* Detail Overlay Removed */}
       <AnimatePresence>
         {toast && (
-          <motion.div {...anim.toast}
+          <motion.div {...anim.rise}
             className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-2 px-4 py-2.5 rounded-xl glass-modal text-xs font-medium select-none"
           >
             <div className="flex items-center gap-2">

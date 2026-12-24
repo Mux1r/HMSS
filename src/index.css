@@ -4,28 +4,15 @@
 
 @theme {
   --font-sans: "Outfit", "Plus Jakarta Sans", "Noto Sans TC", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Outfit", sans-serif;
   /* 全 app 一般字體；font-mono 只保留等寬數字，床號、檢驗值才會對齊 */
   --font-mono: var(--font-sans);
   --font-mono--font-feature-settings: "tnum";
-  
+
   --color-brand-bg: var(--bg-primary);
-  --color-brand-card: var(--bg-card);
-  --color-brand-sidebar: var(--bg-sidebar);
-  --color-brand-header: var(--bg-header);
-  --color-brand-border: var(--border-subtle);
   
   --color-brand-accent: var(--brand-accent);
   --color-brand-secondary-accent: var(--brand-secondary-accent);
   --color-brand-muted: #71717A;
-  --color-brand-secondary: #0F172A;
-
-  --theme-gradient: var(--theme-gradient-val);
-  --theme-gradient-to: var(--theme-gradient-to-val);
-  --theme-gradient-from: var(--theme-gradient-from-val);
-
-  --glass-bg: var(--bg-glass);
-  --glass-border: var(--border-glass);
 }
 
 /* 玻璃：top bar、選單、彈窗共用（與 Pheluna、Vitas、Synaphis 同一套）。無色，越上層越實 */
@@ -67,7 +54,6 @@
   &[aria-pressed="true"] svg { fill: currentColor; }
 }
 @utility scrim { background-color: var(--scrim); }
-/* 名稱和功能之間的細線，兩端淡出 */
 /* 名稱右側的功能按鈕：細框膠囊，不鋪底色 */
 @utility bar-btn {
   height: 32px;
@@ -80,15 +66,7 @@
 
 :root {
   --bg-primary: #09090B;
-  --bg-card: #121214;
-  --bg-sidebar: #0C0C0E;
-  --bg-header: #09090B;
-  --bg-glass: rgba(18, 18, 20, 0.6);
-  --bg-glass-heavy: rgba(9, 9, 11, 0.85);
-  --border-subtle: #27272A;
-  --border-glass: rgba(255, 255, 255, 0.08);
   --text-primary: #FFFFFF;
-  --text-secondary: #A1A1AA;
   --text-muted: #71717A;
   --field: #18181b;
   --brand-ink: #2dd4bf; /* 名稱和標誌：疊在漸層上也要清楚 */
@@ -102,55 +80,27 @@
   --scrim: rgb(0 0 0 / 0.45);
   --glass-in: rgb(255 255 255 / 0.05);
   --page: var(--bg-primary);
-  --edge: #171322;
   --surface: #1c1c20;
   --main: var(--brand-accent);
-  --wash-a: color-mix(in srgb, #8a68dc 19%, transparent);
-  --wash-b: color-mix(in srgb, #0d9488 24%, transparent);
-  --wash-c: color-mix(in srgb, #c98040 13%, transparent);
+  --wash-a: color-mix(in srgb, #8a68dc 26%, transparent);
+  --wash-b: color-mix(in srgb, #0d9488 26%, transparent);
   --tone-hue: 182;
 
   /* Default standard Mode: HMSS (Teal / Cyan) */
   --brand-accent: #0D9488;          /* Teal 600 */
   --brand-secondary-accent: #06B6D4;/* Cyan 500 */
-  --theme-gradient-val: linear-gradient(135deg, #0D9488 0%, #06B6D4 100%);
-  --theme-gradient-from-val: #0D9488;
-  --theme-gradient-to-val: #06B6D4;
   --selection-bg: rgba(13, 148, 136, 0.3);
-  --selection-text: #14B8A6;
-}
-
-[data-mode="hmss"] {
-  --brand-accent: #0D9488;
-  --brand-secondary-accent: #06B6D4;
-  --theme-gradient-val: linear-gradient(135deg, #0D9488 0%, #06B6D4 100%);
-  --theme-gradient-from-val: #0D9488;
-  --theme-gradient-to-val: #06B6D4;
-  --selection-bg: rgba(13, 148, 136, 0.3);
-  --selection-text: #14B8A6;
 }
 
 [data-mode="ai"] {
   --brand-accent: #8B5CF6;          /* Violet 600 */
   --brand-secondary-accent: #F97316;/* Orange 500 */
-  --theme-gradient-val: linear-gradient(135deg, #8B5CF6 0%, #F97316 100%);
-  --theme-gradient-from-val: #8B5CF6;
-  --theme-gradient-to-val: #F97316;
   --selection-bg: rgba(139, 92, 246, 0.3);
-  --selection-text: #A78BFA;
 }
 
 [data-theme="light"] {
   --bg-primary: #F8FAFC;
-  --bg-card: #FFFFFF;
-  --bg-sidebar: #F1F5F9;
-  --bg-header: #FFFFFF;
-  --bg-glass: rgba(255, 255, 255, 0.7);
-  --bg-glass-heavy: rgba(255, 255, 255, 0.9);
-  --border-subtle: #E2E8F0;
-  --border-glass: rgba(0, 0, 0, 0.06);
   --text-primary: #0F172A;
-  --text-secondary: #475569;
   --text-muted: #94A3B8;
   --field: #fff;
   --brand-ink: #0f766e;
@@ -164,11 +114,9 @@
   --scrim: rgb(15 23 42 / 0.2);
   --glass-in: rgb(15 23 42 / 0.035);
   --page: var(--bg-primary);
-  --edge: #efeff9;
   --surface: #fff;
-  --wash-a: color-mix(in srgb, #9a8be0 18%, transparent);
-  --wash-b: color-mix(in srgb, #2fb0a4 17%, transparent);
-  --wash-c: color-mix(in srgb, #ecc069 14%, transparent);
+  --wash-a: color-mix(in srgb, #9a8be0 27%, transparent);
+  --wash-b: color-mix(in srgb, #2fb0a4 22%, transparent);
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -177,44 +125,26 @@
 
 [data-mode="ai"] { --brand-ink: #c4b5fd; }
 [data-theme="light"][data-mode="ai"] { --brand-ink: #6d28d9; }
-/* AI 建議模式的背景：橘色為主，配角色的紫髮 */
+/* AI 建議模式的背景：橘、紫各半 */
 .page-ai, [data-mode="ai"] .page-glass {
-  --wash-a: color-mix(in srgb, #f2854a 42%, transparent);
-  --wash-b: color-mix(in srgb, #8b65e0 34%, transparent);
-  --wash-c: color-mix(in srgb, #d9809a 26%, transparent);
+  --wash-a: color-mix(in srgb, #f2854a 46%, transparent);
+  --wash-b: color-mix(in srgb, #8b65e0 40%, transparent);
 }
 
 @layer base {
   body {
-    @apply transition-[background-color,color,border-color] duration-500 ease-in-out;
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  header, 
-  aside, 
-  main, 
-  .glass-panel,
   input,
   button {
     transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
   }
 
-  .medication-card, 
-  [layout],
-  .motion-div {
-    transform: translateZ(0);
-    backface-visibility: hidden;
-    perspective: 1000px;
-  }
-
   ::selection {
     background: var(--selection-bg);
-  }
-
-  .vertical-text {
-    writing-mode: vertical-rl;
   }
 }
 
@@ -225,6 +155,9 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+.brand-mark { background-image: url("/brand-mark-dark.svg"); }
+[data-theme="light"] .brand-mark { background-image: url("/brand-mark-light.svg"); }
 
 /* 像 app 一樣：頁面不能拖拉回彈，也不能雙指或點兩下縮放 */
 html { overscroll-behavior: none; touch-action: pan-x pan-y; }
