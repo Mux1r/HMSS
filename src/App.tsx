@@ -266,12 +266,12 @@ function AiSearchButton({ query, dark, onClick, className, highlight = false }: 
       data-tour="kg"
       onClick={onClick}
       className={cn(
-        "group w-full flex items-center gap-3 rounded-2xl border-2 text-left transition-colors",
+        "group w-full flex items-center gap-3 rounded-2xl border text-left transition-colors",
         highlight
           ? "p-3.5 border-brand-accent bg-brand-accent text-white shadow-lg shadow-brand-accent/25 hover:brightness-110"
           : dark
             ? "p-3 border-brand-accent/50 bg-brand-accent/10 hover:bg-brand-accent/20"
-            : "p-3 border-brand-accent/40 bg-white hover:bg-brand-accent/5",
+            : "p-3 border-brand-accent/40 bg-white/40 hover:bg-brand-accent/5",
         className,
       )}
     >
@@ -2579,16 +2579,13 @@ ${query}`;
                         const input = e.currentTarget.querySelector("input");
                         if (input) input.blur();
                       }}
-                      className={cn(
-                        "relative flex-1 group dropdown-container p-[2px] rounded-2xl transition-shadow duration-500 shadow-2xl",
-                        isAiMode ? "shadow-purple-500/20" : theme === "dark" ? "shadow-brand-accent/20" : "shadow-slate-200",
-                      )}
+                      className="relative flex-1 group dropdown-container rounded-2xl field [--field:var(--glass-pop)] backdrop-blur-md"
                     >
                       {/* 外框：綠色底層常駐，AI 建議的漸層疊在上面淡入淡出（兩層同時淡會在中途透出白底、像閃一下） */}
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "absolute inset-0 rounded-2xl bg-gradient-to-r transition-opacity duration-500",
+                          "line-ring absolute inset-0 rounded-2xl bg-gradient-to-r transition-opacity duration-500",
                           theme === "dark"
                             ? "from-teal-600/60 to-cyan-500/60 group-focus-within:from-teal-600 group-focus-within:to-cyan-500"
                             : "from-teal-600/40 to-cyan-500/40 group-focus-within:to-cyan-500/70",
@@ -2597,7 +2594,7 @@ ${query}`;
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "absolute inset-0 rounded-2xl bg-gradient-to-r from-blue-500/60 via-purple-500/60 to-orange-500/60 group-focus-within:from-blue-500 group-focus-within:via-purple-500 group-focus-within:to-orange-500 transition-opacity duration-500",
+                          "line-ring absolute inset-0 rounded-2xl bg-gradient-to-r from-blue-500/60 via-purple-500/60 to-orange-500/60 group-focus-within:from-blue-500 group-focus-within:via-purple-500 group-focus-within:to-orange-500 transition-opacity duration-500",
                           isAiMode ? "opacity-100" : "opacity-0",
                         )}
                       />
@@ -2629,7 +2626,7 @@ ${query}`;
                           }
                         }}
                         className={cn(
-                          "relative w-full rounded-[14px] pl-11 py-3 text-sm focus:outline-none focus:ring-0 transition-all font-medium",
+                          "relative w-full rounded-2xl pl-11 py-3 text-sm focus:outline-none focus:ring-0 transition-all font-medium",
                           (isAiMode ? aiQuery : searchQuery) ? "pr-20 md:pr-12" : "pr-4 md:pr-4",
                           theme === "dark"
                             ? "text-white placeholder:text-zinc-500"
@@ -3073,7 +3070,7 @@ ${query}`;
                         form="main-search-form"
                         disabled={isAiLoading || !aiQuery.trim()}
                         aria-label="送出"
-                        className="h-[46px] w-[46px] shrink-0 rounded-full p-[2px] bg-gradient-to-r from-blue-500 via-purple-500 to-orange-500 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed group/send"
+                        className="h-[46px] w-[46px] shrink-0 rounded-full p-px bg-gradient-to-r from-blue-500 via-purple-500 to-orange-500 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed group/send"
                       >
                         <span className={cn("w-full h-full rounded-full flex items-center justify-center text-purple-500 transition-colors", theme === "dark" ? "bg-zinc-950 group-hover/send:bg-zinc-900" : "bg-white group-hover/send:bg-purple-50")}>
       {isAiLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <ArrowRight className="w-5 h-5" />}

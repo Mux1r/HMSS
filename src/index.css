@@ -117,7 +117,6 @@
   --glass-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.5);
   --scrim: rgb(0 0 0 / 0.45);
   --glass-in: rgb(255 255 255 / 0.05);
-  --seg-thumb: rgb(63 63 70);
   --page: var(--bg-primary);
   --wash-a: color-mix(in srgb, #8a68dc 19%, transparent);
   --wash-b: color-mix(in srgb, #0d9488 24%, transparent);
@@ -177,7 +176,6 @@
   --glass-shadow: 0 6px 20px -10px rgb(15 23 42 / 0.18);
   --scrim: rgb(15 23 42 / 0.2);
   --glass-in: rgb(15 23 42 / 0.035);
-  --seg-thumb: #fff;
   --page: var(--bg-primary);
   --wash-a: color-mix(in srgb, #9a8be0 18%, transparent);
   --wash-b: color-mix(in srgb, #2fb0a4 17%, transparent);
@@ -277,3 +275,10 @@
 /* 像 app 一樣：頁面不能拖拉回彈，也不能雙指或點兩下縮放 */
 html { overscroll-behavior: none; touch-action: pan-x pan-y; }
 body { overscroll-behavior: none; }
+
+/* 只留 1px 的漸層細框，中間挖空，才看得到後面的背景 */
+@utility line-ring {
+  padding: 1px;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
