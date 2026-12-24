@@ -14,7 +14,7 @@ import {
   type ReactNode,
 } from "react";
 import Fuse from "fuse.js";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, MotionConfig } from "motion/react";
 import {
   Search,
   Pill,
@@ -28,6 +28,9 @@ import {
   Database,
   Settings,
   Sparkles,
+  ClipboardList,
+  Package,
+  Scissors,
   ArrowRight,
   History,
   User,
@@ -177,7 +180,7 @@ const normalizeRoute = (raw: string): string => {
 const TOUR_STEPS: TourStep[] = [
   { target: "search", title: "查藥", body: "打藥名、成分、代碼或症狀。現在先填「頭痛」當例子。" },
   { target: "kg", title: "用症狀找藥", body: "打的是症狀或病名時，按這裡找院內適合的藥。" },
-  { target: "mode", title: "AI 建議", body: "點這裡切到 AI 建議，輸入病人狀況，會建議院內用藥。" },
+  { target: "ai", title: "AI 建議", body: "打開開關，輸入病人狀況，會建議院內用藥。關掉就回到查藥。" },
   { target: "settings", title: "設定", body: "登入、收藏、外觀和意見回報都在這裡。" },
   { target: "help", title: "幫助", body: "更新項目和使用說明都在這裡。" },
 ];
@@ -339,7 +342,7 @@ function LoginChoice({ dark, onPick }: { dark: boolean; onPick: (remember: boole
 const HELP_SECTIONS: { title: string; body: string }[] = [
   { title: "查藥", body: "打成分、商品名、中文名或藥品代碼，打開頭幾個字最快。" },
   { title: "用症狀找藥", body: "打症狀或病名，再按「AI 輔助查詢」，會依院內藥品的適應症找藥。" },
-  { title: "AI 建議", body: "上方切到「AI 建議」，輸入病人狀況。沒登入每小時可以用 3 次。標示「同類替代」或「依 ATC 比對」的不是 AI 原本建議的成分，處方前請自己確認。" },
+  { title: "AI 建議", body: "打開上方的「AI 建議」開關，輸入病人狀況。沒登入每小時可以用 3 次。標示「同類替代」或「依 ATC 比對」的不是 AI 原本建議的成分，處方前請自己確認。" },
   { title: "收藏", body: "登入後點藥品旁的星星，在右上角的設定裡整理。" },
   { title: "登入", body: "選「公用電腦」的話，關掉分頁或閒置 30 分鐘就會登出。存進帳號的 AI 金鑰，網站管理者看得到。" },
 ];
@@ -2063,6 +2066,10 @@ ${query}`;
     "relative w-8 h-8 flex items-center justify-center rounded-lg",
     theme === "dark" ? "text-zinc-400 hover:bg-white/10 hover:text-white" : "text-slate-500 hover:bg-slate-100 hover:text-slate-800",
   );
+  // 手機詳情（藥丸和詳情頁）在深色模式帶一點劑型顏色
+  const medTint = selectedMed && theme === "dark"
+    ? { background: `linear-gradient(150deg, rgba(${getDosageColor(selectedMed.code).gradientRgb},0.20) 0%, rgba(12,12,14,0) 55%), #0c0c0e` }
+    : undefined;
   // 設定清單的一列：有沒有切換鈕、一行或兩行字，高度都一樣
   const settingRow = "w-full min-h-14 flex items-center justify-between gap-3 px-4 py-2 text-left";
   return (
@@ -2532,7 +2539,7 @@ ${query}`;
         </svg>
       </div>
 
-      {/* 懸浮的 top bar：左邊標誌＋簡稱（點擊切換功能），最右邊設定，與 Pheluna、Vitas 同一套 */}
+      {/* 懸浮的 top bar：標誌＋簡稱、功能下拉、AI 建議開關，最右邊設定，與 Pheluna、Vitas 同一套 */}
       <header
         className={cn(
           "h-12 mx-2 md:mx-4 mt-[calc(0.5rem+env(safe-area-inset-top))] px-1.5 rounded-xl border shadow-sm flex items-center justify-between shrink-0 z-50",
@@ -2541,46 +2548,52 @@ ${query}`;
       >
         <div className="relative shrink-0" onKeyDown={(e) => { if (e.key === "Escape") setIsModeMenuOpen(false); }}>
           <button
-            data-tour="mode"
             onClick={() => setIsModeMenuOpen((v) => !v)}
             title="切換功能"
             aria-haspopup="menu"
             aria-expanded={isModeMenuOpen}
-            className={cn("flex items-center gap-1.5 h-9 px-1.5 rounded-lg whitespace-nowrap", theme === "dark" ? "text-white hover:bg-white/10" : "text-slate-900 hover:bg-slate-100")}
+            className={cn("group flex items-center gap-1.5 h-9 pl-1.5 whitespace-nowrap", theme === "dark" ? "text-white" : "text-slate-900")}
           >
-            <BrandMark mascot={iconStyle === "mascot"} className={cn("w-5 h-5 shrink-0", isAiMode ? "text-purple-500" : "text-brand-accent")} />
+            <BrandMark mascot={iconStyle === "mascot"} className="w-5 h-5 shrink-0 text-brand-accent" />
             <span className="text-sm font-semibold">Rix</span>
-            <span aria-hidden="true" className={cn("h-4 w-px mx-0.5 shrink-0", theme === "dark" ? "bg-white/15" : "bg-slate-200")} />
-            <span className={cn("text-[13px] font-medium", theme === "dark" ? "text-zinc-300" : "text-slate-600")}>{isAiMode ? "AI 建議" : "藥品查詢"}</span>
-            <ChevronDown className={cn("w-3.5 h-3.5 shrink-0 text-slate-400 transition-transform", isModeMenuOpen && "rotate-180")} />
+            <span
+              className={cn(
+                "flex items-center gap-1.5 h-8 px-2.5 max-[350px]:px-2 ml-1 rounded-lg text-[13px] font-medium transition-colors",
+                theme === "dark" ? "bg-white/10 text-zinc-200 group-hover:bg-white/15" : "bg-slate-100 text-slate-700 group-hover:bg-slate-200/70",
+              )}
+            >
+              <Pill className="w-3.5 h-3.5 shrink-0 text-brand-accent max-[350px]:hidden" />
+              藥品查詢
+              <ChevronDown className={cn("w-3.5 h-3.5 shrink-0 text-slate-400 transition-transform", isModeMenuOpen && "rotate-180")} />
+            </span>
           </button>
           {isModeMenuOpen && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setIsModeMenuOpen(false)} />
               <div
                 role="menu"
-                className={cn("absolute top-full left-0 mt-2 py-1.5 min-w-40 rounded-xl border shadow-lg z-50", theme === "dark" ? "bg-zinc-900 border-white/10" : "bg-white border-slate-200")}
+                className={cn("absolute top-full left-0 mt-2 py-1.5 min-w-48 rounded-xl border shadow-lg z-50", theme === "dark" ? "bg-zinc-900 border-white/10" : "bg-white border-slate-200")}
               >
-                {([[false, "藥品查詢", Search, "text-brand-accent"], [true, "AI 建議", Sparkles, "text-purple-500"]] as const).map(([ai, label, Icon, tone]) => (
-                  <button
-                    key={label}
-                    role="menuitemradio"
-                    aria-checked={isAiMode === ai}
-                    onClick={() => {
-                      setIsModeMenuOpen(false);
-                      setIsAiMode(ai);
-                      if (!ai && isFavoritesManagerOpen) closeFavoritesPage();
-                    }}
-                    className={cn(
-                      "w-full flex items-center gap-2.5 px-3 h-9 text-[13px] text-left",
-                      isAiMode === ai
-                        ? theme === "dark" ? "bg-white/10 text-white font-medium" : "bg-slate-100 text-slate-900 font-medium"
-                        : theme === "dark" ? "text-zinc-300 hover:bg-white/5" : "text-slate-600 hover:bg-slate-50",
-                    )}
-                  >
-                    <Icon className={cn("w-4 h-4 shrink-0", tone)} />
+                <button
+                  role="menuitem"
+                  aria-current="page"
+                  onClick={() => {
+                    setIsModeMenuOpen(false);
+                    setIsAiMode(false);
+                    if (isFavoritesManagerOpen) closeFavoritesPage();
+                  }}
+                  className={cn("w-full flex items-center gap-2.5 px-3 h-9 text-[13px] text-left font-medium", theme === "dark" ? "bg-white/10 text-white" : "bg-slate-100 text-slate-900")}
+                >
+                  <Pill className="w-4 h-4 shrink-0 text-brand-accent" />
+                  <span className="flex-1">藥品查詢</span>
+                  <Check className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                </button>
+                {/* 先放標籤，功能還沒做 */}
+                {([["醫囑代碼", ClipboardList, "text-sky-500"], ["自費材料", Package, "text-amber-500"], ["健保手術代碼", Scissors, "text-rose-500"]] as const).map(([label, Icon, tone]) => (
+                  <button key={label} role="menuitem" disabled className={cn("w-full flex items-center gap-2.5 px-3 h-9 text-[13px] text-left cursor-default", muted)}>
+                    <Icon className={cn("w-4 h-4 shrink-0 opacity-60", tone)} />
                     <span className="flex-1">{label}</span>
-                    {isAiMode === ai && <Check className="w-3.5 h-3.5 shrink-0 text-slate-400" />}
+                    <span className="text-[11px] opacity-70">準備中</span>
                   </button>
                 ))}
               </div>
@@ -2594,6 +2607,23 @@ ${query}`;
               <CheckCircle2 className="w-3 h-3" /> {importStatus}
             </div>
           )}
+          {/* AI 建議是藥品查詢的一部分：打開就蓋上來，關掉就退回原本的查詢畫面 */}
+          <button
+            role="switch"
+            aria-checked={isAiMode}
+            aria-label="AI 建議"
+            data-tour="ai"
+            onClick={() => setIsAiMode((v) => !v)}
+            className={cn(
+              "flex items-center gap-1.5 h-8 px-1.5 sm:px-2 rounded-lg text-xs font-medium whitespace-nowrap",
+              isAiMode ? (theme === "dark" ? "text-purple-300" : "text-purple-700") : theme === "dark" ? "text-zinc-400 hover:text-white" : "text-slate-500 hover:text-slate-800",
+            )}
+          >
+            <span>AI<span className="max-[380px]:hidden"> 建議</span></span>
+            <span className={cn("relative w-8 h-[18px] rounded-full transition-colors duration-200", isAiMode ? "bg-purple-500" : theme === "dark" ? "bg-white/20" : "bg-slate-300")}>
+              <span className={cn("absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white shadow-sm transition-transform duration-200", isAiMode && "translate-x-3.5")} />
+            </span>
+          </button>
           <button data-tour="help" id="help-button" onClick={() => setIsHelpOpen(true)} title="更新項目與使用說明" aria-label="更新項目與使用說明" className={barIcon}>
             <HelpCircle className="w-4 h-4" />
           </button>
@@ -3155,17 +3185,8 @@ ${query}`;
                     )}
                   </div>
                 </div>
-          <AnimatePresence mode="wait" initial={false}>
-            {!isAiMode ? (
-              <motion.div
-                key="standard-mode"
-                // 原地先淡出再淡入（不重疊、不左右移動）
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.18, ease: "easeOut" }}
-                className="flex-1 flex flex-col overflow-hidden"
-              >
+              {/* 查藥畫面一直都在；AI 建議打開時蓋在上面，關掉就回到原來的位置 */}
+              <div inert={isAiMode} className="flex-1 flex flex-col overflow-hidden">
 
                 <div
                   ref={scrollContainerRef}
@@ -3456,16 +3477,16 @@ ${query}`;
                     />
                   )}
                 </div>
-              </motion.div>
-            ) : (
+              </div>
+          <AnimatePresence>
+            {isAiMode && (
               <motion.div
                 key="ai-mode"
-                // 原地先淡出再淡入（不重疊、不左右移動）
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.18, ease: "easeOut" }}
-                className="flex-1 flex flex-col overflow-hidden pt-[72px] md:pt-[80px]"
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 24 }}
+                transition={{ duration: 0.22, ease: "easeOut" }}
+                className={cn("absolute inset-x-0 top-1 bottom-0 z-30 flex flex-col overflow-hidden pt-[68px] md:pt-[76px] rounded-t-3xl border-t shadow-[0_-6px_24px_rgba(88,28,135,0.10)] backdrop-blur-xl", theme === "dark" ? "border-white/10 bg-zinc-950/85" : "border-purple-200/70 bg-white/85")}
               >
                 <div className="max-w-4xl mx-auto w-full flex flex-col h-full gap-6">
                   <div className="flex-1 min-h-0 flex flex-col relative">
@@ -4289,48 +4310,22 @@ ${query}`;
           )}
         </AnimatePresence>
 
-        {/* Mobile: 統一形變元素 — Dynamic Island pill ↔ full sheet */}
-        <AnimatePresence>
-          {selectedMed && (
-            <motion.div
-              key="mobile-container"
-              className="md:hidden fixed inset-x-0 bottom-0 z-[100] flex justify-center items-end pointer-events-none"
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "120%", opacity: 0 }}
-              transition={{ type: "spring", damping: 32, stiffness: 300 }}
-            >
+        {/* 手機：收起是底部的藥丸，展開是滑上來的詳情頁。兩個各自進出場，不變形、不用彈簧 */}
+        <MotionConfig reducedMotion="user">
+          <AnimatePresence>
+            {selectedMed && !mobileExpanded && (
               <motion.div
-                layout
-                transition={{ layout: { type: "spring", damping: 36, stiffness: 420 } }}
-                className={cn(
-                  "pointer-events-auto overflow-hidden flex flex-col border",
-                  "shadow-[0_-8px_50px_rgba(0,0,0,0.55)]",
-                  mobileExpanded
-                    ? "w-full rounded-t-3xl mb-0"
-                    : "rounded-full mb-[calc(1.25rem+env(safe-area-inset-bottom))]",
-                  theme === "dark"
-                    ? "border-white/[0.12]"
-                    : mobileExpanded ? "bg-white border-slate-200" : "bg-white/95 border-slate-200",
-                )}
-                style={{
-                  height: mobileExpanded ? "84vh" : undefined,
-                  ...(theme === "dark" ? {
-                    background: `linear-gradient(150deg, rgba(${getDosageColor(selectedMed.code).gradientRgb},0.20) 0%, rgba(12,12,14,0) 55%), #0c0c0e`,
-                  } : {}),
-                }}
+                key="med-pill"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 12 }}
+                transition={{ duration: 0.18, ease: "easeOut" }}
+                className="md:hidden fixed inset-x-0 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-[100] flex justify-center pointer-events-none"
               >
-                {/* ── 收起：膠囊內容 ── */}
-                <AnimatePresence mode="popLayout" initial={false}>
-                  {!mobileExpanded && (
-                    <motion.div
-                      key="pill-content"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.08 }}
+                    <div
                       onClick={() => setMobileExpanded(true)}
-                      className="flex items-center gap-2.5 px-4 py-3 cursor-pointer select-none"
+                      style={medTint}
+                      className={cn("pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-full border shadow-xl cursor-pointer select-none", theme === "dark" ? "border-white/[0.12]" : "bg-white border-slate-200")}
                     >
                       <span className={cn("font-mono font-black text-sm tracking-widest px-2 py-0.5 rounded border shrink-0", getDosageColor(selectedMed.code).bg, getDosageColor(selectedMed.code).text, getDosageColor(selectedMed.code).borderMain)}>
                         {selectedMed.code.trim()}
@@ -4345,20 +4340,22 @@ ${query}`;
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
-                {/* ── 展開：完整詳情 ── */}
-                <AnimatePresence mode="popLayout" initial={false}>
-                  {mobileExpanded && (
-                    <motion.div
-                      key="sheet-content"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1, transition: { duration: 0.15 } }}
-                      exit={{ opacity: 0, transition: { duration: 0.06 } }}
-                      className="flex flex-col flex-1 min-h-0 overflow-hidden"
-                    >
+                    </div>
+              </motion.div>
+            )}
+            {selectedMed && mobileExpanded && (
+              <motion.div
+                key="med-sheet"
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+                style={medTint}
+                className={cn(
+                  "md:hidden fixed inset-x-0 bottom-0 z-[100] h-[84dvh] flex flex-col overflow-hidden rounded-t-3xl border-t shadow-[0_-8px_40px_rgba(0,0,0,0.25)]",
+                  theme === "dark" ? "border-white/[0.12]" : "bg-white border-slate-200",
+                )}
+              >
                       <div className="flex justify-center pt-3 pb-1 shrink-0">
                         <button
                           onClick={() => setMobileExpanded(false)}
@@ -4486,13 +4483,10 @@ ${query}`;
                   </div>
                 </div>
                       </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
               </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+            )}
+          </AnimatePresence>
+        </MotionConfig>
       </div>
 
 
