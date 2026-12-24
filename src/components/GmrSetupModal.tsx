@@ -41,7 +41,7 @@ export default function GmrSetupModal({
   const [status, setStatus] = useState<"idle" | "verifying" | "error" | "success">("idle");
   const [message, setMessage] = useState("");
   const dark = theme === "dark";
-  const muted = dark ? "text-zinc-400" : "text-slate-500";
+  const muted = dark ? "text-zinc-400" : "text-slate-600";
 
   useEffect(() => {
     if (open) {
@@ -164,8 +164,8 @@ export default function GmrSetupModal({
                     className={cn(
                       "w-full pl-3.5 pr-10 py-2.5 rounded-xl border text-sm outline-none transition-colors",
                       dark
-                        ? "bg-white/5 border-white/15 focus:border-emerald-500/60 placeholder:text-zinc-500"
-                        : "bg-white border-slate-200 focus:border-emerald-500 placeholder:text-slate-400",
+                        ? "focus:border-emerald-500/60 placeholder:text-zinc-500"
+                        : "focus:border-emerald-500 placeholder:text-slate-400",
                     )}
                   />
                   <button

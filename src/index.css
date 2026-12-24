@@ -106,7 +106,8 @@
   --text-primary: #FFFFFF;
   --text-secondary: #A1A1AA;
   --text-muted: #71717A;
-  --input-bg: rgba(0, 0, 0, 0.9);
+  --field: #18181b;
+  --brand-ink: #2dd4bf; /* 名稱和標誌：疊在漸層上也要清楚 */
   --glass-bar: rgb(255 255 255 / 0.07);
   --glass-pop: rgb(39 39 42 / 0.42);
   --glass-modal: rgb(39 39 42 / 0.5);
@@ -118,9 +119,9 @@
   --glass-in: rgb(255 255 255 / 0.05);
   --seg-thumb: rgb(63 63 70);
   --page: var(--bg-primary);
-  --wash-a: color-mix(in srgb, #14b8a6 26%, transparent);
-  --wash-b: color-mix(in srgb, #0891b2 24%, transparent);
-  --wash-c: color-mix(in srgb, #6366f1 20%, transparent);
+  --wash-a: color-mix(in srgb, #7c6bc4 12%, transparent);
+  --wash-b: color-mix(in srgb, #0d9488 15%, transparent);
+  --wash-c: color-mix(in srgb, #b98a45 7%, transparent);
   --tone-hue: 182;
 
   /* Default standard Mode: HMSS (Teal / Cyan) */
@@ -165,7 +166,8 @@
   --text-primary: #0F172A;
   --text-secondary: #475569;
   --text-muted: #94A3B8;
-  --input-bg: rgba(255, 255, 255, 0.9);
+  --field: #fff;
+  --brand-ink: #0f766e;
   --glass-bar: rgb(255 255 255 / 0.16);
   --glass-pop: rgb(255 255 255 / 0.42);
   --glass-modal: rgb(255 255 255 / 0.52);
@@ -177,20 +179,22 @@
   --glass-in: rgb(15 23 42 / 0.035);
   --seg-thumb: #fff;
   --page: var(--bg-primary);
-  --wash-a: color-mix(in srgb, #14b8a6 26%, transparent);
-  --wash-b: color-mix(in srgb, #06b6d4 20%, transparent);
-  --wash-c: color-mix(in srgb, #6366f1 15%, transparent);
+  --wash-a: color-mix(in srgb, #9d93cf 11%, transparent);
+  --wash-b: color-mix(in srgb, #3fa79c 11%, transparent);
+  --wash-c: color-mix(in srgb, #dcc07a 8%, transparent);
 }
 
 @media (prefers-reduced-transparency: reduce) {
   :root, [data-theme="light"] { --glass-bar: var(--glass-solid); --glass-pop: var(--glass-solid); --glass-modal: var(--glass-solid); }
 }
 
-/* AI 建議模式的背景：紫到橘 */
+[data-mode="ai"] { --brand-ink: #c4b5fd; }
+[data-theme="light"][data-mode="ai"] { --brand-ink: #6d28d9; }
+/* AI 建議模式的背景：橘色為主，配角色的紫髮 */
 .page-ai, [data-mode="ai"] .page-glass {
-  --wash-a: color-mix(in srgb, #8b5cf6 28%, transparent);
-  --wash-b: color-mix(in srgb, #f97316 20%, transparent);
-  --wash-c: color-mix(in srgb, #a855f7 20%, transparent);
+  --wash-a: color-mix(in srgb, #ec9a62 21%, transparent);
+  --wash-b: color-mix(in srgb, #ea8a4c 17%, transparent);
+  --wash-c: color-mix(in srgb, #8b74cf 13%, transparent);
 }
 
 @layer base {

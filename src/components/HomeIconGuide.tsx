@@ -18,7 +18,7 @@ interface Props {
 export default function HomeIconGuide({ open, platform, iconStyle, iconSrc, theme, onClose, onLater }: Props) {
   const [copied, setCopied] = useState(false);
   const dark = theme === "dark";
-  const muted = dark ? "text-zinc-400" : "text-slate-500";
+  const muted = dark ? "text-zinc-400" : "text-slate-600";
   const link = homeIconLink(window.location.href, iconStyle);
 
   const copy = async () => {

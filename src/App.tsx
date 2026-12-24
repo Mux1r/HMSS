@@ -222,8 +222,8 @@ function ModeIntro({ dark, ai, title, desc, examples, onExample, note }: {
   note?: string;
 }) {
   const accent = ai ? "from-violet-500 to-orange-400" : "from-teal-500 to-cyan-400";
-  const muted = dark ? "text-zinc-400" : "text-slate-500";
-  const faint = dark ? "text-zinc-600" : "text-slate-400";
+  const muted = dark ? "text-zinc-400" : "text-slate-600";
+  const faint = dark ? "text-zinc-500" : "text-slate-500";
   return (
     <div className="min-h-full flex flex-col items-center justify-center text-center px-2 py-10 max-w-xl mx-auto">
       <span className={cn("block w-10 h-[3px] rounded-full bg-gradient-to-r", accent)} aria-hidden="true" />
@@ -2086,7 +2086,7 @@ ${query}`;
   // 設定頁的玻璃材質（半透明 + 背後模糊由外層提供）
   const glass = theme === "dark" ? "bg-white/5 border-white/10" : "bg-white/60 border-slate-200";
   const glassHover = theme === "dark" ? "hover:bg-white/10" : "hover:bg-white/80";
-  const muted = theme === "dark" ? "text-zinc-400" : "text-slate-500";
+  const muted = theme === "dark" ? "text-zinc-400" : "text-slate-600";
   const inFavorites = isFavoritesManagerOpen && !!authUser;
   const inSheet = !!selectedMed && mobileExpanded; // 手機的藥品詳情開著
   const backButton = (label: string, onClick: () => void, className?: string | false) => (
@@ -2149,7 +2149,7 @@ ${query}`;
             <div className={cn("shrink-0 border-b", theme === "dark" ? "border-white/10" : "border-slate-200")}>
               <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <BrandMark mascot={iconStyle === "mascot"} className="w-8 h-8 shrink-0 text-brand-accent" />
+                  <BrandMark mascot={iconStyle === "mascot"} className="w-8 h-8 shrink-0 text-[var(--brand-ink)]" />
                   <div>
                     <h2 id="control-center-title" className="text-base font-bold leading-tight">設定</h2>
                     <p className={cn("text-[11px]", muted)}>Rixvia</p>
@@ -2269,8 +2269,8 @@ ${query}`;
                 {/* 關於 */}
                 <div className={cn("pt-1 text-center text-[11px]", muted)}>
                   <p className="flex items-center justify-center gap-1.5">
-                    <BrandMark mascot={iconStyle === "mascot"} className="w-5 h-5 text-brand-accent" />
-                    <span className={cn("text-xs font-bold", theme === "dark" ? "text-white" : "text-slate-900")}><span className="text-brand-accent">Rix</span>via 藥典</span>
+                    <BrandMark mascot={iconStyle === "mascot"} className="w-5 h-5 text-[var(--brand-ink)]" />
+                    <span className={cn("text-xs font-bold", theme === "dark" ? "text-white" : "text-slate-900")}><span className="text-[var(--brand-ink)]">Rix</span>via 藥典</span>
                     v{__APP_VERSION__}
                   </p>
                   <p className="mt-1">
@@ -2464,8 +2464,8 @@ ${query}`;
         {!inFavorites && (
         <div className={cn("flex items-center shrink-0 animate-bar-in motion-reduce:animate-none [--bar-from:-8px]", inSheet && "max-md:hidden")}>
         <span className={cn("flex items-center gap-1.5 pl-1.5 text-sm font-semibold", theme === "dark" ? "text-white" : "text-slate-900")}>
-          <BrandMark mascot={iconStyle === "mascot"} className="w-5 h-5 shrink-0 text-brand-accent max-[350px]:hidden" />
-          <span><span className="text-brand-accent">Rix</span>via</span>
+          <BrandMark mascot={iconStyle === "mascot"} className="w-5 h-5 shrink-0 text-[var(--brand-ink)] max-[350px]:hidden" />
+          <span><span className="text-[var(--brand-ink)]">Rix</span>via</span>
         </span>
         <div className="relative" onKeyDown={(e) => { if (e.key === "Escape") setIsModeMenuOpen(false); }}>
           <button
@@ -2629,11 +2629,11 @@ ${query}`;
                           }
                         }}
                         className={cn(
-                          "relative w-full backdrop-blur-3xl border-none rounded-[14px] pl-11 py-3 text-sm focus:outline-none focus:ring-0 transition-all font-medium",
+                          "relative w-full rounded-[14px] pl-11 py-3 text-sm focus:outline-none focus:ring-0 transition-all font-medium",
                           (isAiMode ? aiQuery : searchQuery) ? "pr-20 md:pr-12" : "pr-4 md:pr-4",
                           theme === "dark"
-                            ? "bg-black/90 text-white placeholder:text-zinc-600"
-                            : "bg-white/90 text-slate-800 placeholder:text-slate-400",
+                            ? "text-white placeholder:text-zinc-500"
+                            : "text-slate-800 placeholder:text-slate-400",
                         )}
                       />
 
@@ -3082,8 +3082,8 @@ ${query}`;
                     )}
                   </div>
                 </div>
-              {/* 查藥畫面一直都在；AI 建議打開時蓋在上面，關掉就回到原來的位置 */}
-              <div inert={isAiMode} className="flex-1 flex flex-col overflow-hidden">
+              {/* 查藥畫面一直都在；AI 建議打開時蓋在上面並淡掉，字才不會疊在一起，關掉就回到原來的位置 */}
+              <div inert={isAiMode} className={cn("flex-1 flex flex-col overflow-hidden transition-opacity duration-200", isAiMode && "opacity-15")}>
 
                 <div
                   ref={scrollContainerRef}
@@ -3570,8 +3570,8 @@ ${query}`;
                                                   className={cn(
                                                     "flex-1 min-w-0 px-3 py-2 rounded-lg border text-sm outline-none transition-all focus:border-brand-accent/50",
                                                     theme === "dark"
-                                                      ? "bg-white/[0.02] border-white/10 text-zinc-200 placeholder:text-zinc-500"
-                                                      : "bg-slate-50 border-slate-200 text-slate-700 placeholder:text-slate-400",
+                                                      ? "text-zinc-200 placeholder:text-zinc-500"
+                                                      : "text-slate-700 placeholder:text-slate-400",
                                                   )}
                                                 />
                                                 <button
@@ -3626,8 +3626,8 @@ ${query}`;
                                                   className={cn(
                                                     "w-full px-3 py-2 rounded-lg border text-sm outline-none transition-all focus:border-brand-accent/50",
                                                     theme === "dark"
-                                                      ? "bg-white/[0.02] border-white/10 text-zinc-200 placeholder:text-zinc-500"
-                                                      : "bg-slate-50 border-slate-200 text-slate-700 placeholder:text-slate-400",
+                                                      ? "text-zinc-200 placeholder:text-zinc-500"
+                                                      : "text-slate-700 placeholder:text-slate-400",
                                                   )}
                                                 />
                                               ))}

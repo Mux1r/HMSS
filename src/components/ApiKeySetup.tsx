@@ -82,7 +82,7 @@ export default function ApiKeySetup({ open, theme, currentKey, signedIn, onClose
     }
   };
 
-  const muted = dark ? "text-zinc-400" : "text-slate-500";
+  const muted = dark ? "text-zinc-400" : "text-slate-600";
 
   return (
     <AnimatePresence>
@@ -194,7 +194,6 @@ export default function ApiKeySetup({ open, theme, currentKey, signedIn, onClose
                     placeholder="gsk_..."
                     className={cn(
                       "flex-1 min-w-0 px-3 py-2 rounded-xl border font-mono text-[12px] outline-none focus:border-violet-500",
-                      dark ? "bg-white/5 border-white/10" : "bg-slate-50 border-slate-200",
                     )}
                   />
                   <button

@@ -32,7 +32,7 @@ export default function FavoritesPage({
   theme, meds, folders, selectedId, onOpen, onRemove, onChangeFolders, codeStyle,
 }: Props) {
   const dark = theme === "dark";
-  const muted = dark ? "text-zinc-400" : "text-slate-500";
+  const muted = dark ? "text-zinc-400" : "text-slate-600";
   const [folder, setFolder] = useState<string>(ALL);
   const [query, setQuery] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(initialSidebarOpen);
@@ -109,8 +109,7 @@ export default function FavoritesPage({
           maxLength={MAX_NAME}
           placeholder="資料夾名稱"
           aria-label="資料夾名稱"
-          className={cn("flex-1 min-w-0 px-2 h-8 rounded-lg border text-xs outline-none focus:ring-2 focus:ring-brand-accent/40",
-            dark ? "bg-white/5 border-white/10" : "bg-white border-slate-200")}
+          className={cn("flex-1 min-w-0 px-2 h-8 rounded-lg border text-xs outline-none focus:ring-2 focus:ring-brand-accent/40")}
         />
         <button type="submit" aria-label="儲存" className="px-2 h-8 rounded-lg bg-brand-accent text-white">
           <Check className="w-3.5 h-3.5" />
@@ -222,7 +221,7 @@ export default function FavoritesPage({
         {/* 清單 */}
         <div className="flex-1 min-w-0 flex flex-col">
           <div className="shrink-0 px-3 pt-3">
-            <label className={cn("flex items-center gap-2 px-3 h-10 rounded-xl border", dark ? "bg-white/5 border-white/10" : "bg-white border-slate-200")}>
+            <label className="flex items-center gap-2 px-3 h-10 rounded-xl border field">
               <Search className="w-4 h-4 opacity-50 shrink-0" />
               <input
                 value={query}
@@ -278,7 +277,7 @@ export default function FavoritesPage({
                           onChange={(e) => moveTo(med.id, e.target.value)}
                           aria-label={`${med.code} 的資料夾`}
                           className={cn("max-w-[7rem] h-8 px-2 rounded-lg border text-xs shrink-0",
-                            dark ? "bg-zinc-900 border-white/10 text-zinc-200" : "bg-white border-slate-200 text-slate-700")}
+                            dark ? "text-zinc-200" : "text-slate-700")}
                         >
                           <option value={UNFILED}>{UNFILED}</option>
                           {folders.folders.map((f) => <option key={f} value={f}>{f}</option>)}

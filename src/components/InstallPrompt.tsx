@@ -134,7 +134,7 @@ export function InstallGuideModal({ open, appName, theme, onClose }: GuideProps)
   if (!open) return null;
   const os = detectInstallOs();
   const dark = theme === "dark";
-  const muted = dark ? "text-zinc-400" : "text-slate-500";
+  const muted = dark ? "text-zinc-400" : "text-slate-600";
 
   const steps =
     os === "ios"

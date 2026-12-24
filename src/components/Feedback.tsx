@@ -140,7 +140,7 @@ export default function Feedback({ open, theme, email, onClose, onSent }: Props)
                   placeholder="例如：查「頭痛」時，列表最上面出現不相關的藥。電腦上可以直接貼上截圖。"
                   className={cn(
                     "w-full rounded-xl border p-3 text-sm leading-relaxed resize-none outline-none focus:ring-2 focus:ring-brand-accent/40",
-                    dark ? "bg-white/5 border-white/10 placeholder:text-zinc-600" : "bg-slate-50 border-slate-200 placeholder:text-slate-400",
+                    dark ? "placeholder:text-zinc-500" : "placeholder:text-slate-400",
                   )}
                 />
                 <span className={cn("block text-right text-[10px]", dark ? "text-zinc-600" : "text-slate-400")}>
