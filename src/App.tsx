@@ -22,7 +22,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
-  ChevronsUpDown,
   Loader2,
   X,
   CheckCircle2,
@@ -2363,7 +2362,7 @@ ${query}`;
                 {/* 關於 */}
                 <div className="flex flex-col items-center pt-4">
                   <BrandMark mascot={iconStyle === "mascot"} className="w-12 h-12 text-brand-accent" />
-                  <p className="text-sm font-bold mt-2.5">Rixvia 藥典</p>
+                  <p className="text-sm font-bold mt-2.5"><span className="text-brand-accent">Rix</span>via 藥典</p>
                 </div>
                 <p className={cn("text-center text-[10px]", muted)}>
                   v{__APP_VERSION__} · 僅供醫療專業人員參考 ·{" "}
@@ -2572,7 +2571,6 @@ ${query}`;
           <BrandMark mascot={iconStyle === "mascot"} className="w-5 h-5 shrink-0 text-brand-accent" />
           Rix
         </span>
-        <span aria-hidden="true" className="bar-seam" />
         <div className="relative" onKeyDown={(e) => { if (e.key === "Escape") setIsModeMenuOpen(false); }}>
           <button
             onClick={() => setIsModeMenuOpen((v) => !v)}
@@ -2580,13 +2578,13 @@ ${query}`;
             aria-haspopup="menu"
             aria-expanded={isModeMenuOpen}
             className={cn(
-              "group flex items-center gap-1.5 h-9 px-2 rounded-lg text-[13px] font-medium whitespace-nowrap active:opacity-60",
+              "bar-btn flex items-center gap-1.5 ml-2.5 pl-2.5 pr-2 text-[13px] font-medium whitespace-nowrap",
               theme === "dark" ? "text-zinc-200" : "text-slate-700",
             )}
           >
             <Pill className="w-[15px] h-[15px] shrink-0 text-brand-accent max-[350px]:hidden" />
             藥品查詢
-            <ChevronsUpDown className={cn("w-3 h-3 shrink-0", !isModeMenuOpen && "opacity-45 group-hover:opacity-100")} />
+            <ChevronDown className={cn("w-3.5 h-3.5 shrink-0 transition-transform", isModeMenuOpen && "rotate-180")} />
           </button>
           {isModeMenuOpen && (
             <>

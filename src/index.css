@@ -35,9 +35,9 @@
 /* 玻璃：top bar、選單、彈窗共用（與 Pheluna、Vitas、Synaphis 同一套）。無色，越上層越實 */
 @utility glass {
   background-color: var(--tone, var(--glass-pop));
-  border: 1px solid var(--glass-line);
-  backdrop-filter: blur(20px) saturate(1.7);
-  box-shadow: inset 0 1px 0 var(--glass-shine), var(--glass-shadow);
+  border: 0.5px solid var(--glass-line);
+  backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: var(--glass-shadow);
 }
 @utility glass-modal {
   --tone: var(--glass-modal);
@@ -69,13 +69,14 @@
   );
 }
 /* 名稱和功能之間的細線，兩端淡出 */
-@utility bar-seam {
-  width: 1px;
-  height: 18px;
-  flex-shrink: 0;
-  margin: 0 3px 0 10px;
-  background: linear-gradient(transparent, currentColor, transparent);
-  opacity: 0.35;
+/* 名稱右側的功能按鈕：細框膠囊，不鋪底色 */
+@utility bar-btn {
+  height: 32px;
+  border: 1px solid var(--bar-btn-line);
+  border-radius: 999px;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
+  &:hover, &[aria-expanded="true"] { border-color: currentColor; }
+  &:active { opacity: 0.6; }
 }
 
 :root {
@@ -92,13 +93,13 @@
   --text-muted: #71717A;
   --bg-gradient: linear-gradient(135deg, #091a1b 0%, #0c0e16 50%, #030305 100%);
   --input-bg: rgba(0, 0, 0, 0.9);
-  --glass-bar: rgb(39 39 42 / 0.42);
-  --glass-pop: rgb(39 39 42 / 0.58);
-  --glass-modal: rgb(39 39 42 / 0.7);
+  --glass-bar: rgb(39 39 42 / 0.28);
+  --glass-pop: rgb(39 39 42 / 0.48);
+  --glass-modal: rgb(39 39 42 / 0.6);
   --glass-solid: rgb(39 39 42);
-  --glass-line: rgb(255 255 255 / 0.1);
-  --glass-shine: rgb(255 255 255 / 0.1);
-  --glass-shadow: 0 14px 32px -8px rgb(0 0 0 / 0.6);
+  --glass-line: rgb(255 255 255 / 0.14);
+  --bar-btn-line: rgb(255 255 255 / 0.24);
+  --glass-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.5);
   --scrim: rgb(0 0 0 / 0.45);
 
   /* Default standard Mode: HMSS (Teal / Cyan) */
@@ -147,13 +148,13 @@
   --text-muted: #94A3B8;
   --bg-gradient: linear-gradient(135deg, #F0FDFA 0%, #F1F5F9 50%, #FFFFFF 100%);
   --input-bg: rgba(255, 255, 255, 0.9);
-  --glass-bar: rgb(255 255 255 / 0.42);
-  --glass-pop: rgb(255 255 255 / 0.58);
-  --glass-modal: rgb(255 255 255 / 0.72);
+  --glass-bar: rgb(255 255 255 / 0.26);
+  --glass-pop: rgb(255 255 255 / 0.5);
+  --glass-modal: rgb(255 255 255 / 0.62);
   --glass-solid: rgb(255 255 255);
-  --glass-line: rgb(15 23 42 / 0.08);
-  --glass-shine: rgb(255 255 255 / 0.9);
-  --glass-shadow: 0 10px 28px -8px rgb(15 23 42 / 0.2), 0 1px 3px rgb(15 23 42 / 0.06);
+  --glass-line: rgb(15 23 42 / 0.14);
+  --bar-btn-line: rgb(15 23 42 / 0.24);
+  --glass-shadow: 0 6px 20px -10px rgb(15 23 42 / 0.18);
   --scrim: rgb(15 23 42 / 0.2);
 }
 
