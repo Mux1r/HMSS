@@ -24,11 +24,11 @@ interface Props {
 }
 
 const STEPS: { title: string; detail: string }[] = [
-  { title: "開啟 Groq 金鑰頁面", detail: "點下方紫色按鈕，會在新分頁開啟 Groq 官方網站。" },
-  { title: "登入（免費）", detail: "用 Google 帳號或 Email 登入，第一次會自動註冊，不需要信用卡。" },
-  { title: "建立金鑰", detail: "按「Create API Key」，名稱隨意（例如 HMSS），再按「Submit」。" },
-  { title: "複製金鑰", detail: "按金鑰旁的複製按鈕。金鑰以 gsk_ 開頭，只會顯示這一次。" },
-  { title: "回到這裡貼上", detail: "按「貼上」或手動貼到下方欄位，再按「驗證並儲存」。" },
+  { title: "開啟 Groq 金鑰頁面", detail: "" },
+  { title: "登入", detail: "用 Google 或 Email，不需要信用卡。" },
+  { title: "建立金鑰", detail: "按「Create API Key」，名稱隨意，再按「Submit」。" },
+  { title: "複製金鑰", detail: "gsk_ 開頭，只會顯示這一次。" },
+  { title: "貼到下方，按「驗證並儲存」", detail: "" },
 ];
 
 const maskKey = (k: string) => (k.length > 10 ? `${k.slice(0, 4)}…${k.slice(-4)}` : "••••");
@@ -120,10 +120,7 @@ export default function ApiKeySetup({ open, theme, currentKey, signedIn, onClose
                 <div className="p-1.5 rounded-xl flex items-center justify-center shrink-0 bg-violet-500/15 text-violet-500">
                   <KeyRound className="w-4 h-4" />
                 </div>
-                <div>
-                  <h3 className="text-sm font-bold tracking-tight">設定你的免費 AI 金鑰</h3>
-                  <p className={cn("text-[10px] mt-0.5", muted)}>約 1 分鐘・免費・不需信用卡</p>
-                </div>
+                <h3 className="text-sm font-bold tracking-tight">設定你的免費 AI 金鑰</h3>
               </div>
               <button
                 onClick={onClose}
@@ -138,10 +135,6 @@ export default function ApiKeySetup({ open, theme, currentKey, signedIn, onClose
 
             {/* Content */}
             <div className="flex-1 overflow-y-auto p-5 space-y-4 custom-scrollbar text-xs">
-              <p className={cn("leading-relaxed text-[11px]", muted)}>
-                AI 功能使用你自己的 Groq 金鑰。依照下列步驟操作即可，只需設定一次。
-              </p>
-
               {currentKey && (
                 <div
                   className={cn(
@@ -170,7 +163,7 @@ export default function ApiKeySetup({ open, theme, currentKey, signedIn, onClose
                     </span>
                     <div className="space-y-1 min-w-0">
                       <p className="font-bold text-[12px]">{s.title}</p>
-                      <p className={cn("leading-relaxed text-[11px]", muted)}>{s.detail}</p>
+                      {s.detail && <p className={cn("leading-relaxed text-[11px]", muted)}>{s.detail}</p>}
                       {i === 0 && (
                         <a
                           href={GROQ_KEYS_URL}
@@ -238,9 +231,8 @@ export default function ApiKeySetup({ open, theme, currentKey, signedIn, onClose
               <p className={cn("flex items-start gap-1.5 text-[10px] leading-relaxed", muted)}>
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-px" />
                 {signedIn
-                  ? "已登入 Google：金鑰會存到你的帳號（僅本人可讀取），換裝置登入即可使用；登出時會從這台裝置移除。"
-                  : "未登入：金鑰只存在這台裝置的瀏覽器。在控制中心以 Google 登入，即可綁定帳號、換裝置免重設。"}
-                免費方案每天約 1,000 次請求，一般使用足夠。
+                  ? "金鑰存在你的帳號，網站管理者看得到。登出時會從這台裝置移除。"
+                  : "金鑰只存在這台裝置。"}
               </p>
             </div>
 

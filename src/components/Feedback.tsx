@@ -119,12 +119,7 @@ export default function Feedback({ open, theme, email, onClose, onSent }: Props)
             )}
           >
             <div className={cn("p-5 border-b flex items-center justify-between shrink-0", dark ? "border-white/5" : "border-slate-100")}>
-              <div>
-                <h3 id="feedback-title" className="text-sm font-bold">意見回報</h3>
-                <p className={cn("text-[11px] mt-0.5", dark ? "text-zinc-500" : "text-slate-400")}>
-                  遇到錯誤或有建議都可以寫在這裡
-                </p>
-              </div>
+              <h3 id="feedback-title" className="text-sm font-bold">意見回報</h3>
               <button
                 onClick={onClose}
                 aria-label="關閉"
@@ -180,7 +175,7 @@ export default function Feedback({ open, theme, email, onClose, onSent }: Props)
               {error && <p role="alert" className="text-rose-500 font-medium">{error}</p>}
 
               <p className={cn("text-[10px] leading-relaxed", dark ? "text-zinc-500" : "text-slate-400")}>
-                會一起送出目前的版本號和瀏覽器類型，方便找問題{email ? `；你已登入，也會附上 ${email} 方便回覆` : ""}。請不要寫病人的姓名或病歷號。
+                會附上版本號、瀏覽器類型{email ? `和 ${email}` : ""}。請不要寫病人的姓名或病歷號。
               </p>
             </div>
 

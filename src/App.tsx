@@ -185,31 +185,29 @@ const TOUR_STEPS: TourStep[] = [
 // 需要登入時的提示文字
 const LOGIN_FOR_FAVORITES = {
   title: "登入後才能收藏",
-  body: "收藏會存在你的帳號，換電腦登入也看得到；在公用電腦上也不會留給下一個人。",
+  body: "收藏會存在你的帳號，換電腦也看得到。",
   dismiss: "先不要",
 };
 const LOGIN_FOR_KEY = {
   title: "登入後才能設定 AI 金鑰",
-  body: "金鑰會存在你的帳號，不會留在這台電腦。沒登入也能用 AI 建議，每小時可以用 3 次。",
+  body: "金鑰會存在你的帳號。沒登入也能用 AI 建議，每小時 3 次。",
   dismiss: "先不要",
 };
 
-// 兩個模式還沒開始時的介紹：同一套排版（重點色細線、標題、一句說明、範例、三步驟），只換內容與顏色。
+// 兩個模式還沒開始時的介紹：同一套排版（重點色細線、標題、一句說明、範例），只換內容與顏色。
 // 刻意極簡：不用色塊圖示與圓形數字，靠字重、字距與細線分層。
-function ModeIntro({ dark, ai, title, desc, examples, onExample, steps, note }: {
+function ModeIntro({ dark, ai, title, desc, examples, onExample, note }: {
   dark: boolean;
   ai: boolean;
   title: string;
   desc: string;
   examples: string[];
   onExample: (text: string) => void;
-  steps: { title: string; desc: string }[];
   note?: string;
 }) {
   const accent = ai ? "from-violet-500 to-orange-400" : "from-teal-500 to-cyan-400";
   const muted = dark ? "text-zinc-400" : "text-slate-500";
   const faint = dark ? "text-zinc-600" : "text-slate-400";
-  const line = dark ? "border-white/10" : "border-slate-200";
   return (
     <div className="min-h-full flex flex-col items-center justify-center text-center px-2 py-10 max-w-xl mx-auto">
       <span className={cn("block w-10 h-[3px] rounded-full bg-gradient-to-r", accent)} aria-hidden="true" />
@@ -232,18 +230,6 @@ function ModeIntro({ dark, ai, title, desc, examples, onExample, steps, note }: 
           </button>
         ))}
       </div>
-
-      <ol className={cn("mt-10 w-full grid grid-cols-3 border-t", line)}>
-        {steps.map((st, i) => (
-          <li key={st.title} className={cn("pt-4 px-2 sm:px-4 text-left", i > 0 && cn("border-l", line))}>
-            <span className={cn("block font-display text-xs font-light tabular-nums tracking-wider", faint)}>
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <p className={cn("mt-1.5 text-[13px] font-medium", dark ? "text-zinc-100" : "text-slate-800")}>{st.title}</p>
-            <p className={cn("mt-1 text-[11px] leading-snug", muted)}>{st.desc}</p>
-          </li>
-        ))}
-      </ol>
 
       {note && <p className={cn("mt-8 text-[11px]", faint)}>{note}</p>}
     </div>
@@ -326,26 +312,24 @@ function LoginChoice({ dark, onPick }: { dark: boolean; onPick: (remember: boole
     <button
       onClick={() => onPick(remember)}
       className={cn(
-        "flex-1 min-w-0 flex flex-col items-start gap-1 p-3 rounded-2xl border-2 text-left transition-colors",
-        dark ? "border-white/15 bg-white/5 hover:border-brand-accent" : "border-slate-200 bg-white/70 hover:border-brand-accent",
+        "p-4 rounded-2xl border text-left transition-colors",
+        dark ? "border-white/10 bg-white/5 hover:bg-white/10" : "border-slate-200 bg-white/60 hover:bg-white/80",
       )}
     >
-      <span className="flex items-center gap-1.5 text-sm font-bold">
-        {icon}
-        {title}
-      </span>
-      <span className={cn("text-[11px] leading-snug", dark ? "text-zinc-400" : "text-slate-500")}>{desc}</span>
+      {icon}
+      <span className="block text-sm font-bold mt-3">{title}</span>
+      <span className={cn("block text-[11px] mt-1", dark ? "text-zinc-400" : "text-slate-500")}>{desc}</span>
     </button>
   );
   return (
-    <div className="space-y-2">
-      <p className="flex items-center gap-2 text-sm font-bold">
+    <div className="space-y-3">
+      <p className="flex items-center gap-2 px-1 text-sm font-bold">
         <GoogleIcon className="w-5 h-5 shrink-0" />
-        用 Google 登入，先選這是哪種電腦
+        用 Google 登入
       </p>
-      <div className="flex gap-2">
-        {option(false, <Monitor className="w-4 h-4 text-amber-500 shrink-0" />, "公用電腦", "關掉分頁或閒置 30 分鐘就自動登出，不留資料")}
-        {option(true, <Smartphone className="w-4 h-4 text-brand-accent shrink-0" />, "我的個人裝置", "保持登入，下次打開不用再登入")}
+      <div className="grid grid-cols-2 gap-3">
+        {option(false, <Monitor className="w-4 h-4 text-amber-500" />, "公用電腦", "閒置 30 分鐘自動登出")}
+        {option(true, <Smartphone className="w-4 h-4 text-brand-accent" />, "個人裝置", "保持登入")}
       </div>
     </div>
   );
@@ -358,7 +342,6 @@ const HELP_SECTIONS: { title: string; body: string }[] = [
   { title: "AI 建議", body: "上方切到「AI 建議」，輸入病人狀況。沒登入每小時可以用 3 次。標示「同類替代」或「依 ATC 比對」的不是 AI 原本建議的成分，處方前請自己確認。" },
   { title: "收藏", body: "登入後點藥品旁的星星，在左上角 ☰ 裡整理。" },
   { title: "登入", body: "選「公用電腦」的話，關掉分頁或閒置 30 分鐘就會登出。存進帳號的 AI 金鑰，網站管理者看得到。" },
-  { title: "意見回報", body: "在左上角 ☰ 裡。請不要寫病人的姓名或病歷號。" },
 ];
 
 const SharpStar = ({
@@ -2076,6 +2059,8 @@ ${query}`;
   const glass = theme === "dark" ? "bg-white/5 border-white/10" : "bg-white/60 border-slate-200";
   const glassHover = theme === "dark" ? "hover:bg-white/10" : "hover:bg-white/80";
   const muted = theme === "dark" ? "text-zinc-400" : "text-slate-500";
+  // 設定清單的一列：有沒有切換鈕、一行或兩行字，高度都一樣
+  const settingRow = "w-full min-h-14 flex items-center justify-between gap-3 px-4 py-2 text-left";
   return (
     <div className="h-screen font-sans flex flex-col overflow-hidden relative">
       {/* 控制中心：全頁，一眼看到所有功能 */}
@@ -2116,47 +2101,37 @@ ${query}`;
 
             <div className="flex-1 overflow-y-auto custom-scrollbar">
               <div className="max-w-md mx-auto px-4 py-6 space-y-5">
-                {/* 帳號：一條橫的 */}
-                <div className="space-y-1.5">
-                  {authUser ? (
-                    <div className={cn("flex items-center gap-3 px-4 py-3 rounded-2xl border", glass)}>
-                      {authUser.user_metadata?.avatar_url ? (
-                        <img src={authUser.user_metadata.avatar_url} alt="" referrerPolicy="no-referrer" className="w-10 h-10 rounded-full shrink-0" />
-                      ) : (
-                        <User className="w-5 h-5 shrink-0 opacity-60" />
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-bold truncate">{authUser.user_metadata?.full_name || authUser.email}</p>
-                        <p className={cn("flex items-center gap-1.5 text-[11px]", muted)}>
-                          <span
-                            className={cn(
-                              "w-1.5 h-1.5 rounded-full shrink-0",
-                              accountSync === "synced" && "bg-emerald-500",
-                              accountSync === "syncing" && "bg-amber-500 animate-pulse",
-                              accountSync === "error" && "bg-rose-500",
-                              accountSync === "idle" && "bg-slate-400",
-                            )}
-                          />
-                          {accountSync === "error" ? "同步失敗，請檢查網路" : accountSync === "syncing" ? "同步中…" : "收藏與 AI 金鑰已存到帳號"}
-                        </p>
-                      </div>
-                      <button onClick={() => handleSignOut()} className="text-xs font-bold text-rose-500 hover:underline shrink-0">
-                        登出
-                      </button>
+                {/* 帳號：直接一列，不包卡片 */}
+                {authUser ? (
+                  <div className="flex items-center gap-3 px-1">
+                    {authUser.user_metadata?.avatar_url ? (
+                      <img src={authUser.user_metadata.avatar_url} alt="" referrerPolicy="no-referrer" className="w-10 h-10 rounded-full shrink-0" />
+                    ) : (
+                      <User className="w-5 h-5 shrink-0 opacity-60" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold truncate">{authUser.user_metadata?.full_name || authUser.email}</p>
+                      <p className={cn("flex items-center gap-1.5 text-[11px]", muted)}>
+                        <span
+                          className={cn(
+                            "w-1.5 h-1.5 rounded-full shrink-0",
+                            accountSync === "synced" && "bg-emerald-500",
+                            accountSync === "syncing" && "bg-amber-500 animate-pulse",
+                            accountSync === "error" && "bg-rose-500",
+                            accountSync === "idle" && "bg-slate-400",
+                          )}
+                        />
+                        {accountSync === "error" ? "同步失敗，請檢查網路" : accountSync === "syncing" ? "同步中…" : "已同步"}
+                        {!isDeviceRemembered() && " · 閒置 30 分鐘自動登出"}
+                      </p>
                     </div>
-                  ) : (
-                    <div className={cn("px-4 py-3 rounded-2xl border", glass)}>
-                      <LoginChoice dark={theme === "dark"} onPick={handleGoogleSignIn} />
-                    </div>
-                  )}
-                  <p className={cn("text-[10px] leading-relaxed px-1", muted)}>
-                    {authUser
-                      ? isDeviceRemembered()
-                        ? "個人裝置：會一直保持登入。登出會清掉這台裝置上的收藏、AI 金鑰和諮詢紀錄，帳號裡的不受影響。"
-                        : "公用電腦：關掉分頁或閒置 30 分鐘會自動登出，收藏、AI 金鑰和諮詢紀錄都不會留在這台電腦。"
-                      : `Google 登入畫面會寫「繼續前往 ${new URL(import.meta.env.VITE_SUPABASE_URL).host}」，這是本站使用的登入服務，可以放心繼續。`}
-                  </p>
-                </div>
+                    <button onClick={() => handleSignOut()} className="text-xs font-bold text-rose-500 hover:underline shrink-0">
+                      登出
+                    </button>
+                  </div>
+                ) : (
+                  <LoginChoice dark={theme === "dark"} onPick={handleGoogleSignIn} />
+                )}
 
                 {/* 收藏、AI 金鑰：兩張並排，用數字和狀態說話 */}
                 <div className="grid grid-cols-2 gap-3">
@@ -2172,7 +2147,7 @@ ${query}`;
                     {!authUser && <Lock className="absolute top-3 right-3 w-3.5 h-3.5 opacity-60" aria-hidden="true" />}
                     <SharpStar className={cn("w-4 h-4 text-amber-500", authUser && favorites.length > 0 && "fill-amber-500")} />
                     <span className="block text-2xl font-bold mt-3 leading-none">{authUser ? favorites.length : "—"}</span>
-                    <span className={cn("block text-[11px] mt-1", muted)}>{authUser ? "收藏的藥品" : "收藏：登入後可以使用"}</span>
+                    <span className={cn("block text-[11px] mt-1", muted)}>收藏{!authUser && <span className="sr-only">（登入後可以使用）</span>}</span>
                   </button>
                   <button
                     onClick={() =>
@@ -2184,7 +2159,7 @@ ${query}`;
                   >
                     {!authUser && <Lock className="absolute top-3 right-3 w-3.5 h-3.5 opacity-60" aria-hidden="true" />}
                     <KeyRound className="w-4 h-4 text-violet-500" />
-                    <span className="flex items-center gap-1.5 text-sm font-bold mt-3">
+                    <span className="flex items-center gap-1.5 h-6 text-sm font-bold mt-3">
                       {authUser ? (
                         <>
                           <span className={cn("w-2 h-2 rounded-full", groqApiKey ? "bg-emerald-500" : "bg-rose-500")} />
@@ -2194,13 +2169,13 @@ ${query}`;
                         "訪客額度"
                       )}
                     </span>
-                    <span className={cn("block text-[11px] mt-1", muted)}>{authUser ? "AI 金鑰" : "AI 金鑰：登入後可以設定"}</span>
+                    <span className={cn("block text-[11px] mt-1", muted)}>AI 金鑰{!authUser && <span className="sr-only">（登入後可以設定）</span>}</span>
                   </button>
                 </div>
 
                 {/* 外觀、藥品資料、安裝：一組分隔列表 */}
                 <div className={cn("rounded-2xl border divide-y", glass, theme === "dark" ? "divide-white/10" : "divide-slate-200")}>
-                  <div className="flex items-center justify-between gap-3 px-4 py-3">
+                  <div className={settingRow}>
                     <span className="text-sm font-bold">外觀</span>
                     {/* 沿用原本的滑動式主題切換 */}
                     <div
@@ -2246,7 +2221,7 @@ ${query}`;
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 px-4 py-3">
+                  <div className={settingRow}>
                     <span className="text-sm font-bold">圖示風格</span>
                     <div
                       className={cn(
@@ -2295,11 +2270,11 @@ ${query}`;
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 px-4 py-3">
+                  <div className={settingRow}>
                     <div className="min-w-0">
                       <p className="text-sm font-bold">藥品資料</p>
                       <p className={cn("text-[11px] truncate", muted)}>
-                        {importStatus || `${medications.length} 筆，${isDataFresh ? "已是最新" : "開網站時自動更新"}`}
+                        {importStatus || `${medications.length} 筆`}
                       </p>
                     </div>
                     <button
@@ -2322,21 +2297,15 @@ ${query}`;
                   </div>
 
                   {iconGuidePlatform && (
-                    <button onClick={() => setIsIconGuideOpen(true)} className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left">
-                      <span className="min-w-0">
-                        <span className="block text-sm font-bold">{iconGuidePlatform === "windows" ? "更換 App 圖示" : "更換主畫面圖示"}</span>
-                        <span className={cn("block text-[11px]", muted)}>{iconGuidePlatform === "windows" ? "重新安裝，換成上面選的圖示" : "重新加入，換成上面選的圖示"}</span>
-                      </span>
+                    <button onClick={() => setIsIconGuideOpen(true)} className={settingRow}>
+                      <span className="text-sm font-bold">{iconGuidePlatform === "windows" ? "更換 App 圖示" : "更換主畫面圖示"}</span>
                       <Smartphone className="w-4 h-4 text-brand-accent shrink-0" />
                     </button>
                   )}
 
                   {!isStandalone && (
-                    <button onClick={handleInstallApp} className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left">
-                      <span className="min-w-0">
-                        <span className="block text-sm font-bold">安裝 App</span>
-                        <span className={cn("block text-[11px]", muted)}>加到主畫面，之後直接點開</span>
-                      </span>
+                    <button onClick={handleInstallApp} className={settingRow}>
+                      <span className="text-sm font-bold">安裝 App</span>
                       <Smartphone className="w-4 h-4 text-brand-accent shrink-0" />
                     </button>
                   )}
@@ -2366,7 +2335,7 @@ ${query}`;
                   <p className="text-sm font-bold mt-2.5">Rixvia 藥典</p>
                 </div>
                 <p className={cn("text-center text-[10px]", muted)}>
-                  HMSS v{__APP_VERSION__} · 僅供醫療專業人員參考 ·{" "}
+                  v{__APP_VERSION__} · 僅供醫療專業人員參考 ·{" "}
                   <a href="./privacy.html" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-brand-accent">
                     隱私權政策
                   </a>
@@ -3512,15 +3481,9 @@ ${query}`;
                       dark={theme === "dark"}
                       ai={false}
                       title="藥品查詢"
-                      desc="查院內藥品：打藥名、成分或代碼，也可以打症狀、病名或藥理分類。"
+                      desc="打藥名、成分、代碼、症狀或病名"
                       examples={["Panadol", "頭痛", "PPI"]}
                       onExample={(ex) => setSearchQuery(ex)}
-                      steps={[
-                        { title: "打字查藥", desc: "藥名、成分、代碼都可以" },
-                        { title: "篩選", desc: "依系統、藥理、劑型縮小範圍" },
-                        { title: "AI 輔助查詢", desc: "打症狀時，依適應症找藥" },
-                      ]}
-                      note="點藥品看詳情，點星星可以收藏。"
                     />
                   )}
                 </div>
@@ -3552,18 +3515,13 @@ ${query}`;
                               dark={theme === "dark"}
                               ai
                               title="AI 建議"
-                              desc="輸入病人狀況，AI 會整理問題、請你確認症狀，再建議院內用藥。"
+                              desc="輸入病人狀況，AI 會建議院內用藥"
                               examples={["58 歲女性，飯後血糖高", "3 歲男童發燒咳嗽"]}
                               onExample={(ex) => {
                                 // 只帶入文字不自動送出，免得一點就用掉次數
                                 setAiQuery(ex);
                                 searchInputRef.current?.focus();
                               }}
-                              steps={[
-                                { title: "描述病人", desc: "年齡、性別、主要症狀" },
-                                { title: "勾選症狀", desc: "協助判斷可能的病因" },
-                                { title: "看建議", desc: "首選與替代，對應院內品項" },
-                              ]}
                               note="AI 建議僅供醫療專業人員參考。沒登入每小時可以用 3 次。"
                             />
                           )}
@@ -4627,16 +4585,11 @@ ${query}`;
                     <h3 className="text-sm font-bold tracking-tight">
                       幫助
                     </h3>
-                    <p className={cn(
-                      "text-[10px] mt-0.5",
-                      theme === "dark" ? "text-zinc-500" : "text-slate-400",
-                    )}>
-                      更新項目與使用說明
-                    </p>
                   </div>
                 </div>
                 <button
                   onClick={() => setIsHelpOpen(false)}
+                  aria-label="關閉"
                   className={cn(
                     "p-1.5 rounded-full transition-colors",
                     theme === "dark"
@@ -4652,10 +4605,7 @@ ${query}`;
               <div className="flex-1 overflow-y-auto p-5 space-y-4 custom-scrollbar text-xs">
                 <button onClick={startTour} className={kgButtonClass}>
                   <Sparkles className="w-5 h-5 shrink-0" />
-                  <span className="flex-1 min-w-0 text-left">
-                    <span className="block text-sm font-bold">開始引導教學</span>
-                    <span className="block text-[11px] opacity-90">5 個步驟，看完就會用</span>
-                  </span>
+                  <span className="flex-1 text-left text-sm font-bold">使用教學</span>
                   <ChevronRight className="w-5 h-5 shrink-0" />
                 </button>
                 <section className="space-y-3">
@@ -4685,21 +4635,6 @@ ${query}`;
                   ))}
                   <a href="./privacy.html" target="_blank" rel="noopener" className="inline-block underline underline-offset-2 opacity-80">登入和資料怎麼保存</a>
                 </section>
-              </div>
-
-              {/* Footer */}
-              <div
-                className={cn(
-                  "p-4 border-t flex justify-end shrink-0",
-                  theme === "dark" ? "border-white/5 bg-white/[0.01]" : "border-slate-100 bg-slate-50",
-                )}
-              >
-                <button
-                  onClick={() => setIsHelpOpen(false)}
-                  className="px-4 py-1.5 rounded-xl bg-brand-accent hover:bg-brand-accent/80 text-white font-bold transition-all active:scale-95 shadow-sm text-[11px]"
-                >
-                  我知道了
-                </button>
               </div>
             </motion.div>
           </>

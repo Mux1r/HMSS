@@ -33,7 +33,7 @@ export default function HomeIconGuide({ open, platform, iconStyle, iconSrc, them
 
   const copyStep = (
     <>
-      先複製專用連結
+      複製專用連結
       <span className="mt-1.5 flex items-center gap-2">
         <span className={cn("flex-1 min-w-0 break-all select-all rounded-lg px-2.5 py-2 text-[11px]", dark ? "bg-white/5" : "bg-slate-100")}>
           {link}
@@ -51,26 +51,11 @@ export default function HomeIconGuide({ open, platform, iconStyle, iconSrc, them
 
   const steps: ReactNode[] =
     platform === "ios"
-      ? [
-          copyStep,
-          "打開 Safari，貼上連結並前往",
-          "點「分享」（找不到就先點「⋯」），選「加入主畫面」，再按「加入」",
-          "打開新的 Rixvia，重新登入",
-          "確認沒問題後，再刪掉舊的圖示",
-        ]
-      : platform === "windows"
-      ? [
-          copyStep,
-          "在「開始」選單找到 Rixvia，按右鍵選「解除安裝」",
-          "打開原本安裝時用的瀏覽器（Chrome 或 Edge），貼上連結",
-          "打開控制中心，點「安裝 App」",
-          "如果之前有釘選在工作列，請重新釘選",
-        ]
+      ? [copyStep, "用 Safari 打開連結，點「分享」→「加入主畫面」", "打開新的 Rixvia 登入，確認沒問題再刪掉舊的"]
       : [
           copyStep,
-          "長按主畫面上的 Rixvia，選「解除安裝」或「移除」",
-          "打開原本安裝時用的瀏覽器（通常是 Chrome），貼上連結",
-          "打開控制中心，點「安裝 App」",
+          platform === "windows" ? "在「開始」選單對 Rixvia 按右鍵，選「解除安裝」" : "長按主畫面上的 Rixvia，選「解除安裝」",
+          "用原本的瀏覽器打開連結，到控制中心點「安裝 App」",
         ];
 
   return (
@@ -103,11 +88,7 @@ export default function HomeIconGuide({ open, platform, iconStyle, iconSrc, them
               <img src={iconSrc} alt="" className="w-14 h-14 rounded-[22%] shadow-sm shrink-0" />
               <div>
                 <h3 id="home-icon-title" className="text-base font-bold">{platform === "windows" ? "更換 App 圖示" : "更換主畫面圖示"}</h3>
-                <p className={cn("text-xs leading-relaxed mt-0.5", muted)}>
-                  {platform === "windows"
-                    ? "如果視窗上方出現 App 更新提示，按更新就會換好；沒有出現，再照下面的步驟重新安裝。"
-                    : "主畫面的圖示要重新加入才會換成這一款。"}
-                </p>
+                {platform === "windows" && <p className={cn("text-xs mt-0.5", muted)}>視窗上方有更新提示的話，按更新就好。</p>}
               </div>
             </div>
             <ol className="space-y-3 text-sm leading-relaxed">
@@ -122,8 +103,8 @@ export default function HomeIconGuide({ open, platform, iconStyle, iconSrc, them
             </ol>
             <p className={cn("text-xs leading-relaxed", muted)}>
               {platform === "ios"
-                ? "AI 諮詢紀錄只存在舊的 app 裡，不會帶過去。未登入時的收藏也不會，請先登入同步。"
-                : "如果移除時詢問是否一併清除資料，請不要勾選，登入狀態和紀錄才會保留。"}
+                ? "AI 諮詢紀錄和未登入時的收藏不會帶過去。"
+                : "解除安裝時不要勾選清除資料，才會保持登入。"}
             </p>
             <button
               onClick={onLater}
