@@ -36,7 +36,7 @@
 @utility glass {
   background-color: var(--tone, var(--glass-pop));
   border: 0.5px solid var(--glass-line);
-  backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(var(--frost, 14px)) saturate(1.4);
   box-shadow: var(--glass-shadow);
 }
 @utility glass-modal {
@@ -48,6 +48,7 @@
   position: relative;
   &::before {
     --tone: var(--glass-bar);
+    --frost: 7px;
     content: "";
     position: absolute;
     inset: 0;
@@ -56,16 +57,29 @@
     @apply glass;
   }
 }
+/* AI 建議：平常只有細框，按下後整顆亮起 */
+@utility ai-btn {
+  border: 1px solid var(--bar-btn-line);
+  transition: color 0.2s, border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+  &:active { opacity: 0.6; }
+  &[aria-pressed="true"] {
+    color: #fff;
+    border-color: transparent;
+    background-color: #8b5cf6;
+    box-shadow: 0 0 14px rgb(139 92 246 / 0.55);
+  }
+  &[aria-pressed="true"] svg { fill: currentColor; }
+}
 @utility scrim { background-color: var(--scrim); }
 /* 清單捲到 top bar 和搜尋列後面：玻璃底下留一點顏色，兩者之間的縫隙不露出半截字 */
 @utility fade-under-bar {
   mask-image: linear-gradient(
     transparent calc(var(--bar) - 3.25rem),
-    rgb(0 0 0 / 0.55) calc(var(--bar) - 2.25rem),
-    rgb(0 0 0 / 0.55) calc(var(--bar) - 0.75rem),
+    rgb(0 0 0 / 0.85) calc(var(--bar) - 2.25rem),
+    rgb(0 0 0 / 0.85) calc(var(--bar) - 0.75rem),
     rgb(0 0 0 / 0.1) var(--bar),
-    rgb(0 0 0 / 0.1) calc(var(--bar) + 0.75rem),
-    black calc(var(--bar) + 3.5rem)
+    rgb(0 0 0 / 0.1) calc(var(--bar) + 3rem),
+    black calc(var(--bar) + 4.25rem)
   );
 }
 /* 名稱和功能之間的細線，兩端淡出 */
@@ -93,9 +107,9 @@
   --text-muted: #71717A;
   --bg-gradient: linear-gradient(135deg, #091a1b 0%, #0c0e16 50%, #030305 100%);
   --input-bg: rgba(0, 0, 0, 0.9);
-  --glass-bar: rgb(39 39 42 / 0.28);
-  --glass-pop: rgb(39 39 42 / 0.48);
-  --glass-modal: rgb(39 39 42 / 0.6);
+  --glass-bar: rgb(255 255 255 / 0.07);
+  --glass-pop: rgb(39 39 42 / 0.42);
+  --glass-modal: rgb(39 39 42 / 0.5);
   --glass-solid: rgb(39 39 42);
   --glass-line: rgb(255 255 255 / 0.14);
   --bar-btn-line: rgb(255 255 255 / 0.24);
@@ -148,9 +162,9 @@
   --text-muted: #94A3B8;
   --bg-gradient: linear-gradient(135deg, #F0FDFA 0%, #F1F5F9 50%, #FFFFFF 100%);
   --input-bg: rgba(255, 255, 255, 0.9);
-  --glass-bar: rgb(255 255 255 / 0.26);
-  --glass-pop: rgb(255 255 255 / 0.5);
-  --glass-modal: rgb(255 255 255 / 0.62);
+  --glass-bar: rgb(255 255 255 / 0.16);
+  --glass-pop: rgb(255 255 255 / 0.42);
+  --glass-modal: rgb(255 255 255 / 0.52);
   --glass-solid: rgb(255 255 255);
   --glass-line: rgb(15 23 42 / 0.14);
   --bar-btn-line: rgb(15 23 42 / 0.24);

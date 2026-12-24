@@ -181,7 +181,7 @@ const normalizeRoute = (raw: string): string => {
 const TOUR_STEPS: TourStep[] = [
   { target: "search", title: "查藥", body: "打藥名、成分、代碼或症狀。現在先填「頭痛」當例子。" },
   { target: "kg", title: "用症狀找藥", body: "打的是症狀或病名時，按這裡找院內適合的藥。" },
-  { target: "ai", title: "AI 建議", body: "打開開關，輸入病人狀況，會建議院內用藥。關掉就回到查藥。" },
+  { target: "ai", title: "AI 建議", body: "按一下，輸入病人狀況，會建議院內用藥。再按一次回到查藥。" },
   { target: "settings", title: "設定", body: "登入、收藏、外觀和意見回報都在這裡。" },
   { target: "help", title: "幫助", body: "更新項目和使用說明都在這裡。" },
 ];
@@ -343,7 +343,7 @@ function LoginChoice({ dark, onPick }: { dark: boolean; onPick: (remember: boole
 const HELP_SECTIONS: { title: string; body: string }[] = [
   { title: "查藥", body: "打成分、商品名、中文名或藥品代碼，打開頭幾個字最快。" },
   { title: "用症狀找藥", body: "打症狀或病名，再按「AI 輔助查詢」，會依院內藥品的適應症找藥。" },
-  { title: "AI 建議", body: "打開上方的「AI 建議」開關，輸入病人狀況。沒登入每小時可以用 3 次。標示「同類替代」或「依 ATC 比對」的不是 AI 原本建議的成分，處方前請自己確認。" },
+  { title: "AI 建議", body: "按上方的「AI」按鈕，輸入病人狀況。沒登入每小時可以用 3 次。標示「同類替代」或「依 ATC 比對」的不是 AI 原本建議的成分，處方前請自己確認。" },
   { title: "收藏", body: "登入後點藥品旁的星星，在右上角的設定裡整理。" },
   { title: "登入", body: "選「公用電腦」的話，關掉分頁或閒置 30 分鐘就會登出。存進帳號的 AI 金鑰，網站管理者看得到。" },
 ];
@@ -2071,7 +2071,7 @@ ${query}`;
       title="返回"
       aria-label={`返回${label}`}
       className={cn(
-        "flex items-center gap-1 h-9 pl-1 pr-2.5 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors animate-bar-in motion-reduce:animate-none",
+        "flex items-center gap-1 h-9 pl-1 pr-2.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors animate-bar-in motion-reduce:animate-none",
         "active:opacity-60",
         theme === "dark" ? "text-zinc-200" : "text-slate-700",
         className,
@@ -2082,7 +2082,7 @@ ${query}`;
     </button>
   );
   const barIcon = cn(
-    "relative w-8 h-8 flex items-center justify-center rounded-lg",
+    "relative w-8 h-8 flex items-center justify-center rounded-full",
     theme === "dark" ? "text-zinc-400 hover:bg-white/10 hover:text-white" : "text-slate-500 hover:bg-black/[0.04] hover:text-slate-800",
   );
   // 手機詳情（藥丸和詳情頁）在深色模式帶一點劑型顏色
@@ -2558,9 +2558,9 @@ ${query}`;
         </svg>
       </div>
 
-      {/* 懸浮的 top bar：標誌＋簡稱、功能下拉、AI 建議開關，最右邊設定，與 Pheluna、Vitas 同一套 */}
+      {/* 懸浮的 top bar：標誌＋全名、功能下拉、AI 建議按鈕，最右邊設定，與 Pheluna、Vitas 同一套 */}
       <header
-        className="glass-bar h-12 mx-2 md:mx-4 mt-[calc(0.5rem+env(safe-area-inset-top))] px-1.5 rounded-xl flex items-center justify-between shrink-0 z-[70]"
+        className="glass-bar h-12 mx-2 md:mx-4 mt-[calc(0.5rem+env(safe-area-inset-top))] px-2 rounded-full flex items-center justify-between shrink-0 z-[70]"
       >
         {/* 收藏頁、手機的藥品詳情：名稱讓位給返回，寫的是會回到哪裡 */}
         {inSheet && backButton(inFavorites ? "我的收藏" : isAiMode ? "AI 建議" : "藥品查詢", closeDetail, "md:hidden")}
@@ -2568,8 +2568,8 @@ ${query}`;
         {!inFavorites && (
         <div className={cn("flex items-center shrink-0 animate-bar-in motion-reduce:animate-none [--bar-from:-8px]", inSheet && "max-md:hidden")}>
         <span className={cn("flex items-center gap-1.5 pl-1.5 text-sm font-semibold", theme === "dark" ? "text-white" : "text-slate-900")}>
-          <BrandMark mascot={iconStyle === "mascot"} className="w-5 h-5 shrink-0 text-brand-accent" />
-          Rix
+          <BrandMark mascot={iconStyle === "mascot"} className="w-5 h-5 shrink-0 text-brand-accent max-[350px]:hidden" />
+          <span><span className="text-brand-accent">Rix</span>via</span>
         </span>
         <div className="relative" onKeyDown={(e) => { if (e.key === "Escape") setIsModeMenuOpen(false); }}>
           <button
@@ -2591,7 +2591,7 @@ ${query}`;
               <div className="fixed inset-0 z-40" onClick={() => setIsModeMenuOpen(false)} />
               <div
                 role="menu"
-                className="absolute top-full left-0 mt-3 p-[5px] min-w-[200px] glass rounded-[14px] z-50 animate-menu-in motion-reduce:animate-none"
+                className="absolute top-full left-0 mt-3 p-1.5 min-w-[200px] glass rounded-[22px] z-50 animate-menu-in motion-reduce:animate-none"
               >
                 <button
                   role="menuitem"
@@ -2600,7 +2600,7 @@ ${query}`;
                     setIsModeMenuOpen(false);
                     setIsAiMode(false);
                   }}
-                  className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-[9px] text-[13px] text-left font-medium", theme === "dark" ? "text-white hover:bg-white/5" : "text-slate-900 hover:bg-black/[0.04]")}
+                  className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-full text-[13px] text-left font-medium", theme === "dark" ? "text-white hover:bg-white/5" : "text-slate-900 hover:bg-black/[0.04]")}
                 >
                   <Pill className="w-4 h-4 shrink-0 text-brand-accent" />
                   <span className="flex-1">藥品查詢</span>
@@ -2627,23 +2627,20 @@ ${query}`;
               <CheckCircle2 className="w-3 h-3" /> {importStatus}
             </div>
           )}
-          {/* AI 建議是藥品查詢的一部分：打開就蓋上來，關掉就退回原本的查詢畫面 */}
+          {/* AI 建議是藥品查詢的一部分：打開就蓋上來，再按一次就退回原本的查詢畫面 */}
           {!inFavorites && <button
-            role="switch"
-            aria-checked={isAiMode}
+            aria-pressed={isAiMode}
             aria-label="AI 建議"
             data-tour="ai"
             onClick={() => setIsAiMode((v) => !v)}
             className={cn(
-              "flex items-center gap-1.5 h-8 px-1.5 sm:px-2 rounded-lg text-xs font-medium whitespace-nowrap",
+              "ai-btn flex items-center gap-1 h-8 px-2.5 mr-0.5 rounded-full text-xs font-semibold",
               inSheet && "max-md:hidden",
-              isAiMode ? (theme === "dark" ? "text-purple-300" : "text-purple-700") : theme === "dark" ? "text-zinc-400 hover:text-white" : "text-slate-500 hover:text-slate-800",
+              theme === "dark" ? "text-zinc-400" : "text-slate-500",
             )}
           >
-            <span>AI<span className="max-[380px]:hidden"> 建議</span></span>
-            <span className={cn("relative w-8 h-[18px] rounded-full transition-colors duration-200", isAiMode ? "bg-purple-500" : theme === "dark" ? "bg-white/20" : "bg-slate-300")}>
-              <span className={cn("absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white shadow-sm transition-transform duration-200", isAiMode && "translate-x-3.5")} />
-            </span>
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            AI
           </button>}
           <button data-tour="help" id="help-button" onClick={() => setIsHelpOpen(true)} title="更新項目與使用說明" aria-label="更新項目與使用說明" className={barIcon}>
             <HelpCircle className="w-4 h-4" />
