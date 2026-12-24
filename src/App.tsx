@@ -253,7 +253,7 @@ function ModeIntro({ dark, ai, title, desc, examples, onExample, note }: {
 }
 
 // AI 輔助查詢按鈕：做成「用另一種方式查剛剛打的字」的搜尋建議樣式，標題直接帶出查詢字
-// highlight：查詢看起來是症狀或病名時改用實心醒目樣式並說明原因，仍需使用者按下才查詢
+// highlight：查詢看起來是症狀或病名時框線加深並說明原因，仍需使用者按下才查詢
 function AiSearchButton({ query, dark, onClick, className, highlight = false }: {
   query: string;
   dark: boolean;
@@ -266,42 +266,24 @@ function AiSearchButton({ query, dark, onClick, className, highlight = false }: 
       data-tour="kg"
       onClick={onClick}
       className={cn(
-        "group w-full flex items-center gap-3 rounded-[28px] text-left transition-colors",
-        highlight
-          ? "btn-main p-3.5"
-          : "p-3 border border-brand-accent/30 bg-[var(--sheet)] hover:border-brand-accent/60",
+        "w-full flex items-center gap-3 p-3 rounded-[28px] border bg-[var(--sheet)] text-left transition-colors hover:border-brand-accent",
+        highlight ? "border-brand-accent/70" : "border-brand-accent/30",
         className,
       )}
     >
-      <span
-        className={cn(
-          "relative rounded-full flex items-center justify-center shrink-0",
-          highlight ? "w-11 h-11 bg-white text-brand-accent" : "w-10 h-10 bg-brand-accent/10 text-brand-accent",
-        )}
-      >
-        {highlight && <span className="absolute inset-0 rounded-full bg-white/60 animate-ping" aria-hidden="true" />}
-        <Search className="relative w-5 h-5" />
+      <span className="relative w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-brand-accent/10 text-brand-accent">
+        <Search className="w-5 h-5" />
         <Sparkles className="absolute -top-1 -right-1 w-4 h-4 text-amber-400 fill-amber-300" />
       </span>
       <span className="flex-1 min-w-0">
-        <span className={cn("block font-bold truncate", highlight ? "text-[15px]" : "text-sm")}>
-          AI 輔助查詢「<span className={highlight ? "underline underline-offset-2" : "text-brand-accent"}>{query}</span>」
+        <span className="block text-sm font-bold truncate">
+          AI 輔助查詢「<span className="text-brand-accent">{query}</span>」
         </span>
-        <span
-          className={cn(
-            "block text-[11px] truncate",
-            highlight ? "text-white/85" : dark ? "text-zinc-400" : "text-slate-500",
-          )}
-        >
+        <span className={cn("block text-[11px] truncate", dark ? "text-zinc-400" : "text-slate-500")}>
           {highlight ? "看起來是症狀或病名，建議用 AI 依院內藥品適應症找藥" : "依院內藥品的適應症，找出相關用藥"}
         </span>
       </span>
-      <span
-        className={cn(
-          "flex items-center gap-0.5 px-3 h-8 rounded-full text-xs font-bold shrink-0",
-          highlight ? "bg-white text-brand-accent" : "btn-main",
-        )}
-      >
+      <span className="btn-main flex items-center gap-0.5 px-3 h-8 rounded-full text-xs font-bold shrink-0">
         查詢
         <ChevronRight className="w-4 h-4" />
       </span>
@@ -2548,6 +2530,7 @@ ${query}`;
         </div>
       </header>
 
+      <div aria-hidden="true" className="page-fade absolute inset-x-0 top-0 h-[calc(0.5rem+env(safe-area-inset-top))] z-30" />
       {/* 往上墊到 top bar 後面，清單才會從玻璃底下捲過 */}
       <div className="flex flex-1 overflow-hidden relative -mt-[var(--bar)]">
         {/* Main Area */}
@@ -2566,7 +2549,7 @@ ${query}`;
             />
           )}
                 {/* 共用搜尋列：兩個模式位置不變，只換顏色、提示字和右邊的按鈕 */}
-                <div className="absolute top-[var(--bar)] left-0 right-0 z-40 bg-transparent p-3 md:p-4 pointer-events-none">
+                <div className="absolute top-[var(--bar)] inset-x-0 z-40 px-3 md:px-4 pt-2 pointer-events-none">
                   <div className="flex items-center gap-3 pointer-events-auto">
                     {/* Global Search */}
                     <form data-tour="search"
@@ -2577,7 +2560,7 @@ ${query}`;
                         const input = e.currentTarget.querySelector("input");
                         if (input) input.blur();
                       }}
-                      className="relative flex-1 group dropdown-container rounded-full border border-brand-accent/40 focus-within:border-brand-accent transition-colors duration-300 field [--field:var(--sheet)] backdrop-blur-md"
+                      className="relative flex-1 group dropdown-container rounded-full border border-brand-accent/40 focus-within:border-brand-accent transition-colors duration-300 field [--field:var(--glass-pop)] backdrop-blur-md"
                     >
                       {isAiMode ? (
                         <Sparkles className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 z-10 text-purple-400" />
@@ -2656,7 +2639,7 @@ ${query}`;
                             selectedDosageForms.length > 0
                             ? "bg-brand-accent/20 border-brand-accent/40 text-brand-accent"
                             : cn(
-                                "bg-[var(--sheet)] border-[var(--glass-line)]",
+                                "bg-[var(--glass-pop)] border-[var(--glass-line)]",
                                 theme === "dark" ? "text-brand-muted hover:text-white" : "text-slate-500 hover:text-slate-700",
                               ),
                         )}
@@ -3062,7 +3045,7 @@ ${query}`;
                 <div
                   ref={scrollContainerRef}
                   className={cn(
-                    "flex-1 pt-[calc(72px+var(--bar))] md:pt-[calc(80px+var(--bar))] px-3 md:px-5 overflow-y-auto custom-scrollbar fade-under-bar transition-all duration-500",
+                    "flex-1 pt-[calc(68px+var(--bar))] px-3 md:px-5 overflow-y-auto custom-scrollbar transition-all duration-500",
                     selectedMed ? "pb-[40vh] md:pb-5" : "pb-5",
                   )}
                   onScroll={(e) => {
@@ -3182,18 +3165,15 @@ ${query}`;
                               onTouchEnd={cancelLongPress}
                               onTouchMove={cancelLongPress}
                               className={cn(
-                                "medication-card group bg-transparent border border-transparent p-2 md:p-2.5 rounded-xl transition-all flex flex-col gap-1 items-start relative overflow-hidden select-none",
+                                "medication-card group bg-[var(--sheet)] border border-[var(--glass-line)] hover:border-brand-accent/50 cursor-pointer p-2.5 rounded-2xl transition-colors flex flex-col gap-1 items-start relative overflow-hidden select-none",
                                 isMedicationInactive(med) && "opacity-60",
-                                theme === "dark"
-                                  ? "hover:bg-white/[0.05] hover:shadow-2xl cursor-pointer"
-                                  : "hover:bg-white hover:shadow-xl hover:shadow-slate-200/60 cursor-pointer",
                               )}
                               title="點擊開啟藥物詳情，長按亦可直接複製代碼"
                             >
                               {/* Left Vertical Bar Decoration */}
                               <div
                                 className={cn(
-                                  "absolute top-0 left-0 bottom-0 w-[1px] transition-[width] group-hover:w-[2px]",
+                                  "absolute top-0 left-0 bottom-0 w-[2px]",
                                   dosageStyle.glow,
                                 )}
                               />

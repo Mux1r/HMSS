@@ -72,13 +72,6 @@
   &[aria-pressed="true"] svg { fill: currentColor; }
 }
 @utility scrim { background-color: var(--scrim); }
-/* 清單捲到搜尋框後面就收掉，搜尋框和 top bar 之間保持乾淨 */
-@utility fade-under-bar {
-  mask-image: linear-gradient(
-    transparent calc(var(--bar) + 2.75rem),
-    black calc(var(--bar) + 3.75rem)
-  );
-}
 /* 名稱和功能之間的細線，兩端淡出 */
 /* 名稱右側的功能按鈕：細框膠囊，不鋪底色 */
 @utility bar-btn {
