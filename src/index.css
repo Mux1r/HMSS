@@ -106,7 +106,6 @@
   --text-primary: #FFFFFF;
   --text-secondary: #A1A1AA;
   --text-muted: #71717A;
-  --bg-gradient: linear-gradient(135deg, #091a1b 0%, #0c0e16 50%, #030305 100%);
   --input-bg: rgba(0, 0, 0, 0.9);
   --glass-bar: rgb(255 255 255 / 0.07);
   --glass-pop: rgb(39 39 42 / 0.42);
@@ -117,16 +116,12 @@
   --glass-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.5);
   --scrim: rgb(0 0 0 / 0.45);
   --glass-in: rgb(255 255 255 / 0.05);
-  /* 設定頁按鈕的顏色：從這個 app 的配色取，不用外來的鮮豔色 */
   --seg-thumb: rgb(63 63 70);
-  --tone-primary: #2dd4bf;
-  --tone-blue: #7dbbe8;
-  --tone-green: #5cc79f;
-  --tone-cyan: #5ccbdc;
-  --tone-amber: #e3b866;
-  --tone-violet: #a99ff0;
-  --tone-rose: #ea93a3;
-  --tone-gray: #a1a1aa;
+  --page: var(--bg-primary);
+  --wash-a: color-mix(in srgb, #14b8a6 26%, transparent);
+  --wash-b: color-mix(in srgb, #0891b2 24%, transparent);
+  --wash-c: color-mix(in srgb, #6366f1 20%, transparent);
+  --tone-hue: 182;
 
   /* Default standard Mode: HMSS (Teal / Cyan) */
   --brand-accent: #0D9488;          /* Teal 600 */
@@ -146,7 +141,6 @@
   --theme-gradient-to-val: #06B6D4;
   --selection-bg: rgba(13, 148, 136, 0.3);
   --selection-text: #14B8A6;
-  --bg-gradient: linear-gradient(135deg, #091a1b 0%, #0c0e16 50%, #030305 100%);
 }
 
 [data-mode="ai"] {
@@ -157,7 +151,6 @@
   --theme-gradient-to-val: #F97316;
   --selection-bg: rgba(139, 92, 246, 0.3);
   --selection-text: #A78BFA;
-  --bg-gradient: linear-gradient(135deg, #1C122C 0%, #0D0E16 50%, #030305 100%);
 }
 
 [data-theme="light"] {
@@ -172,7 +165,6 @@
   --text-primary: #0F172A;
   --text-secondary: #475569;
   --text-muted: #94A3B8;
-  --bg-gradient: linear-gradient(135deg, #F0FDFA 0%, #F1F5F9 50%, #FFFFFF 100%);
   --input-bg: rgba(255, 255, 255, 0.9);
   --glass-bar: rgb(255 255 255 / 0.16);
   --glass-pop: rgb(255 255 255 / 0.42);
@@ -184,33 +176,27 @@
   --scrim: rgb(15 23 42 / 0.2);
   --glass-in: rgb(15 23 42 / 0.035);
   --seg-thumb: #fff;
-  --tone-primary: #0d9488;
-  --tone-blue: #3d86bd;
-  --tone-green: #2f9e76;
-  --tone-cyan: #0e93ab;
-  --tone-amber: #b9822b;
-  --tone-violet: #7a6fd0;
-  --tone-rose: #cb5a70;
-  --tone-gray: #64748b;
+  --page: var(--bg-primary);
+  --wash-a: color-mix(in srgb, #14b8a6 26%, transparent);
+  --wash-b: color-mix(in srgb, #06b6d4 20%, transparent);
+  --wash-c: color-mix(in srgb, #6366f1 15%, transparent);
 }
 
 @media (prefers-reduced-transparency: reduce) {
   :root, [data-theme="light"] { --glass-bar: var(--glass-solid); --glass-pop: var(--glass-solid); --glass-modal: var(--glass-solid); }
 }
 
-[data-theme="light"][data-mode="hmss"] {
-  --bg-gradient: linear-gradient(135deg, #F0FDFA 0%, #F1F5F9 50%, #FFFFFF 100%);
-}
-
-[data-theme="light"][data-mode="ai"] {
-  --bg-gradient: linear-gradient(135deg, #FAF5FF 0%, #F1F5F9 50%, #FFFFFF 100%);
+/* AI 建議模式的背景：紫到橘 */
+.page-ai, [data-mode="ai"] .page-glass {
+  --wash-a: color-mix(in srgb, #8b5cf6 28%, transparent);
+  --wash-b: color-mix(in srgb, #f97316 20%, transparent);
+  --wash-c: color-mix(in srgb, #a855f7 20%, transparent);
 }
 
 @layer base {
   body {
-    @apply transition-[background-color,color,background-image,border-color] duration-500 ease-in-out;
+    @apply transition-[background-color,color,border-color] duration-500 ease-in-out;
     background-color: var(--bg-primary);
-    background-image: var(--bg-gradient);
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -226,7 +212,6 @@
                 border-color 500ms cubic-bezier(0.2, 0.8, 0.2, 1), 
                 color 500ms cubic-bezier(0.2, 0.8, 0.2, 1), 
                 box-shadow 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
-    will-change: background-color, border-color, color, box-shadow;
   }
 
   .medication-card, 
@@ -242,7 +227,6 @@
     transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1), 
                 box-shadow 300ms ease-out, 
                 background-color 300ms ease-out !important;
-    will-change: transform, box-shadow;
   }
 
   * {

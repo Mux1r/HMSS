@@ -331,8 +331,8 @@ function LoginChoice({ onPick }: { onPick: (remember: boolean) => void }) {
         用 Google 登入
       </p>
       <div className="grid grid-cols-2 gap-2.5">
-        <ControlTile kind="pill" icon={<Monitor size={18} />} tone="amber" label="公用電腦" sub="閒置自動登出" onClick={() => onPick(false)} />
-        <ControlTile kind="pill" icon={<Smartphone size={18} />} tone="primary" label="個人裝置" sub="保持登入" onClick={() => onPick(true)} />
+        <ControlTile kind="pill" icon={<Monitor size={18} />} tone="pink" label="公用電腦" sub="閒置自動登出" onClick={() => onPick(false)} />
+        <ControlTile kind="pill" icon={<Smartphone size={18} />} tone="indigo" label="個人裝置" sub="保持登入" onClick={() => onPick(true)} />
       </div>
     </div>
   );
@@ -2072,12 +2072,7 @@ ${query}`;
   if (loading) {
     return (
       <div
-        className={cn(
-          "min-h-screen flex items-center justify-center transition-colors duration-500",
-          theme === "dark"
-            ? "bg-gradient-to-br from-[#1F2232] via-[#0D0E16] to-[#030305]"
-            : "bg-gradient-to-br from-slate-50 via-slate-100 to-white",
-        )}
+        className="min-h-screen flex items-center justify-center"
       >
         <Loader2 className="w-8 h-8 text-brand-accent animate-spin" />
       </div>
@@ -2147,8 +2142,8 @@ ${query}`;
             exit={{ opacity: 0, y: 24 }}
             transition={{ type: "spring", damping: 32, stiffness: 300 }}
             className={cn(
-              "fixed inset-0 z-[110] flex flex-col backdrop-blur-md pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
-              theme === "dark" ? "bg-zinc-950/30 text-white" : "bg-white/30 text-slate-900",
+              "fixed inset-0 z-[110] flex flex-col page-glass backdrop-blur-xl pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
+              theme === "dark" ? "text-white" : "text-slate-900",
             )}
           >
             <div className={cn("shrink-0 border-b", theme === "dark" ? "border-white/10" : "border-slate-200")}>
@@ -2206,7 +2201,7 @@ ${query}`;
 
                 {/* Rix 自己的功能：AI 引擎一大塊（上半開連線或金鑰設定，下半切換），旁邊收藏與藥品資料 */}
                 <div className="grid grid-cols-2 gap-2.5">
-                  <div className="tile tile-big row-span-2" style={toneStyle(aiProvider === "gmr" ? "primary" : "violet")}>
+                  <div className="tile tile-big row-span-2" style={toneStyle(aiProvider === "gmr" ? "teal" : "pink")}>
                     <button
                       onClick={() => {
                         if (aiProvider === "groq" && !authUser) return setLoginPrompt(LOGIN_FOR_KEY);
@@ -2231,8 +2226,8 @@ ${query}`;
                       value={aiProvider}
                       onChange={chooseAiProvider}
                       options={[
-                        { value: "gmr", label: "院內 GMR", content: "GMR", tone: "primary" },
-                        { value: "groq", label: "Groq", content: "Groq", tone: "violet" },
+                        { value: "gmr", label: "院內 GMR", content: "GMR", tone: "teal" },
+                        { value: "groq", label: "Groq", content: "Groq", tone: "pink" },
                       ]}
                     />
                   </div>
@@ -2240,7 +2235,7 @@ ${query}`;
                   <ControlTile
                     kind="pill"
                     icon={authUser ? <SharpStar className={cn("w-[18px] h-[18px]", favorites.length > 0 && "fill-current")} /> : <Lock size={18} />}
-                    tone="amber"
+                    tone="gold"
                     label="收藏"
                     sub={authUser ? `${favorites.length} 項` : "登入後可用"}
                     onClick={() => (authUser ? (setIsFavoritesManagerOpen(true), setIsSettingsOpen(false)) : setLoginPrompt(LOGIN_FOR_FAVORITES))}
@@ -2248,7 +2243,7 @@ ${query}`;
                   <ControlTile
                     kind="pill"
                     icon={isSyncing ? <Loader2 size={18} className="animate-spin" /> : isDataFresh ? <Check size={18} /> : <Database size={18} />}
-                    tone="green"
+                    tone="lime"
                     label="藥品資料"
                     sub={importStatus || `${medications.length} 筆`}
                     title="同步藥品資料"
@@ -2378,38 +2373,11 @@ ${query}`;
         }}
       />
 
-      {/* Enhanced Background Glows for Glass Visibility */}
+      {/* AI 建議模式：背景換成紫橘，切換時淡入淡出 */}
       <div
-        className={cn(
-          "absolute top-[-5%] right-[-5%] w-[50%] h-[50%] blur-[140px] rounded-full pointer-events-none z-0 animate-pulse transition-colors duration-700",
-          isAiMode
-            ? theme === "dark" ? "bg-violet-500/15" : "bg-violet-500/10"
-            : theme === "dark" ? "bg-brand-accent/10" : "bg-brand-accent/5",
-        )}
-      ></div>
-      <div
-        className={cn(
-          "absolute bottom-[10%] left-[-10%] w-[45%] h-[45%] blur-[120px] rounded-full pointer-events-none z-0 transition-colors duration-700",
-          isAiMode
-            ? theme === "dark" ? "bg-orange-500/10" : "bg-orange-400/10"
-            : theme === "dark" ? "bg-brand-secondary-accent/5" : "bg-brand-secondary-accent/3",
-        )}
-      ></div>
-      <div
-        className={cn(
-          "absolute top-[30%] left-[20%] w-[30%] h-[30%] blur-[100px] rounded-full pointer-events-none z-0 transition-colors duration-700",
-          isAiMode
-            ? theme === "dark" ? "bg-blue-500/10" : "bg-blue-500/8"
-            : theme === "dark" ? "bg-blue-500/5" : "bg-blue-500/3",
-        )}
-      ></div>
-      {/* AI 建議模式的整體色調：淡淡的紫橘，切換時淡入淡出 */}
-      <div
-        className={cn(
-          "absolute inset-0 pointer-events-none z-0 bg-gradient-to-br from-violet-500/[0.07] via-transparent to-orange-500/[0.07] transition-opacity duration-700",
-          isAiMode ? "opacity-100" : "opacity-0",
-        )}
-      ></div>
+        aria-hidden="true"
+        className={cn("page-wash page-ai absolute inset-0 pointer-events-none z-0 transition-opacity duration-500", isAiMode ? "opacity-100" : "opacity-0")}
+      />
 
       {/* Decorative Background Lines */}
       <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden opacity-20">
