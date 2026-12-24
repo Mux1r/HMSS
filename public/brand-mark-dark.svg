@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+      <defs>
+        <linearGradient id="rix-d-g" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F4DE9F"/><stop offset="100%" stop-color="#C69E54"/></linearGradient>
+        <linearGradient id="rix-d-t" x1="22" y1="12" x2="38" y2="34" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#5EEAD4"/><stop offset="100%" stop-color="#0D9488"/></linearGradient>
+        <linearGradient id="rix-d-ai" x1="30" y1="34" x2="30" y2="55" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#A78BFA"/><stop offset="50%" stop-color="#E8799B"/><stop offset="100%" stop-color="#FB923C"/></linearGradient>
+        <linearGradient id="rix-d-sheen" x1="24" y1="12" x2="34" y2="56" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72"/><stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.18"/><stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/></linearGradient>
+        <mask id="rix-d-outcap-db"><rect width="64" height="64" fill="white"/><g transform="rotate(-37.6786 30.2 33.8)"><rect x="21.52" y="10.92" width="17.35" height="45.75" rx="8.68" fill="black"/></g></mask>
+        <mask id="rix-d-tabcut"><rect width="64" height="64" fill="white"/><line x1="47.17" y1="24.00" x2="58.61" y2="17.40" stroke="black" stroke-width="1.7"/></mask>
+      </defs>
+      <line x1="30.20" y1="14.80" x2="30.20" y2="9.40" stroke="url(#rix-d-g)" stroke-width="1.75" stroke-linecap="round"/><circle cx="30.20" cy="9.40" r="1.9" fill="url(#rix-d-g)"/><line x1="13.75" y1="43.30" x2="9.07" y2="46.00" stroke="url(#rix-d-g)" stroke-width="1.75" stroke-linecap="round"/><circle cx="9.07" cy="46.00" r="1.9" fill="url(#rix-d-g)"/>
+      <g mask="url(#rix-d-outcap-db)">
+        <line x1="32.60" y1="19.79" x2="41.14" y2="24.71" stroke="url(#rix-d-g)" stroke-opacity="0.72" stroke-width="1.35" stroke-linecap="round"/>
+        <line x1="41.14" y1="42.89" x2="32.60" y2="47.81" stroke="url(#rix-d-g)" stroke-opacity="0.72" stroke-width="1.35" stroke-linecap="round"/>
+        <line x1="16.86" y1="38.73" x2="16.86" y2="28.87" stroke="url(#rix-d-g)" stroke-opacity="0.72" stroke-width="1.35" stroke-linecap="round"/>
+      </g>
+      <g transform="rotate(-37.6786 30.2 33.8)">
+        <rect x="23.300" y="12.700" width="13.800" height="42.200" rx="6.900" fill="#FFFFFF" fill-opacity="0.14"/>
+        <path d="M24.450 33.800 V19.600 A5.750 5.750 0 0 1 35.950 19.600 V33.800 Z" fill="url(#rix-d-t)"/>
+        <path d="M24.450 33.800 H35.950 V48.000 A5.750 5.750 0 0 1 24.450 48.000 Z" fill="url(#rix-d-ai)"/>
+        <rect x="22.725" y="32.900" width="14.950" height="1.800" fill="url(#rix-d-g)"/>
+        <path d="M25.95 20.00 V31.40 M25.95 36.20 V47.60" stroke="url(#rix-d-sheen)" stroke-width="1.45" stroke-linecap="round"/>
+        <rect x="22.725" y="12.125" width="14.950" height="43.350" rx="7.475" fill="none" stroke="url(#rix-d-g)" stroke-width="1.15"/>
+      </g>
+      <path d="M 27.948 16.100 Q 30.200 14.800 32.452 16.100 L 44.403 23.000 Q 46.654 24.300 46.654 26.900 L 46.654 45.039 A 7.775 7.775 0 0 1 33.661 50.802 L 32.452 51.500 Q 30.200 52.800 27.948 51.500 L 15.997 44.600 Q 13.746 43.300 13.746 40.700 L 13.746 22.561 A 7.775 7.775 0 0 1 26.739 16.798 Z" fill="none" stroke="url(#rix-d-g)" stroke-width="1.75" stroke-linejoin="round"/>
+      <circle cx="52.89" cy="20.70" r="5.1" fill="#E8CE96" mask="url(#rix-d-tabcut)"/>
+    </svg>
