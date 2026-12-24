@@ -4,6 +4,9 @@
 @theme {
   --font-sans: "Outfit", "Plus Jakarta Sans", "Noto Sans TC", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Outfit", sans-serif;
+  /* 全 app 一般字體；font-mono 只保留等寬數字，床號、檢驗值才會對齊 */
+  --font-mono: var(--font-sans);
+  --font-mono--font-feature-settings: "tnum";
   
   --color-brand-bg: var(--bg-primary);
   --color-brand-card: var(--bg-card);
