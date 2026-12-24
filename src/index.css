@@ -1,5 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
 @import "tailwindcss";
+@import "./control-center.css" layer(components);
 
 @theme {
   /* top bar 換內容（名稱 ↔ 返回）：短短滑入，不彈跳 */
@@ -43,27 +44,6 @@
   --tone: var(--glass-modal);
   @apply glass;
 }
-@layer components {
-  /* 設定頁的控制中心按鈕（四個 app 同一套），--c 是這個功能的顏色。
-     big：app 的主要功能；pill：次要功能；round：動作；slim：更新紀錄、意見回報 */
-  .tile { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0.5px solid var(--glass-line); background: var(--glass-modal); color: inherit; text-align: left; }
-  .tile-ico { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 999px; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
-  .tile-text { min-width: 0; font-size: 12px; font-weight: 500; line-height: 1.35; }
-  .tile-text > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: inherit; }
-  .tile-text > small { font-size: 11px; font-weight: 400; opacity: 0.6; }
-  .tile-pill { height: 50px; padding: 0 8px; border-radius: 999px; }
-  .tile-big { flex-direction: column; align-items: stretch; justify-content: space-between; min-height: 110px; padding: 12px; border-radius: 26px; background: color-mix(in srgb, var(--c) 9%, var(--glass-modal)); }
-  .tile-big > .tile-text > b { font-size: 16px; font-weight: 600; }
-  .tile-round { flex-direction: column; gap: 6px; border: 0; background: none; }
-  .tile-round > .tile-ico { width: 52px; height: 52px; }
-  .tile-round > .tile-text { max-width: 100%; font-size: 11px; font-weight: 400; }
-  .tile-slim { height: 38px; justify-content: center; gap: 6px; border-radius: 999px; }
-  .tile-slim > .tile-ico { width: auto; height: auto; background: none; }
-  button.tile { cursor: pointer; transition: opacity 0.15s; }
-  button.tile:hover { border-color: var(--c); }
-  button.tile:active { opacity: 0.6; }
-}
-
 /* top bar 的玻璃做在 ::before：自己有 backdrop-filter 的話，裡面的選單就模糊不到頁面 */
 @utility glass-bar {
   position: relative;
@@ -136,6 +116,17 @@
   --bar-btn-line: rgb(255 255 255 / 0.24);
   --glass-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.5);
   --scrim: rgb(0 0 0 / 0.45);
+  --glass-in: rgb(255 255 255 / 0.05);
+  /* 設定頁按鈕的顏色：從這個 app 的配色取，不用外來的鮮豔色 */
+  --seg-thumb: rgb(63 63 70);
+  --tone-primary: #2dd4bf;
+  --tone-blue: #7dbbe8;
+  --tone-green: #5cc79f;
+  --tone-cyan: #5ccbdc;
+  --tone-amber: #e3b866;
+  --tone-violet: #a99ff0;
+  --tone-rose: #ea93a3;
+  --tone-gray: #a1a1aa;
 
   /* Default standard Mode: HMSS (Teal / Cyan) */
   --brand-accent: #0D9488;          /* Teal 600 */
@@ -191,6 +182,16 @@
   --bar-btn-line: rgb(15 23 42 / 0.24);
   --glass-shadow: 0 6px 20px -10px rgb(15 23 42 / 0.18);
   --scrim: rgb(15 23 42 / 0.2);
+  --glass-in: rgb(15 23 42 / 0.035);
+  --seg-thumb: #fff;
+  --tone-primary: #0d9488;
+  --tone-blue: #3d86bd;
+  --tone-green: #2f9e76;
+  --tone-cyan: #0e93ab;
+  --tone-amber: #b9822b;
+  --tone-violet: #7a6fd0;
+  --tone-rose: #cb5a70;
+  --tone-gray: #64748b;
 }
 
 @media (prefers-reduced-transparency: reduce) {

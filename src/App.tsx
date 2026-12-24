@@ -11,7 +11,6 @@ import {
   useRef,
   useDeferredValue,
   FormEvent,
-  type CSSProperties,
 } from "react";
 import Fuse from "fuse.js";
 import { motion, AnimatePresence, MotionConfig } from "motion/react";
@@ -35,19 +34,14 @@ import {
   ArrowRight,
   History,
   User,
-  Sun,
-  Moon,
   Smartphone,
   Copy,
   Check,
   HelpCircle,
   KeyRound,
-  MessageSquareWarning,
   Monitor,
   Lock,
   Server,
-  Share2,
-  RotateCw,
 } from "lucide-react";
 import ApiKeySetup from "./components/ApiKeySetup";
 import GmrSetupModal from "./components/GmrSetupModal";
@@ -56,7 +50,8 @@ import FavoritesPage from "./components/FavoritesPage";
 import Tour, { type TourStep } from "./components/Tour";
 import BrandMark from "./components/BrandMark";
 import Segment from "./components/Segment";
-import ControlTile from "./components/ControlTile";
+import ControlTile, { toneStyle } from "./components/ControlTile";
+import SettingsCommon from "./components/SettingsCommon";
 import { CHANGELOG } from "./changelog";
 import HomeIconGuide from "./components/HomeIconGuide";
 import InstallPrompt, { InstallGuideModal } from "./components/InstallPrompt";
@@ -335,8 +330,8 @@ function LoginChoice({ onPick }: { onPick: (remember: boolean) => void }) {
         用 Google 登入
       </p>
       <div className="grid grid-cols-2 gap-2.5">
-        <ControlTile kind="pill" icon={<Monitor size={18} />} color="#f59e0b" label="公用電腦" sub="閒置自動登出" onClick={() => onPick(false)} />
-        <ControlTile kind="pill" icon={<Smartphone size={18} />} color="#0ea5a4" label="個人裝置" sub="保持登入" onClick={() => onPick(true)} />
+        <ControlTile kind="pill" icon={<Monitor size={18} />} tone="amber" label="公用電腦" sub="閒置自動登出" onClick={() => onPick(false)} />
+        <ControlTile kind="pill" icon={<Smartphone size={18} />} tone="primary" label="個人裝置" sub="保持登入" onClick={() => onPick(true)} />
       </div>
     </div>
   );
@@ -2211,7 +2206,7 @@ ${query}`;
 
                 {/* Rix 自己的功能：AI 引擎一大塊（上半開連線或金鑰設定，下半切換），旁邊收藏與藥品資料 */}
                 <div className="grid grid-cols-2 gap-2.5">
-                  <div className="tile tile-big row-span-2" style={{ "--c": aiProvider === "gmr" ? "#0ea5a4" : "#8b5cf6" } as CSSProperties}>
+                  <div className="tile tile-big row-span-2" style={toneStyle(aiProvider === "gmr" ? "primary" : "violet")}>
                     <button
                       onClick={() => {
                         if (aiProvider === "groq" && !authUser) return setLoginPrompt(LOGIN_FOR_KEY);
@@ -2233,12 +2228,11 @@ ${query}`;
                     </button>
                     <Segment
                       label="AI 引擎"
-                      dark={theme === "dark"}
                       value={aiProvider}
                       onChange={chooseAiProvider}
                       options={[
-                        { value: "gmr", label: "院內 GMR", content: "GMR", activeClass: "text-teal-500" },
-                        { value: "groq", label: "Groq", content: "Groq", activeClass: "text-violet-500" },
+                        { value: "gmr", label: "院內 GMR", content: "GMR", tone: "primary" },
+                        { value: "groq", label: "Groq", content: "Groq", tone: "violet" },
                       ]}
                     />
                   </div>
@@ -2246,7 +2240,7 @@ ${query}`;
                   <ControlTile
                     kind="pill"
                     icon={authUser ? <SharpStar className={cn("w-[18px] h-[18px]", favorites.length > 0 && "fill-current")} /> : <Lock size={18} />}
-                    color="#f59e0b"
+                    tone="amber"
                     label="收藏"
                     sub={authUser ? `${favorites.length} 項` : "登入後可用"}
                     onClick={() => (authUser ? (setIsFavoritesManagerOpen(true), setIsSettingsOpen(false)) : setLoginPrompt(LOGIN_FOR_FAVORITES))}
@@ -2254,7 +2248,7 @@ ${query}`;
                   <ControlTile
                     kind="pill"
                     icon={isSyncing ? <Loader2 size={18} className="animate-spin" /> : isDataFresh ? <Check size={18} /> : <Database size={18} />}
-                    color="#10b981"
+                    tone="green"
                     label="藥品資料"
                     sub={importStatus || `${medications.length} 筆`}
                     title="同步藥品資料"
@@ -2263,50 +2257,19 @@ ${query}`;
                   />
                 </div>
 
-                {/* 以下四個 app 都相同：外觀、動作、紀錄與回報 */}
-                <div className="tile h-12 px-4 rounded-full justify-between">
-                  <span className="text-xs font-medium">主題</span>
-                  <Segment
-                    label="主題"
-                    className="w-[4.5rem] shrink-0"
-                    dark={theme === "dark"}
-                    value={theme}
-                    onChange={setTheme}
-                    options={[
-                      { value: "light", label: "淺色", content: <Sun className="w-4 h-4" />, activeClass: "text-amber-500" },
-                      { value: "dark", label: "深色", content: <Moon className="w-4 h-4" />, activeClass: "text-indigo-400" },
-                    ]}
-                  />
-                  <span className="w-px h-5 bg-current opacity-15" />
-                  <span className="text-xs font-medium">圖示</span>
-                  <Segment
-                    label="圖示"
-                    className="w-[4.5rem] shrink-0"
-                    dark={theme === "dark"}
-                    value={iconStyle}
-                    onChange={chooseIconStyle}
-                    options={[
-                      { value: "pro", label: "原始", content: <BrandMark mascot={false} className="w-[18px] h-[18px]" />, activeClass: "text-brand-accent" },
-                      { value: "mascot", label: "醫療姬", content: <BrandMark mascot className="w-[18px] h-[18px]" />, activeClass: "text-pink-500" },
-                    ]}
-                  />
-                </div>
-
-                <div className="grid grid-flow-col auto-cols-fr">
-                  <ControlTile kind="round" icon={<Share2 size={20} />} color="#3b82f6" label="分享網址" onClick={shareApp} />
-                  {iconGuidePlatform ? (
-                    <ControlTile kind="round" icon={<Smartphone size={20} />} color="#22a55b" label="更換圖示" aria-haspopup="dialog" onClick={() => setIsIconGuideOpen(true)} />
-                  ) : (
-                    <ControlTile kind="round" icon={<Smartphone size={20} />} color="#22a55b" label="安裝 App" onClick={() => { setIsSettingsOpen(false); handleInstallApp(); }} />
-                  )}
-                  <ControlTile kind="round" icon={<RotateCw size={20} />} color="#06a3b7" label="重新整理" onClick={() => window.location.reload()} />
-                  <ControlTile kind="round" icon={<Sparkles size={20} />} color="#f59e0b" label="使用教學" onClick={() => { setIsSettingsOpen(false); startTour(); }} />
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  <ControlTile kind="slim" icon={<History size={15} />} color="#8b5cf6" label="更新紀錄" aria-haspopup="dialog" onClick={() => { setIsSettingsOpen(false); setIsHelpOpen(true); }} />
-                  <ControlTile kind="slim" icon={<MessageSquareWarning size={15} />} color="#f43f5e" label="意見回報" aria-haspopup="dialog" onClick={() => setIsFeedbackOpen(true)} />
-                </div>
+                {/* 四個 app 都相同 */}
+                <SettingsCommon
+                  dark={theme === "dark"}
+                  onDark={(dark) => setTheme(dark ? "dark" : "light")}
+                  mascot={iconStyle === "mascot"}
+                  onMascot={(mascot) => chooseIconStyle(mascot ? "mascot" : "pro")}
+                  onShare={shareApp}
+                  installed={!!iconGuidePlatform}
+                  onInstall={() => (iconGuidePlatform ? setIsIconGuideOpen(true) : (setIsSettingsOpen(false), handleInstallApp()))}
+                  onTour={() => { setIsSettingsOpen(false); startTour(); }}
+                  onChangelog={() => { setIsSettingsOpen(false); setIsHelpOpen(true); }}
+                  onFeedback={() => setIsFeedbackOpen(true)}
+                />
 
                 {/* 關於 */}
                 <div className={cn("pt-1 text-center text-[11px]", muted)}>
