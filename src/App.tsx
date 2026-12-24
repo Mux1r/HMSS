@@ -47,6 +47,7 @@ import Feedback from "./components/Feedback";
 import FavoritesPage from "./components/FavoritesPage";
 import Tour, { type TourStep } from "./components/Tour";
 import BrandMark from "./components/BrandMark";
+import { CHANGELOG } from "./changelog";
 import HomeIconGuide from "./components/HomeIconGuide";
 import { installPlatform, type IconStyle } from "./lib/homeIcon";
 import { EMPTY_FOLDERS, mergeFolders, normalizeFolders, type FavoriteFolders } from "./lib/folders";
@@ -174,13 +175,11 @@ const normalizeRoute = (raw: string): string => {
 
 // 引導教學的步驟（target 對應畫面元素的 data-tour）
 const TOUR_STEPS: TourStep[] = [
-  { target: "search", title: "查藥", body: "打藥名、成分、代碼或症狀就能查。現在先幫你填了「頭痛」當例子。" },
-  { target: "fav-star", title: "收藏", body: "點星星把常用的藥加入收藏（要先登入）。收藏可以在左上角 ☰ 的控制中心裡分資料夾整理。" },
-  { target: "kg", title: "AI 輔助查詢", body: "打的是症狀或病名時按這裡（這時按鈕會變醒目），AI 會依院內藥品的適應症找藥，連同義詞和更細的病名也會找到。不需要金鑰，也不佔 AI 建議的次數。" },
-  { target: "filter", title: "篩選", body: "先選生理系統，再選藥理分類，也可以加上劑型，一起縮小範圍。" },
-  { target: "mode", title: "AI 建議", body: "切到 AI 建議，輸入病人狀況，會先整理問題、請你勾選症狀，再建議院內用藥。沒登入每小時可以用 3 次。" },
-  { target: "menu", title: "控制中心", body: "登入、收藏、AI 金鑰、外觀、意見回報都在這裡。" },
-  { target: "help", title: "幫助", body: "想再看一次這個教學，或查每個功能的說明，都在這裡。" },
+  { target: "search", title: "查藥", body: "打藥名、成分、代碼或症狀。現在先填「頭痛」當例子。" },
+  { target: "kg", title: "用症狀找藥", body: "打的是症狀或病名時，按這裡找院內適合的藥。" },
+  { target: "mode", title: "AI 建議", body: "切到這裡，輸入病人狀況，會建議院內用藥。" },
+  { target: "menu", title: "控制中心", body: "登入、收藏、外觀和意見回報都在這裡。" },
+  { target: "help", title: "幫助", body: "更新項目和使用說明都在這裡。" },
 ];
 
 // 需要登入時的提示文字
@@ -352,52 +351,14 @@ function LoginChoice({ dark, onPick }: { dark: boolean; onPick: (remember: boole
   );
 }
 
-// 幫助視窗內容。寫法原則：講「在哪裡、按什麼、會發生什麼」，不寫宣傳詞。
-const HELP_SECTIONS: { title: string; lines: string[] }[] = [
-  {
-    title: "查藥",
-    lines: [
-      "可以打成分、商品名、中文名或藥品代碼。打開頭幾個字最快，例如 acet 或「乙醯」，開頭相符的藥會排在最前面。",
-    ],
-  },
-  {
-    title: "用症狀找藥",
-    lines: [
-      "打症狀或病名（例如「偏頭痛」、「胃酸過多」），列表上方的「AI 輔助查詢」會變醒目。按下去會找出院內藥品資料中適應症有寫到的藥，同義詞和更細的病名也算，例如查頭痛也會找到偏頭痛用藥，找到的藥會排到前面。也可以打藥理分類，例如「PPI」「COX-2」。",
-      "這個功能不需要 AI 金鑰。",
-    ],
-  },
-  {
-    title: "AI 建議",
-    lines: [
-      "在最上方切到「AI 建議」，輸入病人的狀況，例如「58 歲女性，飯後血糖高」。",
-      "AI 會先整理出主要問題，並列出幾個可能的伴隨症狀，請勾選病人有的。這些是用來判斷病因的，不會因此多開藥。也可以填病人的族群、腎肝功能、過敏和目前用藥，AI 會避開禁忌。",
-      "建議分成「首選」和「替代」，並對應到院內品項。標示「同類替代」或「依 ATC 比對」的不是 AI 原本建議的成分，使用前請自己確認。長按藥卡（電腦按右鍵）可以複製藥品碼。",
-      "沒登入也能用：訪客每小時可以產生 3 次用藥建議（用網站提供的額度）。登入後可以設定自己的免費 Groq 金鑰，就不受次數限制，設定大約一分鐘，之後可以在控制中心修改。AI 建議僅供參考，處方前請依臨床判斷和仿單確認。",
-    ],
-  },
-  {
-    title: "收藏",
-    lines: [
-      "收藏要先登入。登入後點藥品旁邊的星星就能收藏；左上角 ☰ 打開控制中心，按「收藏」可以查看和整理；篩選裡打開「僅顯示收藏」，列表就只顯示收藏的藥。",
-    ],
-  },
-  {
-    title: "Google 登入",
-    lines: [
-      "在控制中心先選「公用電腦」或「我的個人裝置」再登入。選公用電腦的話，關掉分頁或閒置 30 分鐘就會自動登出；選個人裝置會一直保持登入。登入後，收藏和 AI 金鑰會存到你的帳號，換手機或電腦登入同一個帳號就會自動帶過來。",
-      "Google 的登入畫面會寫「繼續前往 ○○○.supabase.co」，那是本站使用的登入服務，可以放心繼續。",
-      "登出時，這台裝置上的收藏、金鑰和 AI 諮詢紀錄會一起清掉，帳號裡的不受影響。",
-      "網站管理者在後台看得到帳號裡的資料，包括存進去的 AI 金鑰；介意的話可以不登入，資料就只留在這台裝置上。",
-      "完整說明請見控制中心最下方的「隱私權政策」。",
-    ],
-  },
-  {
-    title: "意見回報",
-    lines: [
-      "左上角 ☰ 打開控制中心，按「意見回報」。寫下發生了什麼事，可以附一張截圖（電腦上也能直接貼上）。請不要寫病人的姓名或病歷號。",
-    ],
-  },
+// 幫助視窗內容。寫法原則：一個功能一兩句，講按什麼、會發生什麼。完整的登入與資料說明在隱私權政策。
+const HELP_SECTIONS: { title: string; body: string }[] = [
+  { title: "查藥", body: "打成分、商品名、中文名或藥品代碼，打開頭幾個字最快。" },
+  { title: "用症狀找藥", body: "打症狀或病名，再按「AI 輔助查詢」，會依院內藥品的適應症找藥。" },
+  { title: "AI 建議", body: "上方切到「AI 建議」，輸入病人狀況。沒登入每小時可以用 3 次。標示「同類替代」或「依 ATC 比對」的不是 AI 原本建議的成分，處方前請自己確認。" },
+  { title: "收藏", body: "登入後點藥品旁的星星，在左上角 ☰ 裡整理。" },
+  { title: "登入", body: "選「公用電腦」的話，關掉分頁或閒置 30 分鐘就會登出。存進帳號的 AI 金鑰，網站管理者看得到。" },
+  { title: "意見回報", body: "在左上角 ☰ 裡。請不要寫病人的姓名或病歷號。" },
 ];
 
 const SharpStar = ({
@@ -567,6 +528,7 @@ const [isSyncing, setIsSyncing] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isFavoritesManagerOpen, setIsFavoritesManagerOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [showAllUpdates, setShowAllUpdates] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
   const tourPrevQueryRef = useRef("");
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
@@ -2702,7 +2664,7 @@ ${query}`;
                 ? "bg-white/5 border-white/10 text-zinc-400 hover:bg-white/10 hover:text-white"
                 : "bg-slate-100 border-slate-200 text-slate-500 hover:bg-slate-200 hover:text-slate-700",
             )}
-            title="操作指引與幫助"
+            title="更新項目與使用說明"
           >
             <HelpCircle className="w-4 h-4" />
             <span className="hidden sm:inline text-xs font-semibold">幫助</span>
@@ -2824,7 +2786,6 @@ ${query}`;
                     {!isAiMode ? (
                     <div className="relative filter-popover-container">
                       <button
-                        data-tour="filter"
                         aria-label="篩選"
                         title="篩選"
                         onClick={(e) => {
@@ -3443,7 +3404,6 @@ ${query}`;
 
                                     <div className="flex items-center gap-1 shrink-0">
                                       <button
-                                        data-tour={medIndex === 0 ? "fav-star" : undefined}
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           toggleFavorite(med.id);
@@ -4665,13 +4625,13 @@ ${query}`;
                   </div>
                   <div>
                     <h3 className="text-sm font-bold tracking-tight">
-                      Rixvia 使用說明
+                      幫助
                     </h3>
                     <p className={cn(
                       "text-[10px] mt-0.5",
                       theme === "dark" ? "text-zinc-500" : "text-slate-400",
                     )}>
-                      查藥、用症狀找藥、AI 建議、收藏與登入
+                      更新項目與使用說明
                     </p>
                   </div>
                 </div>
@@ -4690,24 +4650,41 @@ ${query}`;
 
               {/* Scrollable Content */}
               <div className="flex-1 overflow-y-auto p-5 space-y-4 custom-scrollbar text-xs">
-                <button onClick={startTour} className={cn(kgButtonClass, "mb-1")}>
+                <button onClick={startTour} className={kgButtonClass}>
                   <Sparkles className="w-5 h-5 shrink-0" />
                   <span className="flex-1 min-w-0 text-left">
                     <span className="block text-sm font-bold">開始引導教學</span>
-                    <span className="block text-[11px] opacity-90">一步一步帶你看畫面上每個功能在哪裡，約 1 分鐘</span>
+                    <span className="block text-[11px] opacity-90">5 個步驟，看完就會用</span>
                   </span>
                   <ChevronRight className="w-5 h-5 shrink-0" />
                 </button>
-                {HELP_SECTIONS.map(({ title, lines }) => (
-                  <div key={title} className="space-y-1">
-                    <h4 className="font-bold text-brand-accent">{title}</h4>
-                    {lines.map((line) => (
-                      <p key={line} className="opacity-80 leading-relaxed text-[11px]">
-                        {line}
+                <section className="space-y-3">
+                  <h4 className="text-sm font-bold">更新項目</h4>
+                  {CHANGELOG.slice(0, showAllUpdates ? undefined : 2).map(({ version, date, items }) => (
+                    <div key={version}>
+                      <p className="flex items-baseline gap-2">
+                        <span className="font-bold text-brand-accent">v{version}</span>
+                        <span className="opacity-60 text-[11px]">{date.replaceAll("-", "/")}</span>
                       </p>
-                    ))}
-                  </div>
-                ))}
+                      <ul className="mt-1 space-y-1 pl-4 list-disc leading-relaxed opacity-80">
+                        {items.map((item) => <li key={item}>{item}</li>)}
+                      </ul>
+                    </div>
+                  ))}
+                  {!showAllUpdates && CHANGELOG.length > 2 && (
+                    <button onClick={() => setShowAllUpdates(true)} className="font-bold text-brand-accent">看更早的更新</button>
+                  )}
+                </section>
+                <section className="space-y-3 pt-1">
+                  <h4 className="text-sm font-bold">使用說明</h4>
+                  {HELP_SECTIONS.map(({ title, body }) => (
+                    <div key={title}>
+                      <h5 className="font-bold text-brand-accent">{title}</h5>
+                      <p className="opacity-80 leading-relaxed">{body}</p>
+                    </div>
+                  ))}
+                  <a href="./privacy.html" target="_blank" rel="noopener" className="inline-block underline underline-offset-2 opacity-80">登入和資料怎麼保存</a>
+                </section>
               </div>
 
               {/* Footer */}
