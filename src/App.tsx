@@ -53,6 +53,7 @@ import Tour, { type TourStep } from "./components/Tour";
 import BrandMark from "./components/BrandMark";
 import { CHANGELOG } from "./changelog";
 import HomeIconGuide from "./components/HomeIconGuide";
+import InstallPrompt, { InstallGuideModal } from "./components/InstallPrompt";
 import { installPlatform, type IconStyle } from "./lib/homeIcon";
 import { EMPTY_FOLDERS, mergeFolders, normalizeFolders, type FavoriteFolders } from "./lib/folders";
 import {
@@ -182,8 +183,7 @@ const TOUR_STEPS: TourStep[] = [
   { target: "search", title: "查藥", body: "打藥名、成分、代碼或症狀。現在先填「頭痛」當例子。" },
   { target: "kg", title: "用症狀找藥", body: "打的是症狀或病名時，按這裡找院內適合的藥。" },
   { target: "ai", title: "AI 建議", body: "按一下，輸入病人狀況，會建議院內用藥。再按一次回到查藥。" },
-  { target: "settings", title: "設定", body: "登入、收藏、外觀和意見回報都在這裡。" },
-  { target: "help", title: "幫助", body: "更新項目和使用說明都在這裡。" },
+  { target: "settings", title: "設定", body: "登入、收藏、外觀、安裝 App、使用教學與更新紀錄都在這裡。" },
 ];
 
 // 需要登入時的提示文字
@@ -539,6 +539,7 @@ const [isSyncing, setIsSyncing] = useState(false);
   // 免費額度暫滿時的自動重試倒數秒數（0＝未在等待）
   const [aiWaitSeconds, setAiWaitSeconds] = useState(0);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [isInstallGuideOpen, setIsInstallGuideOpen] = useState(false);
   const [favorites, setFavorites] = useState<string[]>(() => {
     if (typeof window !== "undefined" && !STALE_EPHEMERAL) {
       const saved = localStorage.getItem("favorites");
@@ -796,17 +797,7 @@ const [isSyncing, setIsSyncing] = useState(false);
     }
 
     if (!deferredPrompt) {
-      // If prompt is not available but user clicked, show a guide or toast
-      const isIOS =
-        /iPad|iPhone|iPod/.test(navigator.userAgent) &&
-        !(window as any).MSStream;
-      if (isIOS) {
-        alert("iOS 裝置請點擊瀏覽器下方的『分享』圖示，並選擇『加入主畫面』。");
-      } else {
-        alert(
-          "Chrome 瀏覽器請點擊右上角『⋮』選單，選擇『安裝應用程式』或『加入主畫面』。\n\n提示：若您剛開啟網頁，請稍候幾秒或稍微捲動頁面，安裝選項通常會隨即出現。",
-        );
-      }
+      setIsInstallGuideOpen(true);
       return;
     }
     deferredPrompt.prompt();
@@ -2334,22 +2325,25 @@ ${query}`;
                   )}
 
                   {!isStandalone && (
-                    <button onClick={handleInstallApp} className={settingRow}>
+                    <button onClick={() => { setIsSettingsOpen(false); handleInstallApp(); }} className={settingRow}>
                       <span className="text-sm font-bold">安裝 App</span>
                       <Smartphone className="w-4 h-4 text-brand-accent shrink-0" />
                     </button>
                   )}
+
+                  <button onClick={() => { setIsSettingsOpen(false); startTour(); }} className={settingRow}>
+                    <span className="text-sm font-bold">使用教學</span>
+                    <Sparkles className="w-4 h-4 text-brand-accent shrink-0" />
+                  </button>
+
+                  <button onClick={() => { setIsSettingsOpen(false); setIsHelpOpen(true); }} className={settingRow}>
+                    <span className="text-sm font-bold">更新紀錄</span>
+                    <History className="w-4 h-4 text-brand-accent shrink-0" />
+                  </button>
                 </div>
 
-                {/* 說明、回報：兩顆膠囊按鈕 */}
+                {/* 意見回報 */}
                 <div className="flex gap-2">
-                  <button
-                    onClick={() => { setIsHelpOpen(true); setIsSettingsOpen(false); }}
-                    className={cn("flex-1 flex items-center justify-center gap-1.5 h-10 rounded-full border text-xs font-bold transition-colors", glass, glassHover)}
-                  >
-                    <HelpCircle className="w-4 h-4 text-brand-accent" />
-                    使用說明
-                  </button>
                   <button
                     onClick={() => setIsFeedbackOpen(true)}
                     className={cn("flex-1 flex items-center justify-center gap-1.5 h-10 rounded-full border text-xs font-bold transition-colors", glass, glassHover)}
@@ -2438,6 +2432,20 @@ ${query}`;
       />
 
       {isTourOpen && <Tour steps={TOUR_STEPS} theme={theme} onClose={endTour} />}
+      <InstallPrompt
+        appName="Rixvia"
+        theme={theme}
+        isStandalone={isStandalone}
+        isIframe={isIframe}
+        hasDeferredPrompt={!!deferredPrompt}
+        onInstall={handleInstallApp}
+      />
+      <InstallGuideModal
+        open={isInstallGuideOpen}
+        appName="Rixvia"
+        theme={theme}
+        onClose={() => setIsInstallGuideOpen(false)}
+      />
 
       <Feedback
         open={isFeedbackOpen}
@@ -2578,11 +2586,10 @@ ${query}`;
             aria-haspopup="menu"
             aria-expanded={isModeMenuOpen}
             className={cn(
-              "bar-btn flex items-center gap-1.5 ml-2.5 pl-2.5 pr-2 text-[13px] font-medium whitespace-nowrap",
+              "bar-btn flex items-center gap-1.5 ml-2.5 pl-3 pr-2 text-[13px] font-medium whitespace-nowrap",
               theme === "dark" ? "text-zinc-200" : "text-slate-700",
             )}
           >
-            <Pill className="w-[15px] h-[15px] shrink-0 text-brand-accent max-[350px]:hidden" />
             藥品查詢
             <ChevronDown className={cn("w-3.5 h-3.5 shrink-0 transition-transform", isModeMenuOpen && "rotate-180")} />
           </button>
@@ -2591,7 +2598,7 @@ ${query}`;
               <div className="fixed inset-0 z-40" onClick={() => setIsModeMenuOpen(false)} />
               <div
                 role="menu"
-                className="absolute top-full left-0 mt-3 p-1.5 min-w-[200px] glass rounded-[22px] z-50 animate-menu-in motion-reduce:animate-none"
+                className="absolute top-full left-0 mt-3 p-1.5 min-w-[200px] max-h-[70vh] overflow-y-auto no-scrollbar glass rounded-[22px] z-50 animate-menu-in motion-reduce:animate-none"
               >
                 <button
                   role="menuitem"
@@ -2642,9 +2649,6 @@ ${query}`;
             <Sparkles className="w-3.5 h-3.5 shrink-0" />
             AI
           </button>}
-          <button data-tour="help" id="help-button" onClick={() => setIsHelpOpen(true)} title="更新項目與使用說明" aria-label="更新項目與使用說明" className={barIcon}>
-            <HelpCircle className="w-4 h-4" />
-          </button>
           <button data-tour="settings" onClick={() => setIsSettingsOpen(true)} title="設定" aria-label={authUser ? "設定" : "設定（尚未登入）"} className={barIcon}>
             <Settings className="w-4 h-4" />
             {/* 沒登入：閃爍的點，提醒可以登入 */}
@@ -4544,7 +4548,7 @@ ${query}`;
                   </div>
                   <div>
                     <h3 className="text-sm font-bold tracking-tight">
-                      幫助
+                      更新紀錄與說明
                     </h3>
                   </div>
                 </div>
