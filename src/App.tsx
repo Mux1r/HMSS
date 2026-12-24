@@ -46,6 +46,7 @@ import ApiKeySetup from "./components/ApiKeySetup";
 import Feedback from "./components/Feedback";
 import FavoritesPage from "./components/FavoritesPage";
 import Tour, { type TourStep } from "./components/Tour";
+import BrandMark from "./components/BrandMark";
 import HomeIconGuide from "./components/HomeIconGuide";
 import { installPlatform, type IconStyle } from "./lib/homeIcon";
 import { EMPTY_FOLDERS, mergeFolders, normalizeFolders, type FavoriteFolders } from "./lib/folders";
@@ -2135,11 +2136,7 @@ ${query}`;
             <div className={cn("shrink-0 border-b", theme === "dark" ? "border-white/10" : "border-slate-200")}>
               <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <img
-                    src={iconStyle === "mascot" ? "./splash.webp" : appIconSrc}
-                    alt=""
-                    className={cn("w-9 h-9 shrink-0", iconStyle === "mascot" ? "rounded-full" : "rounded-[22%]")}
-                  />
+                  <BrandMark mascot={iconStyle === "mascot"} className="w-8 h-8 shrink-0 text-brand-accent" />
                   <div>
                     <h2 id="control-center-title" className="text-base font-bold leading-tight">控制中心</h2>
                     <p className={cn("text-[11px]", muted)}>Rixvia</p>
@@ -2317,7 +2314,7 @@ ${query}`;
                             : "text-zinc-500 hover:text-zinc-400",
                         )}
                       >
-                        <img src="./icon-192.png?v=3" alt="" className="w-4 h-4 rounded-[22%] shrink-0" />
+                        <BrandMark mascot={false} className="w-[18px] h-[18px] shrink-0" />
                         原始
                       </button>
                       <button
@@ -2330,7 +2327,7 @@ ${query}`;
                             : "text-zinc-500 hover:text-zinc-400",
                         )}
                       >
-                        <img src="./mascot-192.png?v=3" alt="" className="w-4 h-4 rounded-[22%] shrink-0" />
+                        <BrandMark mascot className="w-[18px] h-[18px] shrink-0" />
                         醫療姬
                       </button>
                     </div>
@@ -2401,9 +2398,9 @@ ${query}`;
                   </button>
                 </div>
 
-                {/* 關於：App 圖示放這裡，不放 top bar（彩色圖示夾在線條按鈕中間會像貼上去的） */}
+                {/* 關於 */}
                 <div className="flex flex-col items-center pt-4">
-                  <img src={appIconSrc} alt="" className="w-16 h-16 rounded-[22%] shadow-md" />
+                  <BrandMark mascot={iconStyle === "mascot"} className="w-12 h-12 text-brand-accent" />
                   <p className="text-sm font-bold mt-2.5">Rixvia 藥典</p>
                 </div>
                 <p className={cn("text-center text-[10px]", muted)}>
