@@ -3,6 +3,8 @@ import { Search, Trash2, Plus, Pencil, FolderClosed, X, PanelLeftClose, PanelLef
 import { cn } from "../lib/utils";
 import type { Medication } from "../services/medicationService";
 import { UNFILED, type FavoriteFolders } from "../lib/folders";
+import { motion } from "motion/react";
+import * as anim from "../motion";
 
 interface Props {
   theme: "light" | "dark";
@@ -158,7 +160,7 @@ export default function FavoritesPage({
   };
 
   return (
-    <div className={cn("absolute inset-0 z-[50] flex flex-col pt-[calc(var(--bar)+0.25rem)] backdrop-blur-xl", dark ? "bg-zinc-950/90 text-white" : "bg-slate-50/95 text-slate-900")}>
+    <motion.div {...anim.next} className={cn("absolute inset-0 z-[50] flex flex-col pt-[calc(var(--bar)+0.25rem)] backdrop-blur-xl", dark ? "bg-zinc-950/90 text-white" : "bg-slate-50/95 text-slate-900")}>
       {/* 標題列 */}
       <div className={cn("shrink-0 flex items-center gap-2 px-3 h-14 border-b", dark ? "border-white/10" : "border-slate-200")}>
         <button
@@ -298,6 +300,6 @@ export default function FavoritesPage({
           </div>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }

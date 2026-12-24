@@ -1,5 +1,6 @@
 import { useEffect, useState, type ClipboardEvent } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import * as anim from "../motion";
 import { X, ImagePlus, Loader2, Send, Trash2 } from "lucide-react";
 import { cn } from "../lib/utils";
 import { supabase } from "../lib/supabase";
@@ -96,23 +97,16 @@ export default function Feedback({ open, theme, email, onClose, onSent }: Props)
     <AnimatePresence>
       {open && (
         <>
-          <motion.div
+          <motion.div {...anim.scrim}
             key="feedback-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
             onClick={onClose}
             className="fixed inset-0 scrim z-[170]"
           />
-          <motion.div
+          <motion.div {...anim.modal}
             key="feedback-modal"
             role="dialog"
             aria-modal="true"
             aria-labelledby="feedback-title"
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            transition={{ type: "spring", duration: 0.45, bounce: 0.15 }}
             className={cn(
               "fixed inset-x-4 top-[8%] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[480px] max-h-[84vh] glass-modal rounded-3xl flex flex-col overflow-hidden z-[180]",
               dark ? "text-white" : "text-slate-900",

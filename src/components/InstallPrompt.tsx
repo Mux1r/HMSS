@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Download, Share, Smartphone, X } from "lucide-react";
 import { cn } from "../lib/utils";
+import { motion, AnimatePresence } from "motion/react";
+import * as anim from "../motion";
 
 const DISMISS_KEY = "rixvia_install_banner_dismissed_at";
 const DISMISS_DAYS = 3;
@@ -65,8 +67,6 @@ export default function InstallPrompt({
     }
   }, [isStandalone, isIframe, os, hasDeferredPrompt]);
 
-  if (!visible) return null;
-
   const dark = theme === "dark";
   const subtitle =
     os === "ios"
@@ -74,64 +74,66 @@ export default function InstallPrompt({
       : "安裝到主畫面，像 App 一樣全螢幕使用";
 
   return (
-    <div
-      role="region"
-      aria-label="安裝提醒"
-      className={cn(
-        "fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] md:left-auto md:right-4 md:w-[360px] z-[90] glass-modal rounded-2xl p-3.5 flex items-center gap-3 animate-menu-in",
-        dark ? "text-white" : "text-slate-900",
+    <AnimatePresence>
+      {visible && (
+        <motion.div {...anim.toast}
+          role="region"
+          aria-label="安裝提醒"
+          className={cn(
+            "fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] md:left-auto md:right-4 md:w-[360px] z-[90] glass-modal rounded-2xl p-3.5 flex items-center gap-3",
+            dark ? "text-white" : "text-slate-900",
+          )}
+        >
+          <div className="w-9 h-9 rounded-xl bg-brand-accent/15 text-brand-accent flex items-center justify-center shrink-0">
+            {os === "ios" ? <Share className="w-4 h-4" /> : <Smartphone className="w-4 h-4" />}
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-bold leading-tight">安裝 {appName}</p>
+            <p className={cn("text-[11px] mt-0.5 leading-snug", dark ? "text-zinc-400" : "text-slate-500")}>
+              {subtitle}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              onInstall();
+              if (hasDeferredPrompt) {
+                dismissInstallBanner();
+                setVisible(false);
+              }
+            }}
+            className="shrink-0 h-8 px-3 rounded-full bg-brand-accent text-white text-xs font-bold flex items-center gap-1 cursor-pointer hover:brightness-110"
+          >
+            <Download className="w-3.5 h-3.5" />
+            {hasDeferredPrompt ? "安裝" : "步驟"}
+          </button>
+          <button
+            type="button"
+            aria-label="關閉安裝提醒"
+            onClick={() => {
+              dismissInstallBanner();
+              setVisible(false);
+            }}
+            className={cn(
+              "p-1 rounded-full shrink-0 cursor-pointer",
+              dark ? "text-zinc-400 hover:bg-white/10" : "text-slate-400 hover:bg-black/5",
+            )}
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </motion.div>
       )}
-    >
-      <div className="w-9 h-9 rounded-xl bg-brand-accent/15 text-brand-accent flex items-center justify-center shrink-0">
-        {os === "ios" ? <Share className="w-4 h-4" /> : <Smartphone className="w-4 h-4" />}
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-xs font-bold leading-tight">安裝 {appName}</p>
-        <p className={cn("text-[11px] mt-0.5 leading-snug", dark ? "text-zinc-400" : "text-slate-500")}>
-          {subtitle}
-        </p>
-      </div>
-      <button
-        type="button"
-        onClick={() => {
-          onInstall();
-          if (hasDeferredPrompt) {
-            dismissInstallBanner();
-            setVisible(false);
-          }
-        }}
-        className="shrink-0 h-8 px-3 rounded-full bg-brand-accent text-white text-xs font-bold flex items-center gap-1 cursor-pointer hover:brightness-110"
-      >
-        <Download className="w-3.5 h-3.5" />
-        {hasDeferredPrompt ? "安裝" : "步驟"}
-      </button>
-      <button
-        type="button"
-        aria-label="關閉安裝提醒"
-        onClick={() => {
-          dismissInstallBanner();
-          setVisible(false);
-        }}
-        className={cn(
-          "p-1 rounded-full shrink-0 cursor-pointer",
-          dark ? "text-zinc-400 hover:bg-white/10" : "text-slate-400 hover:bg-black/5",
-        )}
-      >
-        <X className="w-4 h-4" />
-      </button>
-    </div>
+    </AnimatePresence>
   );
 }
 
 interface GuideProps {
-  open: boolean;
   appName: string;
   theme: "light" | "dark";
   onClose: () => void;
 }
 
-export function InstallGuideModal({ open, appName, theme, onClose }: GuideProps) {
-  if (!open) return null;
+export function InstallGuideModal({ appName, theme, onClose }: GuideProps) {
   const os = detectInstallOs();
   const dark = theme === "dark";
   const muted = dark ? "text-zinc-400" : "text-slate-600";
@@ -161,8 +163,8 @@ export function InstallGuideModal({ open, appName, theme, onClose }: GuideProps)
       aria-modal="true"
       aria-labelledby="install-guide-title"
     >
-      <div className="absolute inset-0 scrim" onClick={onClose} />
-      <div
+      <motion.div {...anim.scrim} className="absolute inset-0 scrim" onClick={onClose} />
+      <motion.div {...anim.modal}
         className={cn(
           "relative w-full max-w-md rounded-3xl glass-modal p-5 space-y-4",
           dark ? "text-white" : "text-slate-900",
@@ -218,7 +220,7 @@ export function InstallGuideModal({ open, appName, theme, onClose }: GuideProps)
         >
           知道了
         </button>
-      </div>
+      </motion.div>
     </div>
   );
 }

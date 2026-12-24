@@ -13,7 +13,8 @@ import {
   FormEvent,
 } from "react";
 import Fuse from "fuse.js";
-import { motion, AnimatePresence, MotionConfig } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
+import * as anim from "./motion";
 import {
   Search,
   Pill,
@@ -2075,7 +2076,7 @@ ${query}`;
       title="返回"
       aria-label={`返回${label}`}
       className={cn(
-        "flex items-center gap-1 h-9 pl-1 pr-2.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors animate-bar-in motion-reduce:animate-none",
+        "flex items-center gap-1 h-9 pl-1 pr-2.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors turn",
         "active:opacity-60",
         theme === "dark" ? "text-zinc-200" : "text-slate-700",
         className,
@@ -2112,15 +2113,11 @@ ${query}`;
       {/* 設定：全頁，一眼看到所有功能 */}
       <AnimatePresence>
         {isSettingsOpen && (
-          <motion.div
+          <motion.div {...anim.page}
             key="control-center"
             role="dialog"
             aria-modal="true"
             aria-labelledby="control-center-title"
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 24 }}
-            transition={{ type: "spring", damping: 32, stiffness: 300 }}
             className={cn(
               "fixed inset-0 z-[110] flex flex-col page-glass backdrop-blur-xl pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
               theme === "dark" ? "text-white" : "text-slate-900",
@@ -2270,23 +2267,16 @@ ${query}`;
       <AnimatePresence>
         {loginPrompt && (
           <>
-            <motion.div
+            <motion.div {...anim.scrim}
               key="login-prompt-backdrop"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
               onClick={() => setLoginPrompt(null)}
               className="fixed inset-0 scrim z-[170]"
             />
-            <motion.div
+            <motion.div {...anim.modal}
               key="login-prompt-modal"
               role="dialog"
               aria-modal="true"
               aria-labelledby="login-prompt-title"
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              transition={{ type: "spring", duration: 0.45, bounce: 0.15 }}
               className={cn(
                 "fixed inset-x-4 top-[12%] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[440px] glass-modal rounded-3xl p-5 space-y-4 z-[180]",
                 theme === "dark" ? "text-white" : "text-slate-900",
@@ -2326,7 +2316,9 @@ ${query}`;
         }}
       />
 
-      {isTourOpen && <Tour steps={TOUR_STEPS} theme={theme} onClose={endTour} />}
+      <AnimatePresence>
+        {isTourOpen && <Tour steps={TOUR_STEPS} theme={theme} onClose={endTour} />}
+      </AnimatePresence>
       <InstallPrompt
         appName="Rixvia"
         theme={theme}
@@ -2335,12 +2327,15 @@ ${query}`;
         hasDeferredPrompt={!!deferredPrompt}
         onInstall={handleInstallApp}
       />
-      <InstallGuideModal
-        open={isInstallGuideOpen}
-        appName="Rixvia"
-        theme={theme}
-        onClose={() => setIsInstallGuideOpen(false)}
-      />
+      <AnimatePresence>
+        {isInstallGuideOpen && (
+          <InstallGuideModal
+            appName="Rixvia"
+            theme={theme}
+            onClose={() => setIsInstallGuideOpen(false)}
+          />
+        )}
+      </AnimatePresence>
 
       <Feedback
         open={isFeedbackOpen}
@@ -2356,7 +2351,7 @@ ${query}`;
       {/* AI 建議模式：背景換成紫橘，切換時淡入淡出 */}
       <div
         aria-hidden="true"
-        className={cn("page-wash page-ai absolute inset-0 pointer-events-none z-0 transition-opacity duration-500", isAiMode ? "opacity-100" : "opacity-0")}
+        className={cn("page-wash page-ai absolute inset-0 pointer-events-none z-0 transition-opacity duration-200", isAiMode ? "opacity-100" : "opacity-0")}
       />
 
       {/* Decorative Background Lines */}
@@ -2442,7 +2437,7 @@ ${query}`;
         {inSheet && backButton(inFavorites ? "我的收藏" : isAiMode ? "AI 建議" : "藥品查詢", closeDetail, "md:hidden")}
         {inFavorites && backButton("藥品查詢", closeFavoritesPage, inSheet && "max-md:hidden")}
         {!inFavorites && (
-        <div className={cn("flex items-center shrink-0 animate-bar-in motion-reduce:animate-none [--bar-from:-8px]", inSheet && "max-md:hidden")}>
+        <div className={cn("flex items-center shrink-0 turn turn-back", inSheet && "max-md:hidden")}>
         <span className={cn("flex items-center gap-1.5 pl-1.5 text-sm font-semibold", theme === "dark" ? "text-white" : "text-slate-900")}>
           <BrandMark mascot={iconStyle === "mascot"} className="w-5 h-5 shrink-0 text-[var(--brand-ink)] max-[350px]:hidden" />
           <span><span className="text-[var(--brand-ink)]">Rix</span>via</span>
@@ -2461,37 +2456,39 @@ ${query}`;
             藥品查詢
             <ChevronDown className={cn("w-3.5 h-3.5 shrink-0 transition-transform", isModeMenuOpen && "rotate-180")} />
           </button>
-          {isModeMenuOpen && (
-            <>
-              <div className="fixed inset-0 z-40" onClick={() => setIsModeMenuOpen(false)} />
-              <div
-                role="menu"
-                className="absolute top-full left-0 mt-3 p-1.5 min-w-[200px] max-h-[70vh] overflow-y-auto no-scrollbar glass rounded-[22px] z-50 animate-menu-in motion-reduce:animate-none"
-              >
-                <button
-                  role="menuitem"
-                  aria-current="page"
-                  onClick={() => {
-                    setIsModeMenuOpen(false);
-                    setIsAiMode(false);
-                  }}
-                  className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-full text-[13px] text-left font-medium", theme === "dark" ? "text-white hover:bg-white/5" : "text-slate-900 hover:bg-black/[0.04]")}
+          <AnimatePresence>
+            {isModeMenuOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setIsModeMenuOpen(false)} />
+                <motion.div {...anim.menu}
+                  role="menu"
+                  className="absolute top-full left-0 mt-3 p-1.5 min-w-[200px] max-h-[70vh] overflow-y-auto no-scrollbar glass rounded-[22px] z-50"
                 >
-                  <Pill className="w-4 h-4 shrink-0 text-brand-accent" />
-                  <span className="flex-1">藥品查詢</span>
-                  <Check className="w-3.5 h-3.5 shrink-0 text-brand-accent" />
-                </button>
-                {/* 先放標籤，功能還沒做 */}
-                {([["醫囑代碼", ClipboardList, "text-sky-500"], ["自費材料", Package, "text-amber-500"], ["健保手術代碼", Scissors, "text-rose-500"]] as const).map(([label, Icon, tone]) => (
-                  <button key={label} role="menuitem" disabled className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] text-[13px] text-left cursor-default", muted)}>
-                    <Icon className={cn("w-4 h-4 shrink-0 opacity-60", tone)} />
-                    <span className="flex-1">{label}</span>
-                    <span className="text-[11px] opacity-70">準備中</span>
+                  <button
+                    role="menuitem"
+                    aria-current="page"
+                    onClick={() => {
+                      setIsModeMenuOpen(false);
+                      setIsAiMode(false);
+                    }}
+                    className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-full text-[13px] text-left font-medium", theme === "dark" ? "text-white hover:bg-white/5" : "text-slate-900 hover:bg-black/[0.04]")}
+                  >
+                    <Pill className="w-4 h-4 shrink-0 text-brand-accent" />
+                    <span className="flex-1">藥品查詢</span>
+                    <Check className="w-3.5 h-3.5 shrink-0 text-brand-accent" />
                   </button>
-                ))}
-              </div>
-            </>
-          )}
+                  {/* 先放標籤，功能還沒做 */}
+                  {([["醫囑代碼", ClipboardList, "text-sky-500"], ["自費材料", Package, "text-amber-500"], ["健保手術代碼", Scissors, "text-rose-500"]] as const).map(([label, Icon, tone]) => (
+                    <button key={label} role="menuitem" disabled className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] text-[13px] text-left cursor-default", muted)}>
+                      <Icon className={cn("w-4 h-4 shrink-0 opacity-60", tone)} />
+                      <span className="flex-1">{label}</span>
+                      <span className="text-[11px] opacity-70">準備中</span>
+                    </button>
+                  ))}
+                </motion.div>
+              </>
+            )}
+          </AnimatePresence>
         </div>
         </div>
         )}
@@ -2536,18 +2533,20 @@ ${query}`;
         {/* Main Area */}
         <main className="flex-1 flex flex-col bg-transparent overflow-hidden relative">
           {/* 收藏頁：蓋在主畫面區上，右側詳情欄照常顯示；點藥或返回都不會離開 */}
-          {inFavorites && (
-            <FavoritesPage
-              theme={theme}
-              meds={favorites.map((id) => medications.find((m) => m.id === id)).filter((m): m is Medication => !!m)}
-              folders={favoriteFolders}
-              selectedId={selectedMed?.id}
-              onOpen={(med) => { setSelectedMed(med); setMobileExpanded(true); }}
-              onRemove={toggleFavorite}
-              onChangeFolders={setFavoriteFolders}
-              codeStyle={getDosageColor}
-            />
-          )}
+          <AnimatePresence>
+            {inFavorites && (
+              <FavoritesPage
+                theme={theme}
+                meds={favorites.map((id) => medications.find((m) => m.id === id)).filter((m): m is Medication => !!m)}
+                folders={favoriteFolders}
+                selectedId={selectedMed?.id}
+                onOpen={(med) => { setSelectedMed(med); setMobileExpanded(true); }}
+                onRemove={toggleFavorite}
+                onChangeFolders={setFavoriteFolders}
+                codeStyle={getDosageColor}
+              />
+            )}
+          </AnimatePresence>
                 {/* 共用搜尋列：兩個模式位置不變，只換顏色、提示字和右邊的按鈕 */}
                 <div className="absolute top-[var(--bar)] inset-x-0 z-40 px-3 md:px-4 pt-2 pointer-events-none">
                   <div className="flex items-center gap-3 pointer-events-auto">
@@ -2662,15 +2661,8 @@ ${query}`;
 
                       <AnimatePresence>
                         {showFilters && (
-                          <motion.div
+                          <motion.div {...anim.menu}
                             key="filter-popover"
-                            initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                            transition={{
-                              ease: [0.22, 1, 0.36, 1],
-                              duration: 0.5,
-                            }}
                             className={cn(
                               "absolute top-full right-0 mt-3 w-[22rem] max-w-[calc(100vw-2rem)] glass-modal rounded-2xl z-[100] p-4 flex flex-col gap-4",
                             )}
@@ -2807,14 +2799,8 @@ ${query}`;
 
                                       <AnimatePresence>
                                         {isSystemOpen && (
-                                          <motion.div
+                                          <motion.div {...anim.menu}
                                             key="system-dropdown"
-                                            initial={{
-                                              opacity: 0,
-                                              scale: 0.95,
-                                            }}
-                                            animate={{ opacity: 1, scale: 1 }}
-                                            exit={{ opacity: 0, scale: 0.95 }}
                                             className="absolute top-full left-0 right-0 mt-1 glass [--tone:var(--glass-solid)] rounded-xl z-[110] max-h-60 overflow-y-auto p-1"
                                           >
                                             {anatomicalSystems.map((s) => (
@@ -2900,14 +2886,8 @@ ${query}`;
 
                                       <AnimatePresence>
                                         {isClassOpen && (
-                                          <motion.div
+                                          <motion.div {...anim.menu}
                                             key="class-dropdown"
-                                            initial={{
-                                              opacity: 0,
-                                              scale: 0.95,
-                                            }}
-                                            animate={{ opacity: 1, scale: 1 }}
-                                            exit={{ opacity: 0, scale: 0.95 }}
                                             className="absolute top-full left-0 right-0 mt-1 glass [--tone:var(--glass-solid)] rounded-xl z-[110] max-h-60 overflow-y-auto p-1"
                                           >
                                             {pharmacologicalClasses.map((c) => (
@@ -3064,7 +3044,7 @@ ${query}`;
                 >
                   {/* 症狀查詢按鈕（由使用者點選開啟，只走知識圖譜） */}
                   {isQueryValidForAi && !isAiSymptomRequested && filteredMedications.length > 0 && (
-                    <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="mb-3.5">
+                    <motion.div {...anim.menu} className="mb-3.5">
                       <AiSearchButton
                         query={searchQuery.trim()}
                         dark={theme === "dark"}
@@ -3331,12 +3311,8 @@ ${query}`;
               </div>
           <AnimatePresence>
             {isAiMode && (
-              <motion.div
+              <motion.div {...anim.page}
                 key="ai-mode"
-                initial={{ opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 24 }}
-                transition={{ duration: 0.22, ease: "easeOut" }}
                 className="absolute inset-x-0 top-[calc(var(--bar)+0.25rem)] bottom-0 z-30 flex flex-col overflow-hidden pt-[68px] md:pt-[76px] glass-modal rounded-t-3xl border-x-0 border-b-0"
               >
                 <div className="max-w-4xl mx-auto w-full flex flex-col h-full gap-6">
@@ -3945,17 +3921,8 @@ ${query}`;
         {/* Side Detail Panel (Desktop) */}
         <AnimatePresence>
           {selectedMed && (
-            <motion.aside
+            <motion.aside {...anim.drawer("right")}
               key="detail-panel"
-              initial={{ x: "100%", opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: "100%", opacity: 0 }}
-              transition={{
-                type: "spring",
-                damping: 28,
-                stiffness: 220,
-                mass: 1,
-              }}
               className={cn(
                 "hidden md:flex flex-col border-l relative z-[60] overflow-hidden shadow-2xl shrink-0 w-[400px] lg:w-[480px] pt-[calc(var(--bar)+0.25rem)]",
                 theme === "dark" ? "border-white/10" : "border-slate-200 bg-white",
@@ -4161,16 +4128,11 @@ ${query}`;
           )}
         </AnimatePresence>
 
-        {/* 手機：收起是底部的藥丸，展開是滑上來的詳情頁。兩個各自進出場，不變形、不用彈簧 */}
-        <MotionConfig reducedMotion="user">
+        {/* 手機：收起是底部的藥丸，展開是滑上來的詳情頁。兩個各自進出場，不變形 */}
           <AnimatePresence>
             {selectedMed && !mobileExpanded && (
-              <motion.div
+              <motion.div {...anim.toast}
                 key="med-pill"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 12 }}
-                transition={{ duration: 0.18, ease: "easeOut" }}
                 className="md:hidden fixed inset-x-0 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-[100] flex justify-center pointer-events-none"
               >
                     <div
@@ -4195,12 +4157,8 @@ ${query}`;
               </motion.div>
             )}
             {selectedMed && mobileExpanded && (
-              <motion.div
+              <motion.div {...anim.sheet}
                 key="med-sheet"
-                initial={{ y: "100%" }}
-                animate={{ y: 0 }}
-                exit={{ y: "100%" }}
-                transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
                 style={medTint}
                 className="md:hidden fixed inset-x-0 bottom-0 z-[100] h-[84dvh] flex flex-col overflow-hidden glass-modal rounded-t-3xl border-x-0 border-b-0"
               >
@@ -4334,7 +4292,6 @@ ${query}`;
               </motion.div>
             )}
           </AnimatePresence>
-        </MotionConfig>
       </div>
 
 
@@ -4367,22 +4324,15 @@ ${query}`;
         {isHelpOpen && (
           <>
             {/* Backdrop overlay */}
-            <motion.div
+            <motion.div {...anim.scrim}
               key="help-backdrop"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
               onClick={() => setIsHelpOpen(false)}
               className="fixed inset-0 scrim z-[150]"
             />
 
             {/* Modal Dialog */}
-            <motion.div
+            <motion.div {...anim.modal}
               key="help-modal"
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              transition={{ type: "spring", duration: 0.5, bounce: 0.15 }}
               className={cn(
                 "fixed inset-x-4 top-[12%] bottom-[12%] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[500px] md:h-[480px] glass-modal rounded-3xl flex flex-col overflow-hidden z-[160]",
                 theme === "dark" ? "text-white" : "text-slate-900",
@@ -4465,11 +4415,7 @@ ${query}`;
       {/* Detail Overlay Removed */}
       <AnimatePresence>
         {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: 30, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -30, scale: 0.9 }}
-            transition={{ type: "spring", damping: 25, stiffness: 350 }}
+          <motion.div {...anim.toast}
             className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-2 px-4 py-2.5 rounded-xl glass-modal text-xs font-medium select-none"
           >
             <div className="flex items-center gap-2">

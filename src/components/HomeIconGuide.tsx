@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import * as anim from "../motion";
 import { Check, Copy } from "lucide-react";
 import { cn } from "../lib/utils";
 import { homeIconLink, type IconStyle, type InstallPlatform } from "../lib/homeIcon";
@@ -62,23 +63,16 @@ export default function HomeIconGuide({ open, platform, iconStyle, iconSrc, them
     <AnimatePresence>
       {open && platform && (
         <>
-          <motion.div
+          <motion.div {...anim.scrim}
             key="home-icon-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
             onClick={onClose}
             className="fixed inset-0 scrim z-[170]"
           />
-          <motion.div
+          <motion.div {...anim.modal}
             key="home-icon-modal"
             role="dialog"
             aria-modal="true"
             aria-labelledby="home-icon-title"
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            transition={{ type: "spring", duration: 0.45, bounce: 0.15 }}
             className={cn(
               "fixed inset-x-4 top-[8%] max-h-[84%] overflow-y-auto md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[440px] glass-modal rounded-3xl p-5 space-y-4 z-[180]",
               dark ? "text-white" : "text-slate-900",

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import * as anim from "../motion";
 import {
   KeyRound,
   X,
@@ -88,20 +89,13 @@ export default function ApiKeySetup({ open, theme, currentKey, signedIn, onClose
     <AnimatePresence>
       {open && (
         <>
-          <motion.div
+          <motion.div {...anim.scrim}
             key="apikey-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
             onClick={onClose}
             className="fixed inset-0 scrim z-[150]"
           />
-          <motion.div
+          <motion.div {...anim.modal}
             key="apikey-modal"
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            transition={{ type: "spring", duration: 0.5, bounce: 0.15 }}
             className={cn(
               "fixed inset-x-4 top-[6%] max-h-[88%] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[500px] md:top-[8%] md:max-h-[84%] glass-modal rounded-3xl flex flex-col overflow-hidden z-[160]",
               dark ? "text-white" : "text-slate-900",

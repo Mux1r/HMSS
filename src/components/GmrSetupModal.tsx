@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import * as anim from "../motion";
 import {
   Server,
   X,
@@ -81,20 +82,13 @@ export default function GmrSetupModal({
     <AnimatePresence>
       {open && (
         <>
-          <motion.div
+          <motion.div {...anim.scrim}
             key="gmr-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
             onClick={onClose}
             className="fixed inset-0 scrim z-[150]"
           />
-          <motion.div
+          <motion.div {...anim.modal}
             key="gmr-modal"
-            initial={{ opacity: 0, scale: 0.96, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 12 }}
-            transition={{ duration: 0.18, ease: [0.2, 0.9, 0.3, 1] }}
             className={cn(
               "fixed inset-x-4 top-[10%] max-h-[82%] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[460px] glass-modal rounded-3xl flex flex-col overflow-hidden z-[160]",
               dark ? "text-white" : "text-slate-900",

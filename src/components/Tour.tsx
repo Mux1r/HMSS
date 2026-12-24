@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
 import { cn } from "../lib/utils";
+import { motion } from "motion/react";
+import * as anim from "../motion";
 
 export interface TourStep {
   target: string; // 畫面元素上的 data-tour 值
@@ -79,7 +81,7 @@ export default function Tour({ steps, theme, onClose }: Props) {
       ) : (
         <div className="absolute inset-0 scrim" />
       )}
-      <div
+      <motion.div {...anim.modal}
         className={cn(
           "absolute w-[min(340px,calc(100vw-24px))] glass-modal rounded-2xl p-4 space-y-3",
           dark ? "text-white" : "text-slate-900",
@@ -113,7 +115,7 @@ export default function Tour({ steps, theme, onClose }: Props) {
             {last ? "完成" : "下一步"}
           </button>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

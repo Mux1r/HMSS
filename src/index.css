@@ -3,11 +3,6 @@
 @import "./control-center.css" layer(components);
 
 @theme {
-  /* top bar 換內容（名稱 ↔ 返回）：短短滑入，不彈跳 */
-  --animate-bar-in: bar-in 0.18s ease-out;
-  @keyframes bar-in { from { opacity: 0; transform: translateX(var(--bar-from, 8px)); } }
-  --animate-menu-in: menu-in 0.14s ease-out;
-  @keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } }
   --font-sans: "Outfit", "Plus Jakarta Sans", "Noto Sans TC", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Outfit", sans-serif;
   /* 全 app 一般字體；font-mono 只保留等寬數字，床號、檢驗值才會對齊 */
@@ -184,9 +179,9 @@
 [data-theme="light"][data-mode="ai"] { --brand-ink: #6d28d9; }
 /* AI 建議模式的背景：橘色為主，配角色的紫髮 */
 .page-ai, [data-mode="ai"] .page-glass {
-  --wash-a: color-mix(in srgb, #f4975f 33%, transparent);
-  --wash-b: color-mix(in srgb, #f08343 28%, transparent);
-  --wash-c: color-mix(in srgb, #8b65e0 21%, transparent);
+  --wash-a: color-mix(in srgb, #f2854a 42%, transparent);
+  --wash-b: color-mix(in srgb, #8b65e0 34%, transparent);
+  --wash-c: color-mix(in srgb, #d9809a 26%, transparent);
 }
 
 @layer base {
@@ -203,10 +198,7 @@
   .glass-panel,
   input,
   button {
-    transition: background-color 500ms cubic-bezier(0.2, 0.8, 0.2, 1), 
-                border-color 500ms cubic-bezier(0.2, 0.8, 0.2, 1), 
-                color 500ms cubic-bezier(0.2, 0.8, 0.2, 1), 
-                box-shadow 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
   }
 
   .medication-card, 
@@ -215,37 +207,6 @@
     transform: translateZ(0);
     backface-visibility: hidden;
     perspective: 1000px;
-  }
-
-  .medication-card:hover,
-  button:hover {
-    transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1), 
-                box-shadow 300ms ease-out, 
-                background-color 300ms ease-out !important;
-  }
-
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-brand-border) transparent;
-  }
-
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background: #27272A;
-    border-radius: 10px;
-    border: 2px solid transparent;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: #3F3F46;
   }
 
   ::selection {
