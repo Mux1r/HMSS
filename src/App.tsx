@@ -11,7 +11,7 @@ import {
   useRef,
   useDeferredValue,
   FormEvent,
-  type ReactNode,
+  type CSSProperties,
 } from "react";
 import Fuse from "fuse.js";
 import { motion, AnimatePresence, MotionConfig } from "motion/react";
@@ -56,6 +56,7 @@ import FavoritesPage from "./components/FavoritesPage";
 import Tour, { type TourStep } from "./components/Tour";
 import BrandMark from "./components/BrandMark";
 import Segment from "./components/Segment";
+import ControlTile from "./components/ControlTile";
 import { CHANGELOG } from "./changelog";
 import HomeIconGuide from "./components/HomeIconGuide";
 import InstallPrompt, { InstallGuideModal } from "./components/InstallPrompt";
@@ -326,29 +327,16 @@ function GoogleIcon({ className }: { className?: string }) {
 }
 
 // 登入二選一：刻意沒有預設、兩個按鈕一樣大，一定要選「公用電腦」或「個人裝置」才能登入，不會被略過。
-function LoginChoice({ dark, onPick }: { dark: boolean; onPick: (remember: boolean) => void }) {
-  const option = (remember: boolean, icon: ReactNode, title: string, desc: string) => (
-    <button
-      onClick={() => onPick(remember)}
-      className={cn(
-        "p-4 rounded-2xl border text-left transition-colors",
-        dark ? "border-white/10 bg-white/5 hover:bg-white/10" : "border-slate-200 bg-white/60 hover:bg-white/80",
-      )}
-    >
-      {icon}
-      <span className="block text-sm font-bold mt-3">{title}</span>
-      <span className={cn("block text-[11px] mt-1", dark ? "text-zinc-400" : "text-slate-500")}>{desc}</span>
-    </button>
-  );
+function LoginChoice({ onPick }: { onPick: (remember: boolean) => void }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <p className="flex items-center gap-2 px-1 text-sm font-bold">
         <GoogleIcon className="w-5 h-5 shrink-0" />
         用 Google 登入
       </p>
-      <div className="grid grid-cols-2 gap-3">
-        {option(false, <Monitor className="w-4 h-4 text-amber-500" />, "公用電腦", "閒置 30 分鐘自動登出")}
-        {option(true, <Smartphone className="w-4 h-4 text-brand-accent" />, "個人裝置", "保持登入")}
+      <div className="grid grid-cols-2 gap-2">
+        <ControlTile icon={<Monitor className="w-4 h-4" />} color="#f59e0b" label="公用電腦" sub="閒置自動登出" onClick={() => onPick(false)} />
+        <ControlTile icon={<Smartphone className="w-4 h-4" />} color="#0ea5a4" label="個人裝置" sub="保持登入" onClick={() => onPick(true)} />
       </div>
     </div>
   );
@@ -2149,8 +2137,6 @@ ${query}`;
       setToast({ message: `複製失敗，請手動複製：${url}`, type: "error" });
     }
   };
-  // 設定清單的一列：有沒有切換鈕、一行或兩行字，高度都一樣
-  const settingRow = "w-full min-h-14 flex items-center justify-between gap-3 px-4 py-2 text-left";
   return (
     <div className="h-dvh font-sans flex flex-col overflow-hidden relative [--bar:calc(3.5rem+env(safe-area-inset-top))]">
       {/* 設定：全頁，一眼看到所有功能 */}
@@ -2190,7 +2176,7 @@ ${query}`;
             </div>
 
             <div className="flex-1 overflow-y-auto custom-scrollbar">
-              <div className="max-w-md mx-auto px-4 py-6 space-y-5">
+              <div className="max-w-md mx-auto px-4 py-4 space-y-4">
                 {/* 帳號：直接一列，不包卡片 */}
                 {authUser ? (
                   <div className="flex items-center gap-3 px-1">
@@ -2220,113 +2206,72 @@ ${query}`;
                     </button>
                   </div>
                 ) : (
-                  <LoginChoice dark={theme === "dark"} onPick={handleGoogleSignIn} />
+                  <LoginChoice onPick={handleGoogleSignIn} />
                 )}
 
-                {/* 收藏、AI 金鑰：兩張並排，用數字和狀態說話 */}
-                <div className="grid grid-cols-2 gap-3">
-                  {/* 沒登入：反灰加鎖頭，點了跳登入提示（不是點不動，免得以為壞了） */}
-                  <button
-                    onClick={() =>
-                      authUser
-                        ? (setIsFavoritesManagerOpen(true), setIsSettingsOpen(false))
-                        : setLoginPrompt(LOGIN_FOR_FAVORITES)
-                    }
-                    className={cn("relative p-4 rounded-2xl border text-left transition-colors", glass, glassHover, !authUser && "opacity-55")}
-                  >
-                    {!authUser && <Lock className="absolute top-3 right-3 w-3.5 h-3.5 opacity-60" aria-hidden="true" />}
-                    <SharpStar className={cn("w-4 h-4 text-amber-500", authUser && favorites.length > 0 && "fill-amber-500")} />
-                    <span className="block text-2xl font-bold mt-3 leading-none">{authUser ? favorites.length : "—"}</span>
-                    <span className={cn("block text-[11px] mt-1", muted)}>收藏{!authUser && <span className="sr-only">（登入後可以使用）</span>}</span>
-                  </button>
-                  {aiProvider === "gmr" ? (
+                {/* Rix 自己的功能 */}
+                <div className="grid grid-cols-2 gap-2">
+                  {/* 沒登入：加鎖頭，點了跳登入提示（不是點不動，免得以為壞了） */}
+                  <ControlTile
+                    icon={authUser ? <SharpStar className={cn("w-4 h-4", favorites.length > 0 && "fill-current")} /> : <Lock className="w-4 h-4" />}
+                    color="#f59e0b"
+                    label="收藏"
+                    sub={authUser ? `${favorites.length} 項` : "登入後可用"}
+                    onClick={() => (authUser ? (setIsFavoritesManagerOpen(true), setIsSettingsOpen(false)) : setLoginPrompt(LOGIN_FOR_FAVORITES))}
+                  />
+                  <ControlTile
+                    icon={isSyncing ? <Loader2 className="w-4 h-4 animate-spin" /> : isDataFresh ? <Check className="w-4 h-4" /> : <Database className="w-4 h-4" />}
+                    color="#10b981"
+                    label="藥品資料"
+                    sub={importStatus || `${medications.length} 筆`}
+                    title="同步藥品資料"
+                    disabled={isSyncing}
+                    onClick={handleSync}
+                  />
+                  {/* 左半開連線或金鑰設定，右半切換引擎 */}
+                  <div className="tile tile-lg col-span-2" style={{ "--c": aiProvider === "gmr" ? "#0ea5a4" : "#8b5cf6" } as CSSProperties}>
                     <button
-                      onClick={() => (setIsGmrSetupOpen(true), setIsSettingsOpen(false))}
-                      className={cn("relative p-4 rounded-2xl border text-left transition-colors", glass, glassHover)}
+                      onClick={() => {
+                        if (aiProvider === "groq" && !authUser) return setLoginPrompt(LOGIN_FOR_KEY);
+                        (aiProvider === "gmr" ? setIsGmrSetupOpen : setIsApiKeySetupOpen)(true);
+                        setIsSettingsOpen(false);
+                      }}
+                      className="h-full flex-1 min-w-0 flex items-center gap-2 text-left"
                     >
-                      <Server className="w-4 h-4 text-emerald-500" />
-                      <span className="flex items-center gap-1.5 h-6 text-sm font-bold mt-3 truncate">
-                        <span className={cn("w-2 h-2 rounded-full shrink-0", gmrPin || gmrNodeLabel ? "bg-emerald-500" : "bg-amber-400")} />
-                        {gmrNodeLabel || (gmrPin ? "已設 PIN" : "自動連線")}
+                      <span className="tile-ico">{aiProvider === "gmr" ? <Server className="w-4 h-4" /> : <KeyRound className="w-4 h-4" />}</span>
+                      <span className="min-w-0">
+                        <span className="block text-xs font-medium">AI 引擎</span>
+                        <span className="flex items-center text-[11px] opacity-60">
+                          <span className="truncate">
+                            {aiProvider === "gmr"
+                              ? gmrNodeLabel || (gmrPin ? "已設 PIN" : "自動連線")
+                              : !authUser ? "訪客額度" : groqApiKey ? "金鑰已設定" : "金鑰未設定"}
+                          </span>
+                          <ChevronRight className="w-3 h-3 shrink-0" />
+                        </span>
                       </span>
-                      <span className={cn("block text-[11px] mt-1", muted)}>院內 GMR 連線</span>
                     </button>
-                  ) : (
-                    <button
-                      onClick={() =>
-                        authUser
-                          ? (setIsApiKeySetupOpen(true), setIsSettingsOpen(false))
-                          : setLoginPrompt(LOGIN_FOR_KEY)
-                      }
-                      className={cn("relative p-4 rounded-2xl border text-left transition-colors", glass, glassHover, !authUser && "opacity-55")}
-                    >
-                      {!authUser && <Lock className="absolute top-3 right-3 w-3.5 h-3.5 opacity-60" aria-hidden="true" />}
-                      <KeyRound className="w-4 h-4 text-violet-500" />
-                      <span className="flex items-center gap-1.5 h-6 text-sm font-bold mt-3">
-                        {authUser ? (
-                          <>
-                            <span className={cn("w-2 h-2 rounded-full", groqApiKey ? "bg-emerald-500" : "bg-rose-500")} />
-                            {groqApiKey ? "已設定" : "未設定"}
-                          </>
-                        ) : (
-                          "訪客額度"
-                        )}
-                      </span>
-                      <span className={cn("block text-[11px] mt-1", muted)}>AI 金鑰{!authUser && <span className="sr-only">（登入後可以設定）</span>}</span>
-                    </button>
-                  )}
-                </div>
-
-                {/* Rix 自己的設定 */}
-                <div className={cn("rounded-2xl border divide-y", glass, theme === "dark" ? "divide-white/10" : "divide-slate-200")}>
-                  <div className={settingRow}>
-                    <span className="text-sm font-bold">AI 引擎</span>
                     <Segment
                       label="AI 引擎"
-                      className="w-40 shrink-0"
+                      className="w-32 shrink-0"
                       dark={theme === "dark"}
                       value={aiProvider}
                       onChange={chooseAiProvider}
                       options={[
-                        { value: "gmr", label: "院內 GMR", content: "院內 GMR", activeClass: "text-emerald-500" },
+                        { value: "gmr", label: "院內 GMR", content: "GMR", activeClass: "text-teal-500" },
                         { value: "groq", label: "Groq", content: "Groq", activeClass: "text-violet-500" },
                       ]}
                     />
                   </div>
-                  <div className={settingRow}>
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold">藥品資料</p>
-                      <p className={cn("text-[11px] truncate", muted)}>
-                        {importStatus || `${medications.length} 筆`}
-                      </p>
-                    </div>
-                    <button
-                      onClick={handleSync}
-                      disabled={isSyncing}
-                      className={cn(
-                        "flex items-center gap-1.5 px-3 h-8 rounded-full text-xs font-bold shrink-0 disabled:opacity-60",
-                        theme === "dark" ? "bg-emerald-500/15 text-emerald-400" : "bg-emerald-500/10 text-emerald-600",
-                      )}
-                    >
-                      {isSyncing ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : isDataFresh ? (
-                        <Check className="w-3.5 h-3.5" />
-                      ) : (
-                        <Database className="w-3.5 h-3.5" />
-                      )}
-                      {isSyncing ? "同步中" : isDataFresh ? "已更新" : "同步"}
-                    </button>
-                  </div>
-
                 </div>
 
-                {/* 以下四個 app 都相同：主題與圖示、常用動作、更新紀錄與意見回報 */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className={cn("p-3 rounded-2xl border space-y-2.5", glass)}>
-                    <span className="block px-1 text-sm font-bold">主題</span>
+                {/* 以下四個 app 都相同 */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="tile justify-between">
+                    <span className="pl-2 text-xs font-medium">主題</span>
                     <Segment
                       label="主題"
+                      className="w-[4.5rem] shrink-0"
                       dark={theme === "dark"}
                       value={theme}
                       onChange={setTheme}
@@ -2336,69 +2281,49 @@ ${query}`;
                       ]}
                     />
                   </div>
-                  <div className={cn("p-3 rounded-2xl border space-y-2.5", glass)}>
-                    <span className="block px-1 text-sm font-bold">圖示</span>
+                  <div className="tile justify-between">
+                    <span className="pl-2 text-xs font-medium">圖示</span>
                     <Segment
                       label="圖示"
+                      className="w-[4.5rem] shrink-0"
                       dark={theme === "dark"}
                       value={iconStyle}
                       onChange={chooseIconStyle}
                       options={[
-                        { value: "pro", label: "原始", content: <BrandMark mascot={false} className="w-5 h-5" /> },
-                        { value: "mascot", label: "醫療姬", content: <BrandMark mascot className="w-5 h-5" /> },
+                        { value: "pro", label: "原始", content: <BrandMark mascot={false} className="w-[18px] h-[18px]" />, activeClass: "text-brand-accent" },
+                        { value: "mascot", label: "醫療姬", content: <BrandMark mascot className="w-[18px] h-[18px]" />, activeClass: "text-pink-500" },
                       ]}
                     />
                   </div>
                 </div>
 
-                <div className={cn("grid grid-cols-2 rounded-2xl border [&>*]:border-inherit [&>*:nth-child(even)]:border-l [&>*:nth-child(n+3)]:border-t", glass)}>
-                  <button onClick={shareApp} className={settingRow}>
-                    <span className="text-sm font-bold">分享網址</span>
-                    <Share2 className="w-4 h-4 text-brand-accent shrink-0" />
-                  </button>
+                <div className="grid grid-cols-2 min-[340px]:grid-cols-3 gap-2">
+                  <ControlTile icon={<Share2 className="w-4 h-4" />} color="#3b82f6" label="分享網址" onClick={shareApp} />
                   {iconGuidePlatform ? (
-                    <button onClick={() => setIsIconGuideOpen(true)} className={settingRow}>
-                      <span className="text-sm font-bold">更換圖示</span>
-                      <Smartphone className="w-4 h-4 text-brand-accent shrink-0" />
-                    </button>
+                    <ControlTile icon={<Smartphone className="w-4 h-4" />} color="#22a55b" label="更換圖示" onClick={() => setIsIconGuideOpen(true)} />
                   ) : (
-                    <button onClick={() => { setIsSettingsOpen(false); handleInstallApp(); }} className={settingRow}>
-                      <span className="text-sm font-bold">安裝 App</span>
-                      <Smartphone className="w-4 h-4 text-brand-accent shrink-0" />
-                    </button>
+                    <ControlTile icon={<Smartphone className="w-4 h-4" />} color="#22a55b" label="安裝 App" onClick={() => { setIsSettingsOpen(false); handleInstallApp(); }} />
                   )}
-                  <button onClick={() => { setIsSettingsOpen(false); startTour(); }} className={settingRow}>
-                    <span className="text-sm font-bold">使用教學</span>
-                    <Sparkles className="w-4 h-4 text-brand-accent shrink-0" />
-                  </button>
-                  <button onClick={() => window.location.reload()} className={settingRow}>
-                    <span className="text-sm font-bold">重新整理</span>
-                    <RotateCw className="w-4 h-4 text-brand-accent shrink-0" />
-                  </button>
-                </div>
-
-                <div className={cn("flex justify-center gap-2 text-xs font-medium", muted)}>
-                  <button onClick={() => { setIsSettingsOpen(false); setIsHelpOpen(true); }} className="h-10 px-3 flex items-center gap-1.5 hover:text-brand-accent">
-                    <History className="w-4 h-4" />
-                    更新紀錄
-                  </button>
-                  <button onClick={() => setIsFeedbackOpen(true)} className="h-10 px-3 flex items-center gap-1.5 hover:text-brand-accent">
-                    <MessageSquareWarning className="w-4 h-4" />
-                    意見回報
-                  </button>
+                  <ControlTile icon={<RotateCw className="w-4 h-4" />} color="#06a3b7" label="重新整理" onClick={() => window.location.reload()} />
+                  <ControlTile icon={<Sparkles className="w-4 h-4" />} color="#f59e0b" label="使用教學" onClick={() => { setIsSettingsOpen(false); startTour(); }} />
+                  <ControlTile icon={<History className="w-4 h-4" />} color="#8b5cf6" label="更新紀錄" onClick={() => { setIsSettingsOpen(false); setIsHelpOpen(true); }} />
+                  <ControlTile icon={<MessageSquareWarning className="w-4 h-4" />} color="#f43f5e" label="意見回報" onClick={() => setIsFeedbackOpen(true)} />
                 </div>
 
                 {/* 關於 */}
-                <div className="flex flex-col items-center">
-                  <BrandMark mascot={iconStyle === "mascot"} className="w-12 h-12 text-brand-accent" />
-                  <p className="text-sm font-bold mt-2.5"><span className="text-brand-accent">Rix</span>via 藥典</p>
+                <div className={cn("pt-1 text-center text-[11px]", muted)}>
+                  <p className="flex items-center justify-center gap-1.5">
+                    <BrandMark mascot={iconStyle === "mascot"} className="w-5 h-5 text-brand-accent" />
+                    <span className={cn("text-xs font-bold", theme === "dark" ? "text-white" : "text-slate-900")}><span className="text-brand-accent">Rix</span>via 藥典</span>
+                    v{__APP_VERSION__}
+                  </p>
+                  <p className="mt-1">
+                    僅供醫療專業人員參考 ·{" "}
+                    <a href="./privacy.html" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-brand-accent">
+                      隱私權政策
+                    </a>
+                  </p>
                 </div>
-                <p className={cn("text-center text-[10px]", muted)}>
-                  v{__APP_VERSION__} · 僅供醫療專業人員參考 ·{" "}
-                  <a href="./privacy.html" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-brand-accent">
-                    隱私權政策
-                  </a>
-                </p>
               </div>
             </div>
           </motion.div>
@@ -2436,7 +2361,6 @@ ${query}`;
                 <p className={cn("text-xs leading-relaxed mt-1.5", muted)}>{loginPrompt.body}</p>
               </div>
               <LoginChoice
-                dark={theme === "dark"}
                 onPick={(remember) => {
                   setLoginPrompt(null);
                   handleGoogleSignIn(remember);
