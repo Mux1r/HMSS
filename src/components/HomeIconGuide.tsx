@@ -55,7 +55,7 @@ export default function HomeIconGuide({ open, platform, iconStyle, iconSrc, them
       : [
           copyStep,
           platform === "windows" ? "在「開始」選單對 Rixvia 按右鍵，選「解除安裝」" : "長按主畫面上的 Rixvia，選「解除安裝」",
-          "用原本的瀏覽器打開連結，到控制中心點「安裝 App」",
+          "用原本的瀏覽器打開連結，到設定點「安裝 App」",
         ];
 
   return (

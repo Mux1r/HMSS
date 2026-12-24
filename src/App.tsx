@@ -26,7 +26,7 @@ import {
   CheckCircle2,
   Trash2,
   Database,
-  Menu,
+  Settings,
   Sparkles,
   ArrowRight,
   History,
@@ -177,8 +177,8 @@ const normalizeRoute = (raw: string): string => {
 const TOUR_STEPS: TourStep[] = [
   { target: "search", title: "查藥", body: "打藥名、成分、代碼或症狀。現在先填「頭痛」當例子。" },
   { target: "kg", title: "用症狀找藥", body: "打的是症狀或病名時，按這裡找院內適合的藥。" },
-  { target: "mode", title: "AI 建議", body: "切到這裡，輸入病人狀況，會建議院內用藥。" },
-  { target: "menu", title: "控制中心", body: "登入、收藏、外觀和意見回報都在這裡。" },
+  { target: "mode", title: "AI 建議", body: "點這裡切到 AI 建議，輸入病人狀況，會建議院內用藥。" },
+  { target: "settings", title: "設定", body: "登入、收藏、外觀和意見回報都在這裡。" },
   { target: "help", title: "幫助", body: "更新項目和使用說明都在這裡。" },
 ];
 
@@ -340,7 +340,7 @@ const HELP_SECTIONS: { title: string; body: string }[] = [
   { title: "查藥", body: "打成分、商品名、中文名或藥品代碼，打開頭幾個字最快。" },
   { title: "用症狀找藥", body: "打症狀或病名，再按「AI 輔助查詢」，會依院內藥品的適應症找藥。" },
   { title: "AI 建議", body: "上方切到「AI 建議」，輸入病人狀況。沒登入每小時可以用 3 次。標示「同類替代」或「依 ATC 比對」的不是 AI 原本建議的成分，處方前請自己確認。" },
-  { title: "收藏", body: "登入後點藥品旁的星星，在左上角 ☰ 裡整理。" },
+  { title: "收藏", body: "登入後點藥品旁的星星，在右上角的設定裡整理。" },
   { title: "登入", body: "選「公用電腦」的話，關掉分頁或閒置 30 分鐘就會登出。存進帳號的 AI 金鑰，網站管理者看得到。" },
 ];
 
@@ -511,13 +511,14 @@ const [isSyncing, setIsSyncing] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isFavoritesManagerOpen, setIsFavoritesManagerOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [isModeMenuOpen, setIsModeMenuOpen] = useState(false); // top bar 左邊的功能下拉
   const [showAllUpdates, setShowAllUpdates] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
   const tourPrevQueryRef = useRef("");
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   // 需要登入時跳出的提示（訪客切到 AI、點收藏、點 AI 金鑰）；null＝關閉
   const [loginPrompt, setLoginPrompt] = useState<{ title: string; body: string; dismiss: string } | null>(null);
-  // Esc 關掉最上層：先訪客提醒／回報視窗，再控制中心。
+  // Esc 關掉最上層：先訪客提醒／回報視窗，再設定。
   useEffect(() => {
     if (!isSettingsOpen && !isFeedbackOpen && !loginPrompt) return;
     const onKey = (e: KeyboardEvent) => {
@@ -1039,7 +1040,6 @@ const [isSyncing, setIsSyncing] = useState(false);
     setSelectedMed(null);
     setMobileExpanded(false);
   };
-  const exitAiMode = () => setIsAiMode(false);
 
   // 引導教學：先填入範例「頭痛」讓畫面上有藥品卡片和圖譜按鈕可以介紹，結束後還原原本的搜尋
   const startTour = () => {
@@ -2055,15 +2055,19 @@ ${query}`;
   const kgButtonClass =
     "w-full mb-3.5 px-4 py-3 rounded-2xl flex items-center gap-3 text-white shadow-lg shadow-brand-accent/20 bg-gradient-to-r from-brand-accent to-teal-500 hover:brightness-110 active:scale-[0.99] transition-all";
 
-  // 控制中心的玻璃材質（半透明 + 背後模糊由外層提供）
+  // 設定頁的玻璃材質（半透明 + 背後模糊由外層提供）
   const glass = theme === "dark" ? "bg-white/5 border-white/10" : "bg-white/60 border-slate-200";
   const glassHover = theme === "dark" ? "hover:bg-white/10" : "hover:bg-white/80";
   const muted = theme === "dark" ? "text-zinc-400" : "text-slate-500";
+  const barIcon = cn(
+    "relative w-8 h-8 flex items-center justify-center rounded-lg",
+    theme === "dark" ? "text-zinc-400 hover:bg-white/10 hover:text-white" : "text-slate-500 hover:bg-slate-100 hover:text-slate-800",
+  );
   // 設定清單的一列：有沒有切換鈕、一行或兩行字，高度都一樣
   const settingRow = "w-full min-h-14 flex items-center justify-between gap-3 px-4 py-2 text-left";
   return (
     <div className="h-screen font-sans flex flex-col overflow-hidden relative">
-      {/* 控制中心：全頁，一眼看到所有功能 */}
+      {/* 設定：全頁，一眼看到所有功能 */}
       <AnimatePresence>
         {isSettingsOpen && (
           <motion.div
@@ -2085,13 +2089,13 @@ ${query}`;
                 <div className="flex items-center gap-2.5">
                   <BrandMark mascot={iconStyle === "mascot"} className="w-8 h-8 shrink-0 text-brand-accent" />
                   <div>
-                    <h2 id="control-center-title" className="text-base font-bold leading-tight">控制中心</h2>
+                    <h2 id="control-center-title" className="text-base font-bold leading-tight">設定</h2>
                     <p className={cn("text-[11px]", muted)}>Rixvia</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setIsSettingsOpen(false)}
-                  aria-label="關閉控制中心"
+                  aria-label="關閉設定"
                   className={cn("p-2 rounded-full", theme === "dark" ? "hover:bg-white/10 text-zinc-400" : "hover:bg-slate-200 text-slate-500")}
                 >
                   <X className="w-5 h-5" />
@@ -2528,115 +2532,80 @@ ${query}`;
         </svg>
       </div>
 
-      {/* Header */}
+      {/* 懸浮的 top bar：左邊標誌＋簡稱（點擊切換功能），最右邊設定，與 Pheluna、Vitas 同一套 */}
       <header
         className={cn(
-          "h-[calc(4rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] border-b flex items-center justify-between px-4 md:px-6 shrink-0 z-50 shadow-2xl transition-all duration-500",
-          isAiMode
-            ? "border-purple-500/20 bg-brand-header/40 backdrop-blur-3xl shadow-purple-500/5"
-            : cn(
-                "backdrop-blur-3xl",
-                theme === "dark"
-                  ? "border-white/5 bg-brand-header/30 shadow-black/50"
-                  : "border-slate-200 bg-white/70 shadow-slate-200/50",
-              ),
+          "h-12 mx-2 md:mx-4 mt-[calc(0.5rem+env(safe-area-inset-top))] px-1.5 rounded-xl border shadow-sm flex items-center justify-between shrink-0 z-50",
+          theme === "dark" ? "border-white/10 bg-zinc-900/80" : "border-slate-200 bg-white/90",
         )}
       >
-        <div className="flex items-center gap-4">
+        <div className="relative shrink-0" onKeyDown={(e) => { if (e.key === "Escape") setIsModeMenuOpen(false); }}>
           <button
-            data-tour="menu"
-            onClick={() => setIsSettingsOpen(true)}
-            aria-label={authUser ? "控制中心" : "控制中心（尚未登入）"}
-            className={cn(
-              "relative p-2 rounded-xl border transition-all duration-300",
-              theme === "dark"
-                ? "bg-white/5 border-white/10 text-zinc-400 hover:bg-white/10 hover:text-white"
-                : "bg-slate-100 border-slate-200 text-slate-500 hover:bg-slate-200 hover:text-slate-700",
-            )}
+            data-tour="mode"
+            onClick={() => setIsModeMenuOpen((v) => !v)}
+            title="切換功能"
+            aria-haspopup="menu"
+            aria-expanded={isModeMenuOpen}
+            className={cn("flex items-center gap-1.5 h-9 px-1.5 rounded-lg whitespace-nowrap", theme === "dark" ? "text-white hover:bg-white/10" : "text-slate-900 hover:bg-slate-100")}
           >
-            <Menu className="w-5 h-5" />
-            {/* 沒登入：右上角閃爍的點，提醒可以登入 */}
-            {!authUser && (
-              <span className="absolute -top-1 -right-1 flex h-3 w-3" aria-hidden="true">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75 animate-ping" />
-                <span className="relative inline-flex h-3 w-3 rounded-full bg-amber-500" />
-              </span>
-            )}
+            <BrandMark mascot={iconStyle === "mascot"} className={cn("w-5 h-5 shrink-0", isAiMode ? "text-purple-500" : "text-brand-accent")} />
+            <span className="text-sm font-semibold">Rix</span>
+            <span aria-hidden="true" className={cn("h-4 w-px mx-0.5 shrink-0", theme === "dark" ? "bg-white/15" : "bg-slate-200")} />
+            <span className={cn("text-[13px] font-medium", theme === "dark" ? "text-zinc-300" : "text-slate-600")}>{isAiMode ? "AI 建議" : "藥品查詢"}</span>
+            <ChevronDown className={cn("w-3.5 h-3.5 shrink-0 text-slate-400 transition-transform", isModeMenuOpen && "rotate-180")} />
           </button>
-
-          <div className="flex items-center gap-3">
-            {/* Segmented Tab Switcher */}
-            <div
-              data-tour="mode"
-              className={cn(
-                "p-1 rounded-xl flex items-center gap-1 border relative w-52 sm:w-64 transition-colors",
-                theme === "dark"
-                  ? "bg-white/5 border-white/10"
-                  : "bg-slate-100 border-slate-200",
-              )}
-            >
-              {/* Sliding background */}
-              <motion.div
-                className="absolute h-[calc(100%-8px)] rounded-lg shadow-lg z-0 overflow-hidden"
-                initial={false}
-                animate={{
-                  left: isAiMode ? "calc(50% + 2px)" : "4px",
-                  width: "calc(50% - 6px)",
-                }}
-                transition={{ type: "spring", bounce: 0.1, duration: 0.6 }}
+          {isModeMenuOpen && (
+            <>
+              <div className="fixed inset-0 z-40" onClick={() => setIsModeMenuOpen(false)} />
+              <div
+                role="menu"
+                className={cn("absolute top-full left-0 mt-2 py-1.5 min-w-40 rounded-xl border shadow-lg z-50", theme === "dark" ? "bg-zinc-900 border-white/10" : "bg-white border-slate-200")}
               >
-                {/* 綠色底層常駐，紫橘層疊在上面淡入淡出（兩層同時淡會在中途透出白底、像閃一下） */}
-                <span className="absolute inset-0 bg-gradient-to-r from-teal-600 to-cyan-500" />
-                <span className={cn("absolute inset-0 bg-gradient-to-r from-violet-600 to-orange-500 transition-opacity duration-500", isAiMode ? "opacity-100" : "opacity-0")} />
-              </motion.div>
-
-              <button
-                onClick={exitAiMode}
-                className={cn(
-                  "relative z-10 flex-1 py-2 text-xs font-bold transition-all duration-300 flex items-center justify-center gap-1 sm:gap-2",
-                  !isAiMode
-                    ? "text-white"
-                    : "text-zinc-500 hover:text-zinc-300",
-                )}
-              >
-                <span className="whitespace-nowrap">藥品查詢</span>
-              </button>
-
-              <button
-                onClick={() => setIsAiMode(true)}
-                className={cn(
-                  "relative z-10 flex-1 py-2 text-xs font-bold transition-all duration-300 flex items-center justify-center gap-1 sm:gap-2",
-                  isAiMode ? "text-white" : "text-zinc-500 hover:text-zinc-300",
-                )}
-              >
-                <span className="whitespace-nowrap">AI 建議</span>
-              </button>
-            </div>
-
-          </div>
+                {([[false, "藥品查詢", Search, "text-brand-accent"], [true, "AI 建議", Sparkles, "text-purple-500"]] as const).map(([ai, label, Icon, tone]) => (
+                  <button
+                    key={label}
+                    role="menuitemradio"
+                    aria-checked={isAiMode === ai}
+                    onClick={() => {
+                      setIsModeMenuOpen(false);
+                      setIsAiMode(ai);
+                      if (!ai && isFavoritesManagerOpen) closeFavoritesPage();
+                    }}
+                    className={cn(
+                      "w-full flex items-center gap-2.5 px-3 h-9 text-[13px] text-left",
+                      isAiMode === ai
+                        ? theme === "dark" ? "bg-white/10 text-white font-medium" : "bg-slate-100 text-slate-900 font-medium"
+                        : theme === "dark" ? "text-zinc-300 hover:bg-white/5" : "text-slate-600 hover:bg-slate-50",
+                    )}
+                  >
+                    <Icon className={cn("w-4 h-4 shrink-0", tone)} />
+                    <span className="flex-1">{label}</span>
+                    {isAiMode === ai && <Check className="w-3.5 h-3.5 shrink-0 text-slate-400" />}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-0.5 sm:gap-1">
           {importStatus && (
             <div className="hidden lg:flex items-center gap-2 text-[9px] text-brand-accent font-bold bg-brand-accent/5 px-3 py-1.5 rounded-full border border-brand-accent/20 animate-pulse">
               <CheckCircle2 className="w-3 h-3" /> {importStatus}
             </div>
           )}
-
-          <button
-            data-tour="help"
-            id="help-button"
-            onClick={() => setIsHelpOpen(true)}
-            className={cn(
-              "p-2 rounded-xl border transition-all duration-300 flex items-center justify-center gap-1.5",
-              theme === "dark"
-                ? "bg-white/5 border-white/10 text-zinc-400 hover:bg-white/10 hover:text-white"
-                : "bg-slate-100 border-slate-200 text-slate-500 hover:bg-slate-200 hover:text-slate-700",
-            )}
-            title="更新項目與使用說明"
-          >
+          <button data-tour="help" id="help-button" onClick={() => setIsHelpOpen(true)} title="更新項目與使用說明" aria-label="更新項目與使用說明" className={barIcon}>
             <HelpCircle className="w-4 h-4" />
-            <span className="hidden sm:inline text-xs font-semibold">幫助</span>
+          </button>
+          <button data-tour="settings" onClick={() => setIsSettingsOpen(true)} title="設定" aria-label={authUser ? "設定" : "設定（尚未登入）"} className={barIcon}>
+            <Settings className="w-4 h-4" />
+            {/* 沒登入：閃爍的點，提醒可以登入 */}
+            {!authUser && (
+              <span className="absolute top-0.5 right-0.5 flex h-2 w-2" aria-hidden="true">
+                <span className="absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75 animate-ping" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-500" />
+              </span>
+            )}
           </button>
         </div>
       </header>

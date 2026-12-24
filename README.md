@@ -69,7 +69,7 @@ SUPABASE_URL=... SERVICE_ROLE_KEY=... node scripts/import-excel.mjs dglist.xlsx
 | 中 `y` | 新增功能 | 新增一種搜尋方式 |
 | 小 `z` | 錯誤修正、文字或樣式微調 | 修正比對錯誤 |
 
-版本號顯示於「控制中心」底部。
+版本號顯示於「設定」底部。
 
 ## 部署
 
