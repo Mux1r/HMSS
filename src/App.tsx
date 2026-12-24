@@ -2092,7 +2092,7 @@ ${query}`;
   // 設定清單的一列：有沒有切換鈕、一行或兩行字，高度都一樣
   const settingRow = "w-full min-h-14 flex items-center justify-between gap-3 px-4 py-2 text-left";
   return (
-    <div className="h-screen font-sans flex flex-col overflow-hidden relative [--bar:calc(3.5rem+env(safe-area-inset-top))]">
+    <div className="h-dvh font-sans flex flex-col overflow-hidden relative [--bar:calc(3.5rem+env(safe-area-inset-top))]">
       {/* 設定：全頁，一眼看到所有功能 */}
       <AnimatePresence>
         {isSettingsOpen && (
