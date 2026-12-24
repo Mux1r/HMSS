@@ -68,7 +68,7 @@ export default function HomeIconGuide({ open, platform, iconStyle, iconSrc, them
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/60 backdrop-blur-md z-[170]"
+            className="fixed inset-0 scrim z-[170]"
           />
           <motion.div
             key="home-icon-modal"
@@ -80,8 +80,8 @@ export default function HomeIconGuide({ open, platform, iconStyle, iconSrc, them
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", duration: 0.45, bounce: 0.15 }}
             className={cn(
-              "fixed inset-x-4 top-[8%] max-h-[84%] overflow-y-auto md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[440px] rounded-3xl border shadow-2xl p-5 space-y-4 z-[180]",
-              dark ? "bg-zinc-900/95 border-white/10 text-white" : "bg-white border-slate-200 text-slate-900",
+              "fixed inset-x-4 top-[8%] max-h-[84%] overflow-y-auto md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[440px] glass-modal rounded-3xl p-5 space-y-4 z-[180]",
+              dark ? "text-white" : "text-slate-900",
             )}
           >
             <div className="flex items-center gap-3">
@@ -94,7 +94,7 @@ export default function HomeIconGuide({ open, platform, iconStyle, iconSrc, them
             <ol className="space-y-3 text-sm leading-relaxed">
               {steps.map((step, i) => (
                 <li key={i} className="flex gap-3">
-                  <span className={cn("w-6 h-6 shrink-0 rounded-full text-xs font-bold flex items-center justify-center", dark ? "bg-white/10" : "bg-slate-100")}>
+                  <span className={cn("w-6 h-6 shrink-0 rounded-full text-xs font-bold flex items-center justify-center", dark ? "bg-white/10" : "bg-black/5")}>
                     {i + 1}
                   </span>
                   <div className="flex-1 min-w-0">{step}</div>

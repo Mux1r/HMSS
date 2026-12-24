@@ -102,7 +102,7 @@ export default function Feedback({ open, theme, email, onClose, onSent }: Props)
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/60 backdrop-blur-md z-[170]"
+            className="fixed inset-0 scrim z-[170]"
           />
           <motion.div
             key="feedback-modal"
@@ -114,11 +114,11 @@ export default function Feedback({ open, theme, email, onClose, onSent }: Props)
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", duration: 0.45, bounce: 0.15 }}
             className={cn(
-              "fixed inset-x-4 top-[8%] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[480px] max-h-[84vh] rounded-3xl border shadow-2xl flex flex-col overflow-hidden z-[180]",
-              dark ? "bg-zinc-900/95 border-white/10 text-white" : "bg-white border-slate-200 text-slate-900",
+              "fixed inset-x-4 top-[8%] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[480px] max-h-[84vh] glass-modal rounded-3xl flex flex-col overflow-hidden z-[180]",
+              dark ? "text-white" : "text-slate-900",
             )}
           >
-            <div className={cn("p-5 border-b flex items-center justify-between shrink-0", dark ? "border-white/5" : "border-slate-100")}>
+            <div className={cn("p-5 border-b flex items-center justify-between shrink-0", dark ? "border-white/10" : "border-black/5")}>
               <h3 id="feedback-title" className="text-sm font-bold">意見回報</h3>
               <button
                 onClick={onClose}
@@ -179,7 +179,7 @@ export default function Feedback({ open, theme, email, onClose, onSent }: Props)
               </p>
             </div>
 
-            <div className={cn("p-4 border-t flex justify-end shrink-0", dark ? "border-white/5" : "border-slate-100")}>
+            <div className={cn("p-4 border-t flex justify-end shrink-0", dark ? "border-white/10" : "border-black/5")}>
               <button
                 onClick={submit}
                 disabled={sending}

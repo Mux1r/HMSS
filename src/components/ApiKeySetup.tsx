@@ -94,7 +94,7 @@ export default function ApiKeySetup({ open, theme, currentKey, signedIn, onClose
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/60 backdrop-blur-md z-[150]"
+            className="fixed inset-0 scrim z-[150]"
           />
           <motion.div
             key="apikey-modal"
@@ -103,17 +103,15 @@ export default function ApiKeySetup({ open, theme, currentKey, signedIn, onClose
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", duration: 0.5, bounce: 0.15 }}
             className={cn(
-              "fixed inset-x-4 top-[6%] bottom-[6%] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[500px] md:top-[8%] md:bottom-auto md:max-h-[84%] rounded-3xl border shadow-2xl flex flex-col overflow-hidden z-[160]",
-              dark
-                ? "bg-zinc-900/95 border-white/10 text-white shadow-black/80"
-                : "bg-white border-slate-200 text-slate-900 shadow-slate-900/20",
+              "fixed inset-x-4 top-[6%] max-h-[88%] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[500px] md:top-[8%] md:max-h-[84%] glass-modal rounded-3xl flex flex-col overflow-hidden z-[160]",
+              dark ? "text-white" : "text-slate-900",
             )}
           >
             {/* Header */}
             <div
               className={cn(
                 "p-5 border-b shrink-0 flex items-center justify-between",
-                dark ? "border-white/5 bg-white/[0.02]" : "border-slate-100 bg-slate-50",
+                dark ? "border-white/10" : "border-black/5",
               )}
             >
               <div className="flex items-center gap-2.5">

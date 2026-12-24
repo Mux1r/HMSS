@@ -159,7 +159,7 @@ export default function FavoritesPage({
   };
 
   return (
-    <div className={cn("absolute inset-0 z-[50] flex flex-col backdrop-blur-xl", dark ? "bg-zinc-950/90 text-white" : "bg-slate-50/95 text-slate-900")}>
+    <div className={cn("absolute inset-0 z-[50] flex flex-col pt-[calc(var(--bar)+0.25rem)] backdrop-blur-xl", dark ? "bg-zinc-950/90 text-white" : "bg-slate-50/95 text-slate-900")}>
       {/* 標題列 */}
       <div className={cn("shrink-0 flex items-center gap-2 px-3 h-14 border-b", dark ? "border-white/10" : "border-slate-200")}>
         <button
@@ -179,12 +179,12 @@ export default function FavoritesPage({
       <div className="relative flex-1 flex min-h-0">
         {/* 左側資料夾欄（可收起）：手機浮在清單上方當抽屜，電腦與清單並排 */}
         {sidebarOpen && (
-          <div className="md:hidden absolute inset-0 z-10 bg-black/30" onClick={() => setSidebarOpen(false)} aria-hidden="true" />
+          <div className="md:hidden absolute inset-0 z-10 scrim" onClick={() => setSidebarOpen(false)} aria-hidden="true" />
         )}
         {sidebarOpen && (
           <aside className={cn(
-            "absolute md:static inset-y-0 left-0 z-20 w-60 md:w-56 shrink-0 flex flex-col border-r shadow-2xl md:shadow-none",
-            dark ? "border-white/10 bg-zinc-900 md:bg-white/[0.02]" : "border-slate-200 bg-slate-50 md:bg-white/40",
+            "absolute md:static inset-y-0 left-0 z-20 w-60 md:w-56 shrink-0 flex flex-col border-r max-md:glass-modal max-md:border-y-0 max-md:border-l-0",
+            dark ? "border-white/10 md:bg-white/[0.02]" : "border-slate-200 md:bg-white/40",
           )}>
             <div className="flex items-center justify-between px-3 h-10">
               <span className={cn("text-xs font-bold", muted)}>資料夾</span>

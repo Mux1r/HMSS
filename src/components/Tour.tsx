@@ -62,7 +62,7 @@ export default function Tour({ steps, theme, onClose }: Props) {
         (() => {
           // 聚光燈：用上下左右四塊暗色蓋住目標以外的地方（刻意不用超大陰影，瀏覽器可能不畫）
           const l = rect.left - pad, t = rect.top - pad, w = rect.width + pad * 2, h = rect.height + pad * 2;
-          const shade = "absolute bg-black/60";
+          const shade = cn("absolute", dark ? "bg-black/55" : "bg-black/35");
           return (
             <>
               <div className={shade} style={{ left: 0, right: 0, top: 0, height: Math.max(0, t) }} />
@@ -77,12 +77,12 @@ export default function Tour({ steps, theme, onClose }: Props) {
           );
         })()
       ) : (
-        <div className="absolute inset-0 bg-black/60" />
+        <div className="absolute inset-0 scrim" />
       )}
       <div
         className={cn(
-          "absolute w-[min(340px,calc(100vw-24px))] rounded-2xl border shadow-2xl p-4 space-y-3",
-          dark ? "bg-zinc-900 border-white/10 text-white" : "bg-white border-slate-200 text-slate-900",
+          "absolute w-[min(340px,calc(100vw-24px))] glass-modal rounded-2xl p-4 space-y-3",
+          dark ? "text-white" : "text-slate-900",
         )}
         style={cardStyle}
       >

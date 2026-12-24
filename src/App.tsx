@@ -22,6 +22,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
+  ChevronsUpDown,
   Loader2,
   X,
   CheckCircle2,
@@ -2072,7 +2073,8 @@ ${query}`;
       aria-label={`返回${label}`}
       className={cn(
         "flex items-center gap-1 h-9 pl-1 pr-2.5 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors animate-bar-in motion-reduce:animate-none",
-        theme === "dark" ? "text-zinc-200 hover:bg-white/10" : "text-slate-700 hover:bg-slate-100",
+        "active:opacity-60",
+        theme === "dark" ? "text-zinc-200" : "text-slate-700",
         className,
       )}
     >
@@ -2082,16 +2084,16 @@ ${query}`;
   );
   const barIcon = cn(
     "relative w-8 h-8 flex items-center justify-center rounded-lg",
-    theme === "dark" ? "text-zinc-400 hover:bg-white/10 hover:text-white" : "text-slate-500 hover:bg-slate-100 hover:text-slate-800",
+    theme === "dark" ? "text-zinc-400 hover:bg-white/10 hover:text-white" : "text-slate-500 hover:bg-black/[0.04] hover:text-slate-800",
   );
   // 手機詳情（藥丸和詳情頁）在深色模式帶一點劑型顏色
   const medTint = selectedMed && theme === "dark"
-    ? { background: `linear-gradient(150deg, rgba(${getDosageColor(selectedMed.code).gradientRgb},0.20) 0%, rgba(12,12,14,0) 55%), #0c0c0e` }
+    ? { backgroundImage: `linear-gradient(150deg, rgba(${getDosageColor(selectedMed.code).gradientRgb},0.20) 0%, transparent 55%)` }
     : undefined;
   // 設定清單的一列：有沒有切換鈕、一行或兩行字，高度都一樣
   const settingRow = "w-full min-h-14 flex items-center justify-between gap-3 px-4 py-2 text-left";
   return (
-    <div className="h-screen font-sans flex flex-col overflow-hidden relative">
+    <div className="h-screen font-sans flex flex-col overflow-hidden relative [--bar:calc(3.5rem+env(safe-area-inset-top))]">
       {/* 設定：全頁，一眼看到所有功能 */}
       <AnimatePresence>
         {isSettingsOpen && (
@@ -2385,7 +2387,7 @@ ${query}`;
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setLoginPrompt(null)}
-              className="fixed inset-0 bg-black/60 backdrop-blur-md z-[170]"
+              className="fixed inset-0 scrim z-[170]"
             />
             <motion.div
               key="login-prompt-modal"
@@ -2397,8 +2399,8 @@ ${query}`;
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ type: "spring", duration: 0.45, bounce: 0.15 }}
               className={cn(
-                "fixed inset-x-4 top-[12%] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[440px] rounded-3xl border shadow-2xl p-5 space-y-4 z-[180]",
-                theme === "dark" ? "bg-zinc-900/95 border-white/10 text-white" : "bg-white border-slate-200 text-slate-900",
+                "fixed inset-x-4 top-[12%] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[440px] glass-modal rounded-3xl p-5 space-y-4 z-[180]",
+                theme === "dark" ? "text-white" : "text-slate-900",
               )}
             >
               <div>
@@ -2559,20 +2561,18 @@ ${query}`;
 
       {/* 懸浮的 top bar：標誌＋簡稱、功能下拉、AI 建議開關，最右邊設定，與 Pheluna、Vitas 同一套 */}
       <header
-        className={cn(
-          "h-12 mx-2 md:mx-4 mt-[calc(0.5rem+env(safe-area-inset-top))] px-1.5 rounded-xl border shadow-sm flex items-center justify-between shrink-0 z-50",
-          theme === "dark" ? "border-white/10 bg-zinc-900/80" : "border-slate-200 bg-white/90",
-        )}
+        className="glass-bar h-12 mx-2 md:mx-4 mt-[calc(0.5rem+env(safe-area-inset-top))] px-1.5 rounded-xl flex items-center justify-between shrink-0 z-[70]"
       >
         {/* 收藏頁、手機的藥品詳情：名稱讓位給返回，寫的是會回到哪裡 */}
         {inSheet && backButton(inFavorites ? "我的收藏" : isAiMode ? "AI 建議" : "藥品查詢", closeDetail, "md:hidden")}
         {inFavorites && backButton("藥品查詢", closeFavoritesPage, inSheet && "max-md:hidden")}
         {!inFavorites && (
-        <div className={cn("flex items-center gap-2.5 shrink-0 animate-bar-in motion-reduce:animate-none [--bar-from:-8px]", inSheet && "max-md:hidden")}>
+        <div className={cn("flex items-center shrink-0 animate-bar-in motion-reduce:animate-none [--bar-from:-8px]", inSheet && "max-md:hidden")}>
         <span className={cn("flex items-center gap-1.5 pl-1.5 text-sm font-semibold", theme === "dark" ? "text-white" : "text-slate-900")}>
           <BrandMark mascot={iconStyle === "mascot"} className="w-5 h-5 shrink-0 text-brand-accent" />
           Rix
         </span>
+        <span aria-hidden="true" className="bar-seam" />
         <div className="relative" onKeyDown={(e) => { if (e.key === "Escape") setIsModeMenuOpen(false); }}>
           <button
             onClick={() => setIsModeMenuOpen((v) => !v)}
@@ -2580,20 +2580,20 @@ ${query}`;
             aria-haspopup="menu"
             aria-expanded={isModeMenuOpen}
             className={cn(
-              "flex items-center gap-1.5 h-8 px-2.5 max-[350px]:px-2 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors",
-              theme === "dark" ? "bg-white/10 text-zinc-200 hover:bg-white/15" : "bg-slate-100 text-slate-700 hover:bg-slate-200/70",
+              "group flex items-center gap-1.5 h-9 px-2 rounded-lg text-[13px] font-medium whitespace-nowrap active:opacity-60",
+              theme === "dark" ? "text-zinc-200" : "text-slate-700",
             )}
           >
-            <Pill className="w-3.5 h-3.5 shrink-0 text-brand-accent max-[350px]:hidden" />
+            <Pill className="w-[15px] h-[15px] shrink-0 text-brand-accent max-[350px]:hidden" />
             藥品查詢
-            <ChevronDown className={cn("w-3.5 h-3.5 shrink-0 text-slate-400 transition-transform", isModeMenuOpen && "rotate-180")} />
+            <ChevronsUpDown className={cn("w-3 h-3 shrink-0", !isModeMenuOpen && "opacity-45 group-hover:opacity-100")} />
           </button>
           {isModeMenuOpen && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setIsModeMenuOpen(false)} />
               <div
                 role="menu"
-                className={cn("absolute top-full left-0 mt-2 py-1.5 min-w-48 rounded-xl border shadow-lg z-50", theme === "dark" ? "bg-zinc-900 border-white/10" : "bg-white border-slate-200")}
+                className="absolute top-full left-0 mt-3 p-[5px] min-w-[200px] glass rounded-[14px] z-50 animate-menu-in motion-reduce:animate-none"
               >
                 <button
                   role="menuitem"
@@ -2602,15 +2602,15 @@ ${query}`;
                     setIsModeMenuOpen(false);
                     setIsAiMode(false);
                   }}
-                  className={cn("w-full flex items-center gap-2.5 px-3 h-9 text-[13px] text-left font-medium", theme === "dark" ? "bg-white/10 text-white" : "bg-slate-100 text-slate-900")}
+                  className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-[9px] text-[13px] text-left font-medium", theme === "dark" ? "text-white hover:bg-white/5" : "text-slate-900 hover:bg-black/[0.04]")}
                 >
                   <Pill className="w-4 h-4 shrink-0 text-brand-accent" />
                   <span className="flex-1">藥品查詢</span>
-                  <Check className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                  <Check className="w-3.5 h-3.5 shrink-0 text-brand-accent" />
                 </button>
                 {/* 先放標籤，功能還沒做 */}
                 {([["醫囑代碼", ClipboardList, "text-sky-500"], ["自費材料", Package, "text-amber-500"], ["健保手術代碼", Scissors, "text-rose-500"]] as const).map(([label, Icon, tone]) => (
-                  <button key={label} role="menuitem" disabled className={cn("w-full flex items-center gap-2.5 px-3 h-9 text-[13px] text-left cursor-default", muted)}>
+                  <button key={label} role="menuitem" disabled className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] text-[13px] text-left cursor-default", muted)}>
                     <Icon className={cn("w-4 h-4 shrink-0 opacity-60", tone)} />
                     <span className="flex-1">{label}</span>
                     <span className="text-[11px] opacity-70">準備中</span>
@@ -2663,7 +2663,8 @@ ${query}`;
         </div>
       </header>
 
-      <div className="flex flex-1 overflow-hidden relative">
+      {/* 往上墊到 top bar 後面，清單才會從玻璃底下捲過 */}
+      <div className="flex flex-1 overflow-hidden relative -mt-[var(--bar)]">
         {/* Main Area */}
         <main className="flex-1 flex flex-col bg-transparent overflow-hidden relative">
           {/* 收藏頁：蓋在主畫面區上，右側詳情欄照常顯示；點藥或返回都不會離開 */}
@@ -2680,7 +2681,7 @@ ${query}`;
             />
           )}
                 {/* 共用搜尋列：兩個模式位置不變，只換顏色、提示字和右邊的按鈕 */}
-                <div className="absolute top-0 left-0 right-0 z-40 bg-transparent p-3 md:p-4 pointer-events-none">
+                <div className="absolute top-[var(--bar)] left-0 right-0 z-40 bg-transparent p-3 md:p-4 pointer-events-none">
                   <div className="flex items-center gap-3 pointer-events-auto">
                     {/* Global Search */}
                     <form data-tour="search"
@@ -2825,10 +2826,7 @@ ${query}`;
                               duration: 0.5,
                             }}
                             className={cn(
-                              "absolute top-full right-0 mt-3 w-[22rem] max-w-[calc(100vw-2rem)] backdrop-blur-3xl border rounded-2xl shadow-2xl z-[100] p-4 flex flex-col gap-4",
-                              theme === "dark"
-                                ? "bg-brand-sidebar/95 border-white/10 shadow-black/50"
-                                : "bg-white border-slate-200 shadow-slate-200/60",
+                              "absolute top-full right-0 mt-3 w-[22rem] max-w-[calc(100vw-2rem)] glass-modal rounded-2xl z-[100] p-4 flex flex-col gap-4",
                             )}
                           >
                             <div className="flex items-center justify-between px-1">
@@ -2971,12 +2969,7 @@ ${query}`;
                                             }}
                                             animate={{ opacity: 1, scale: 1 }}
                                             exit={{ opacity: 0, scale: 0.95 }}
-                                            className={cn(
-                                              "absolute top-full left-0 right-0 mt-1 border rounded-lg shadow-2xl z-[110] max-h-60 overflow-y-auto p-1",
-                                              theme === "dark"
-                                                ? "bg-brand-header border-white/10"
-                                                : "bg-white border-slate-200",
-                                            )}
+                                            className="absolute top-full left-0 right-0 mt-1 glass [--tone:var(--glass-solid)] rounded-xl z-[110] max-h-60 overflow-y-auto p-1"
                                           >
                                             {anatomicalSystems.map((s) => (
                                               <button
@@ -3069,12 +3062,7 @@ ${query}`;
                                             }}
                                             animate={{ opacity: 1, scale: 1 }}
                                             exit={{ opacity: 0, scale: 0.95 }}
-                                            className={cn(
-                                              "absolute top-full left-0 right-0 mt-1 border rounded-lg shadow-2xl z-[110] max-h-60 overflow-y-auto p-1",
-                                              theme === "dark"
-                                                ? "bg-brand-header border-white/10"
-                                                : "bg-white border-slate-200",
-                                            )}
+                                            className="absolute top-full left-0 right-0 mt-1 glass [--tone:var(--glass-solid)] rounded-xl z-[110] max-h-60 overflow-y-auto p-1"
                                           >
                                             {pharmacologicalClasses.map((c) => (
                                               <button
@@ -3213,7 +3201,7 @@ ${query}`;
                 <div
                   ref={scrollContainerRef}
                   className={cn(
-                    "flex-1 pt-[72px] md:pt-[80px] px-3 md:px-5 overflow-y-auto custom-scrollbar bg-gradient-to-b from-white/[0.02] to-transparent transition-all duration-500",
+                    "flex-1 pt-[calc(72px+var(--bar))] md:pt-[calc(80px+var(--bar))] px-3 md:px-5 overflow-y-auto custom-scrollbar fade-under-bar transition-all duration-500",
                     selectedMed ? "pb-[40vh] md:pb-5" : "pb-5",
                   )}
                   onScroll={(e) => {
@@ -3508,7 +3496,7 @@ ${query}`;
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 24 }}
                 transition={{ duration: 0.22, ease: "easeOut" }}
-                className={cn("absolute inset-x-0 top-1 bottom-0 z-30 flex flex-col overflow-hidden pt-[68px] md:pt-[76px] rounded-t-3xl border-t shadow-[0_-6px_24px_rgba(88,28,135,0.10)] backdrop-blur-xl", theme === "dark" ? "border-white/10 bg-zinc-950/85" : "border-purple-200/70 bg-white/85")}
+                className="absolute inset-x-0 top-[calc(var(--bar)+0.25rem)] bottom-0 z-30 flex flex-col overflow-hidden pt-[68px] md:pt-[76px] glass-modal rounded-t-3xl border-x-0 border-b-0"
               >
                 <div className="max-w-4xl mx-auto w-full flex flex-col h-full gap-6">
                   <div className="flex-1 min-h-0 flex flex-col relative">
@@ -4128,7 +4116,7 @@ ${query}`;
                 mass: 1,
               }}
               className={cn(
-                "hidden md:flex flex-col border-l relative z-[60] overflow-hidden shadow-2xl shrink-0 w-[400px] lg:w-[480px]",
+                "hidden md:flex flex-col border-l relative z-[60] overflow-hidden shadow-2xl shrink-0 w-[400px] lg:w-[480px] pt-[calc(var(--bar)+0.25rem)]",
                 theme === "dark" ? "border-white/10" : "border-slate-200 bg-white",
               )}
               style={theme === "dark" && selectedMed ? {
@@ -4347,7 +4335,7 @@ ${query}`;
                     <div
                       onClick={() => setMobileExpanded(true)}
                       style={medTint}
-                      className={cn("pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-full border shadow-xl cursor-pointer select-none", theme === "dark" ? "border-white/[0.12]" : "bg-white border-slate-200")}
+                      className="pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-full glass cursor-pointer select-none"
                     >
                       <span className={cn("font-mono font-black text-sm tracking-widest px-2 py-0.5 rounded border shrink-0", getDosageColor(selectedMed.code).bg, getDosageColor(selectedMed.code).text, getDosageColor(selectedMed.code).borderMain)}>
                         {selectedMed.code.trim()}
@@ -4373,10 +4361,7 @@ ${query}`;
                 exit={{ y: "100%" }}
                 transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
                 style={medTint}
-                className={cn(
-                  "md:hidden fixed inset-x-0 bottom-0 z-[100] h-[84dvh] flex flex-col overflow-hidden rounded-t-3xl border-t shadow-[0_-8px_40px_rgba(0,0,0,0.25)]",
-                  theme === "dark" ? "border-white/[0.12]" : "bg-white border-slate-200",
-                )}
+                className="md:hidden fixed inset-x-0 bottom-0 z-[100] h-[84dvh] flex flex-col overflow-hidden glass-modal rounded-t-3xl border-x-0 border-b-0"
               >
                       <div className="flex justify-center pt-3 pb-1 shrink-0">
                         <button
@@ -4392,9 +4377,8 @@ ${query}`;
                           <ChevronDown className="w-5 h-5" />
                         </button>
                       </div>
-                      <div className="flex-1 overflow-y-auto px-5 pt-1 pb-10 scrollbar-none">
-                {/* sticky top bar: close + fav */}
-                <div className="flex justify-between items-center sticky top-0 bg-inherit pb-3 z-10">
+                {/* 代碼、收藏、關閉：固定在上面，不跟著捲 */}
+                <div className="flex justify-between items-center shrink-0 px-5 pt-1 pb-3">
                   <div className="flex items-center gap-1.5">
                     <button onClick={() => handleCopyCode(selectedMed.code)} className={cn("flex items-center gap-1 px-2 py-0.5 rounded border font-mono font-black text-sm tracking-widest transition-all active:scale-95 group/mc", getDosageColor(selectedMed.code).bg, getDosageColor(selectedMed.code).text, getDosageColor(selectedMed.code).borderMain)} title="複製">
                       <span>{selectedMed.code}</span>
@@ -4408,6 +4392,7 @@ ${query}`;
                     <X className="w-4 h-4" />
                   </button>
                 </div>
+                      <div className="flex-1 overflow-y-auto px-5 pb-10 scrollbar-none">
 
                 {/* Hero */}
                 <div className="mb-5">
@@ -4533,7 +4518,7 @@ ${query}`;
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsHelpOpen(false)}
-              className="fixed inset-0 bg-black/60 backdrop-blur-md z-[150]"
+              className="fixed inset-0 scrim z-[150]"
             />
 
             {/* Modal Dialog */}
@@ -4544,19 +4529,15 @@ ${query}`;
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ type: "spring", duration: 0.5, bounce: 0.15 }}
               className={cn(
-                "fixed inset-x-4 top-[12%] bottom-[12%] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[500px] md:h-[480px] rounded-3xl border shadow-2xl flex flex-col overflow-hidden z-[160]",
-                theme === "dark"
-                  ? "bg-zinc-900/95 border-white/10 text-white shadow-black/80"
-                  : "bg-white border-slate-200 text-slate-900 shadow-slate-900/20",
+                "fixed inset-x-4 top-[12%] bottom-[12%] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[500px] md:h-[480px] glass-modal rounded-3xl flex flex-col overflow-hidden z-[160]",
+                theme === "dark" ? "text-white" : "text-slate-900",
               )}
             >
               {/* Header */}
               <div
                 className={cn(
                   "p-5 border-b shrink-0 flex items-center justify-between",
-                  theme === "dark"
-                    ? "border-white/5 bg-white/[0.02]"
-                    : "border-slate-100 bg-slate-50",
+                  theme === "dark" ? "border-white/10" : "border-black/5",
                 )}
               >
                 <div className="flex items-center gap-2.5">
@@ -4634,12 +4615,7 @@ ${query}`;
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -30, scale: 0.9 }}
             transition={{ type: "spring", damping: 25, stiffness: 350 }}
-            className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-xl backdrop-blur-md text-xs font-medium border select-none"
-            style={{
-              backgroundColor: theme === "dark" ? "rgba(24, 24, 27, 0.9)" : "rgba(255, 255, 255, 0.9)",
-              borderColor: theme === "dark" ? "rgba(255, 255, 255, 0.1)" : "rgba(0, 0, 0, 0.08)",
-              color: theme === "dark" ? "#f4f4f5" : "#18181b",
-            }}
+            className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-2 px-4 py-2.5 rounded-xl glass-modal text-xs font-medium select-none"
           >
             <div className="flex items-center gap-2">
               {toast.type === "error" ? (
