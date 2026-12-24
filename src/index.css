@@ -72,15 +72,11 @@
   &[aria-pressed="true"] svg { fill: currentColor; }
 }
 @utility scrim { background-color: var(--scrim); }
-/* 清單捲到 top bar 和搜尋列後面：玻璃底下留一點顏色，兩者之間的縫隙不露出半截字 */
+/* 清單捲到搜尋框後面就收掉，搜尋框和 top bar 之間保持乾淨 */
 @utility fade-under-bar {
   mask-image: linear-gradient(
-    transparent calc(var(--bar) - 3.25rem),
-    rgb(0 0 0 / 0.85) calc(var(--bar) - 2.25rem),
-    rgb(0 0 0 / 0.85) calc(var(--bar) - 0.75rem),
-    rgb(0 0 0 / 0.1) var(--bar),
-    rgb(0 0 0 / 0.1) calc(var(--bar) + 3rem),
-    black calc(var(--bar) + 4.25rem)
+    transparent calc(var(--bar) + 2.75rem),
+    black calc(var(--bar) + 3.75rem)
   );
 }
 /* 名稱和功能之間的細線，兩端淡出 */
@@ -118,6 +114,9 @@
   --scrim: rgb(0 0 0 / 0.45);
   --glass-in: rgb(255 255 255 / 0.05);
   --page: var(--bg-primary);
+  --edge: #171322;
+  --surface: #1c1c20;
+  --main: var(--brand-accent);
   --wash-a: color-mix(in srgb, #8a68dc 19%, transparent);
   --wash-b: color-mix(in srgb, #0d9488 24%, transparent);
   --wash-c: color-mix(in srgb, #c98040 13%, transparent);
@@ -177,6 +176,8 @@
   --scrim: rgb(15 23 42 / 0.2);
   --glass-in: rgb(15 23 42 / 0.035);
   --page: var(--bg-primary);
+  --edge: #efeff9;
+  --surface: #fff;
   --wash-a: color-mix(in srgb, #9a8be0 18%, transparent);
   --wash-b: color-mix(in srgb, #2fb0a4 17%, transparent);
   --wash-c: color-mix(in srgb, #ecc069 14%, transparent);
@@ -198,7 +199,6 @@
 @layer base {
   body {
     @apply transition-[background-color,color,border-color] duration-500 ease-in-out;
-    background-color: var(--bg-primary);
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -275,10 +275,3 @@
 /* 像 app 一樣：頁面不能拖拉回彈，也不能雙指或點兩下縮放 */
 html { overscroll-behavior: none; touch-action: pan-x pan-y; }
 body { overscroll-behavior: none; }
-
-/* 只留 1px 的漸層細框，中間挖空，才看得到後面的背景 */
-@utility line-ring {
-  padding: 1px;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-}

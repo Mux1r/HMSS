@@ -266,19 +266,17 @@ function AiSearchButton({ query, dark, onClick, className, highlight = false }: 
       data-tour="kg"
       onClick={onClick}
       className={cn(
-        "group w-full flex items-center gap-3 rounded-2xl border text-left transition-colors",
+        "group w-full flex items-center gap-3 rounded-[28px] text-left transition-colors",
         highlight
-          ? "p-3.5 border-brand-accent bg-brand-accent text-white shadow-lg shadow-brand-accent/25 hover:brightness-110"
-          : dark
-            ? "p-3 border-brand-accent/50 bg-brand-accent/10 hover:bg-brand-accent/20"
-            : "p-3 border-brand-accent/40 bg-white/40 hover:bg-brand-accent/5",
+          ? "btn-main p-3.5"
+          : "p-3 border border-brand-accent/30 bg-[var(--sheet)] hover:border-brand-accent/60",
         className,
       )}
     >
       <span
         className={cn(
           "relative rounded-full flex items-center justify-center shrink-0",
-          highlight ? "w-11 h-11 bg-white text-brand-accent" : "w-10 h-10 bg-brand-accent text-white",
+          highlight ? "w-11 h-11 bg-white text-brand-accent" : "w-10 h-10 bg-brand-accent/10 text-brand-accent",
         )}
       >
         {highlight && <span className="absolute inset-0 rounded-full bg-white/60 animate-ping" aria-hidden="true" />}
@@ -301,7 +299,7 @@ function AiSearchButton({ query, dark, onClick, className, highlight = false }: 
       <span
         className={cn(
           "flex items-center gap-0.5 px-3 h-8 rounded-full text-xs font-bold shrink-0",
-          highlight ? "bg-white text-brand-accent" : "bg-brand-accent text-white group-hover:brightness-110",
+          highlight ? "bg-white text-brand-accent" : "btn-main",
         )}
       >
         查詢
@@ -2579,25 +2577,8 @@ ${query}`;
                         const input = e.currentTarget.querySelector("input");
                         if (input) input.blur();
                       }}
-                      className="relative flex-1 group dropdown-container rounded-2xl field [--field:var(--glass-pop)] backdrop-blur-md"
+                      className="relative flex-1 group dropdown-container rounded-full border border-brand-accent/40 focus-within:border-brand-accent transition-colors duration-300 field [--field:var(--sheet)] backdrop-blur-md"
                     >
-                      {/* 外框：綠色底層常駐，AI 建議的漸層疊在上面淡入淡出（兩層同時淡會在中途透出白底、像閃一下） */}
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "line-ring absolute inset-0 rounded-2xl bg-gradient-to-r transition-opacity duration-500",
-                          theme === "dark"
-                            ? "from-teal-600/60 to-cyan-500/60 group-focus-within:from-teal-600 group-focus-within:to-cyan-500"
-                            : "from-teal-600/40 to-cyan-500/40 group-focus-within:to-cyan-500/70",
-                        )}
-                      />
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "line-ring absolute inset-0 rounded-2xl bg-gradient-to-r from-blue-500/60 via-purple-500/60 to-orange-500/60 group-focus-within:from-blue-500 group-focus-within:via-purple-500 group-focus-within:to-orange-500 transition-opacity duration-500",
-                          isAiMode ? "opacity-100" : "opacity-0",
-                        )}
-                      />
                       {isAiMode ? (
                         <Sparkles className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 z-10 text-purple-400" />
                       ) : (
@@ -2626,7 +2607,7 @@ ${query}`;
                           }
                         }}
                         className={cn(
-                          "relative w-full rounded-2xl pl-11 py-3 text-sm focus:outline-none focus:ring-0 transition-all font-medium",
+                          "relative w-full rounded-full pl-11 py-3 text-sm focus:outline-none focus:ring-0 transition-all font-medium",
                           (isAiMode ? aiQuery : searchQuery) ? "pr-20 md:pr-12" : "pr-4 md:pr-4",
                           theme === "dark"
                             ? "text-white placeholder:text-zinc-500"
@@ -2668,17 +2649,15 @@ ${query}`;
                           setShowFilters(!showFilters);
                         }}
                         className={cn(
-                          "relative h-[46px] w-[46px] rounded-full border transition-all flex items-center justify-center shadow-sm",
+                          "relative h-[46px] w-[46px] rounded-full border transition-colors flex items-center justify-center backdrop-blur-md",
                           showFilters ||
                             selectedSystem !== "全部系統" ||
                             selectedClass !== "全部藥理" ||
                             selectedDosageForms.length > 0
                             ? "bg-brand-accent/20 border-brand-accent/40 text-brand-accent"
                             : cn(
-                                "transition-colors",
-                                theme === "dark"
-                                  ? "bg-white/[0.03] border-white/10 text-brand-muted hover:text-white hover:bg-white/[0.05]"
-                                  : "bg-white/40 border-slate-200 text-slate-500 hover:text-slate-700 hover:bg-white/70",
+                                "bg-[var(--sheet)] border-[var(--glass-line)]",
+                                theme === "dark" ? "text-brand-muted hover:text-white" : "text-slate-500 hover:text-slate-700",
                               ),
                         )}
                       >
@@ -3070,11 +3049,9 @@ ${query}`;
                         form="main-search-form"
                         disabled={isAiLoading || !aiQuery.trim()}
                         aria-label="送出"
-                        className="h-[46px] w-[46px] shrink-0 rounded-full p-px bg-gradient-to-r from-blue-500 via-purple-500 to-orange-500 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed group/send"
+                        className="btn-main h-[46px] w-[46px] shrink-0 rounded-full grid place-items-center active:scale-95 transition disabled:opacity-45 disabled:cursor-not-allowed"
                       >
-                        <span className={cn("w-full h-full rounded-full flex items-center justify-center text-purple-500 transition-colors", theme === "dark" ? "bg-zinc-950 group-hover/send:bg-zinc-900" : "bg-white group-hover/send:bg-purple-50")}>
-      {isAiLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <ArrowRight className="w-5 h-5" />}
-    </span>
+                        {isAiLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <ArrowRight className="w-5 h-5" />}
                       </button>
                     )}
                   </div>
