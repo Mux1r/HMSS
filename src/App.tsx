@@ -247,7 +247,7 @@ function ModeIntro({ dark, ai, title, desc, examples, onExample, note }: {
         ))}
       </div>
 
-      {note && <p className={cn("mt-8 text-[11px]", faint)}>{note}</p>}
+      {note && <p className={cn("mt-8 text-[11px]", muted)}>{note}</p>}
     </div>
   );
 }
@@ -2681,7 +2681,7 @@ ${query}`;
                                 "transition-colors",
                                 theme === "dark"
                                   ? "bg-white/[0.03] border-white/10 text-brand-muted hover:text-white hover:bg-white/[0.05]"
-                                  : "bg-white border-slate-200 text-slate-500 hover:text-slate-700 hover:bg-slate-50 shadow-sm shadow-slate-200",
+                                  : "bg-white/40 border-slate-200 text-slate-500 hover:text-slate-700 hover:bg-white/70",
                               ),
                         )}
                       >
