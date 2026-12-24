@@ -2,6 +2,14 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "3.24.0",
+    date: "2026-12-24",
+    items: [
+      "AI 模式預設改用院內 GMR（透過 HIS Bridge），免金鑰、無額度限制，院外可輸入存取密碼（PIN）使用。",
+      "設定頁新增「AI 引擎」切換，可依需求在院內 GMR 與 Groq 之間切換。",
+    ],
+  },
+  {
     version: "3.23.6",
     date: "2026-12-24",
     items: [

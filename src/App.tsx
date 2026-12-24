@@ -45,8 +45,10 @@ import {
   MessageSquareWarning,
   Monitor,
   Lock,
+  Server,
 } from "lucide-react";
 import ApiKeySetup from "./components/ApiKeySetup";
+import GmrSetupModal from "./components/GmrSetupModal";
 import Feedback from "./components/Feedback";
 import FavoritesPage from "./components/FavoritesPage";
 import Tour, { type TourStep } from "./components/Tour";
@@ -68,6 +70,16 @@ import {
   loadGroqKey,
   saveGroqKey,
 } from "./lib/groq";
+import {
+  GmrPinError,
+  clearGmrPin,
+  gmrChat,
+  loadAiProvider,
+  loadGmrPin,
+  saveAiProvider,
+  saveGmrPin,
+  type AiProvider,
+} from "./lib/gmr";
 
 const getDosageColor = (code: string) => {
   const firstChar = code?.charAt(0)?.toUpperCase();
@@ -536,6 +548,21 @@ const [isSyncing, setIsSyncing] = useState(false);
   }, [isSettingsOpen, isFeedbackOpen, loginPrompt]);
   const [groqApiKey, setGroqApiKey] = useState(loadGroqKey);
   const [isApiKeySetupOpen, setIsApiKeySetupOpen] = useState(false);
+  const [aiProvider, setAiProvider] = useState<AiProvider>(loadAiProvider);
+  const [gmrPin, setGmrPin] = useState(loadGmrPin);
+  const [gmrNodeLabel, setGmrNodeLabel] = useState("");
+  const [isGmrSetupOpen, setIsGmrSetupOpen] = useState(false);
+
+  const chooseAiProvider = useCallback((next: AiProvider) => {
+    setAiProvider(next);
+    saveAiProvider(next);
+  }, []);
+
+  const updateGmrPin = useCallback((pin: string, nodeLabel = "") => {
+    setGmrPin(pin);
+    saveGmrPin(pin);
+    if (nodeLabel) setGmrNodeLabel(nodeLabel);
+  }, []);
   // 免費額度暫滿時的自動重試倒數秒數（0＝未在等待）
   const [aiWaitSeconds, setAiWaitSeconds] = useState(0);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -1099,9 +1126,9 @@ const [isSyncing, setIsSyncing] = useState(false);
     [aiKey],
   );
 
-  // 進入 AI 模式但尚未設定金鑰 → 直接帶出設定引導。
+  // 進入 AI 模式但尚未設定金鑰 → 僅在使用 Groq 引擎時帶出設定引導。
   useEffect(() => {
-    if (!isAiMode || groqApiKey) return;
+    if (!isAiMode || aiProvider !== "groq" || groqApiKey) return;
     if (authUser) setIsApiKeySetupOpen(true);
     // 訪客：每個分頁提醒一次可以登入，不擋著用
     else if (sessionStorage.getItem("hmss_guest_ai_notice") !== "1") {
@@ -1112,7 +1139,7 @@ const [isSyncing, setIsSyncing] = useState(false);
         dismiss: "先用訪客額度",
       });
     }
-  }, [isAiMode, groqApiKey, authUser]);
+  }, [isAiMode, aiProvider, groqApiKey, authUser]);
 
   // 依成分名與 ATC 碼比對院內藥庫（不使用模糊相似度，避免配到名稱相近的別種藥）。
   // 每筆結果標示比對依據：
@@ -1368,15 +1395,29 @@ const [isSyncing, setIsSyncing] = useState(false);
 - 疾病本身與各症狀必須分開。
 回傳格式：{"mainProblems":["..."],"secondaryProblems":["..."]}
 病患描述：「${query}」`;
-    const response = await retryWithBackoff<any>(() =>
-      callGroq({
-        model: GROQ_MODEL_FAST,
-        reasoning_effort: "low",
-        messages: [{ role: "user", content: prompt }],
-        response_format: { type: "json_object" },
-      }),
-    );
-    const text = response.choices?.[0]?.message?.content || "{}";
+    let text = "{}";
+    if (aiProvider === "gmr") {
+      try {
+        text = await gmrChat(
+          `${prompt}\n嚴格只回傳 JSON 物件，不要 Markdown、不要任何其他文字。`,
+          `病患描述：「${query}」`,
+          gmrPin,
+        );
+      } catch (err) {
+        if (err instanceof GmrPinError) setIsGmrSetupOpen(true);
+        throw err;
+      }
+    } else {
+      const response = await retryWithBackoff<any>(() =>
+        callGroq({
+          model: GROQ_MODEL_FAST,
+          reasoning_effort: "low",
+          messages: [{ role: "user", content: prompt }],
+          response_format: { type: "json_object" },
+        }),
+      );
+      text = response.choices?.[0]?.message?.content || "{}";
+    }
     const parsed = JSON.parse(text);
     const clean = (arr: any): string[] =>
       Array.isArray(arr)
@@ -1457,25 +1498,36 @@ ${query}`;
       // 串流：每 100ms 最多更新一次畫面，避免逐字觸發重繪。
       let latest = "";
       let lastFlush = 0;
-      const fullResponse = await retryWithBackoff<string>(() =>
-        callGroq(
-          {
-            model: GROQ_MODEL,
-            reasoning_effort: "medium",
-            include_reasoning: false,
-            max_completion_tokens: 5000,
-            messages: [{ role: "user", content: prompt }],
-          },
-          (full) => {
-            latest = full;
-            const now = Date.now();
-            if (now - lastFlush > 100) {
-              lastFlush = now;
-              setResponse(latest, "recommending");
-            }
-          },
-        ),
-      );
+      let fullResponse = "";
+      if (aiProvider === "gmr") {
+        const gmrContext = `# 主要問題\n${problemListText}\n\n# 已確認的伴隨症狀（僅供判斷診斷）\n${symptomListText}\n\n# 病患安全資訊\n${safetyText}\n\n# 病患描述\n${query}`;
+        try {
+          fullResponse = await gmrChat(prompt, gmrContext, gmrPin);
+        } catch (err) {
+          if (err instanceof GmrPinError) setIsGmrSetupOpen(true);
+          throw err;
+        }
+      } else {
+        fullResponse = await retryWithBackoff<string>(() =>
+          callGroq(
+            {
+              model: GROQ_MODEL,
+              reasoning_effort: "medium",
+              include_reasoning: false,
+              max_completion_tokens: 5000,
+              messages: [{ role: "user", content: prompt }],
+            },
+            (full) => {
+              latest = full;
+              const now = Date.now();
+              if (now - lastFlush > 100) {
+                lastFlush = now;
+                setResponse(latest, "recommending");
+              }
+            },
+          ),
+        );
+      }
       const rec = parseRecommendation(fullResponse);
       if (rec.summary.length === 0 && rec.groups.length === 0) {
         throw new Error("AI 回傳格式無法解析，請重試");
@@ -2170,32 +2222,97 @@ ${query}`;
                     <span className="block text-2xl font-bold mt-3 leading-none">{authUser ? favorites.length : "—"}</span>
                     <span className={cn("block text-[11px] mt-1", muted)}>收藏{!authUser && <span className="sr-only">（登入後可以使用）</span>}</span>
                   </button>
-                  <button
-                    onClick={() =>
-                      authUser
-                        ? (setIsApiKeySetupOpen(true), setIsSettingsOpen(false))
-                        : setLoginPrompt(LOGIN_FOR_KEY)
-                    }
-                    className={cn("relative p-4 rounded-2xl border text-left transition-colors", glass, glassHover, !authUser && "opacity-55")}
-                  >
-                    {!authUser && <Lock className="absolute top-3 right-3 w-3.5 h-3.5 opacity-60" aria-hidden="true" />}
-                    <KeyRound className="w-4 h-4 text-violet-500" />
-                    <span className="flex items-center gap-1.5 h-6 text-sm font-bold mt-3">
-                      {authUser ? (
-                        <>
-                          <span className={cn("w-2 h-2 rounded-full", groqApiKey ? "bg-emerald-500" : "bg-rose-500")} />
-                          {groqApiKey ? "已設定" : "未設定"}
-                        </>
-                      ) : (
-                        "訪客額度"
-                      )}
-                    </span>
-                    <span className={cn("block text-[11px] mt-1", muted)}>AI 金鑰{!authUser && <span className="sr-only">（登入後可以設定）</span>}</span>
-                  </button>
+                  {aiProvider === "gmr" ? (
+                    <button
+                      onClick={() => (setIsGmrSetupOpen(true), setIsSettingsOpen(false))}
+                      className={cn("relative p-4 rounded-2xl border text-left transition-colors", glass, glassHover)}
+                    >
+                      <Server className="w-4 h-4 text-emerald-500" />
+                      <span className="flex items-center gap-1.5 h-6 text-sm font-bold mt-3 truncate">
+                        <span className={cn("w-2 h-2 rounded-full shrink-0", gmrPin || gmrNodeLabel ? "bg-emerald-500" : "bg-amber-400")} />
+                        {gmrNodeLabel || (gmrPin ? "已設 PIN" : "自動連線")}
+                      </span>
+                      <span className={cn("block text-[11px] mt-1", muted)}>院內 GMR 連線</span>
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() =>
+                        authUser
+                          ? (setIsApiKeySetupOpen(true), setIsSettingsOpen(false))
+                          : setLoginPrompt(LOGIN_FOR_KEY)
+                      }
+                      className={cn("relative p-4 rounded-2xl border text-left transition-colors", glass, glassHover, !authUser && "opacity-55")}
+                    >
+                      {!authUser && <Lock className="absolute top-3 right-3 w-3.5 h-3.5 opacity-60" aria-hidden="true" />}
+                      <KeyRound className="w-4 h-4 text-violet-500" />
+                      <span className="flex items-center gap-1.5 h-6 text-sm font-bold mt-3">
+                        {authUser ? (
+                          <>
+                            <span className={cn("w-2 h-2 rounded-full", groqApiKey ? "bg-emerald-500" : "bg-rose-500")} />
+                            {groqApiKey ? "已設定" : "未設定"}
+                          </>
+                        ) : (
+                          "訪客額度"
+                        )}
+                      </span>
+                      <span className={cn("block text-[11px] mt-1", muted)}>AI 金鑰{!authUser && <span className="sr-only">（登入後可以設定）</span>}</span>
+                    </button>
+                  )}
                 </div>
 
                 {/* 外觀、藥品資料、安裝：一組分隔列表 */}
                 <div className={cn("rounded-2xl border divide-y", glass, theme === "dark" ? "divide-white/10" : "divide-slate-200")}>
+                  <div className={settingRow}>
+                    <div className="min-w-0">
+                      <span className="text-sm font-bold block">AI 引擎</span>
+                      <span className={cn("text-[11px] block", muted)}>
+                        {aiProvider === "gmr" ? "院內 GMR（院內／Funnel PIN）" : "Groq 雲端串流"}
+                      </span>
+                    </div>
+                    <div
+                      className={cn(
+                        "w-40 p-1 rounded-xl flex items-center gap-1 border relative transition-colors h-10 shrink-0",
+                        theme === "dark" ? "bg-white/5 border-white/10" : "bg-slate-100 border-slate-200",
+                      )}
+                    >
+                      <motion.div
+                        className={cn(
+                          "absolute h-[calc(100%-8px)] rounded-lg shadow-md z-0",
+                          theme === "dark" ? "bg-zinc-800 border border-white/10" : "bg-white border border-slate-200",
+                        )}
+                        initial={false}
+                        animate={{
+                          left: aiProvider === "groq" ? "calc(50% + 1px)" : "4px",
+                          width: "calc(50% - 5px)",
+                        }}
+                        transition={{ type: "spring", bounce: 0.1, duration: 0.35 }}
+                      />
+                      <button
+                        onClick={() => chooseAiProvider("gmr")}
+                        aria-pressed={aiProvider === "gmr"}
+                        className={cn(
+                          "relative z-10 flex-1 h-full rounded-lg transition-colors flex items-center justify-center text-xs font-bold",
+                          aiProvider === "gmr"
+                            ? "text-emerald-500"
+                            : "text-zinc-500 hover:text-zinc-400",
+                        )}
+                      >
+                        院內 GMR
+                      </button>
+                      <button
+                        onClick={() => chooseAiProvider("groq")}
+                        aria-pressed={aiProvider === "groq"}
+                        className={cn(
+                          "relative z-10 flex-1 h-full rounded-lg transition-colors flex items-center justify-center text-xs font-bold",
+                          aiProvider === "groq"
+                            ? "text-violet-500"
+                            : "text-zinc-500 hover:text-zinc-400",
+                        )}
+                      >
+                        Groq
+                      </button>
+                    </div>
+                  </div>
                   <div className={settingRow}>
                     <span className="text-sm font-bold">外觀</span>
                     {/* 沿用原本的滑動式主題切換 */}
@@ -4504,6 +4621,20 @@ ${query}`;
         signedIn={!!authUser}
         onSave={updateGroqKey}
         onClear={() => updateGroqKey("")}
+      />
+
+      <GmrSetupModal
+        open={isGmrSetupOpen}
+        theme={theme}
+        currentPin={gmrPin}
+        onClose={() => setIsGmrSetupOpen(false)}
+        onSave={(pin, nodeLabel) => updateGmrPin(pin, nodeLabel)}
+        onClear={() => {
+          clearGmrPin();
+          setGmrPin("");
+          setGmrNodeLabel("");
+        }}
+        onSwitchToGroq={() => chooseAiProvider("groq")}
       />
 
       {/* Help & Operation Guide Modal */}
