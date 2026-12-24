@@ -52,6 +52,7 @@ import BrandMark from "./components/BrandMark";
 import Segment from "./components/Segment";
 import ControlTile, { toneStyle } from "./components/ControlTile";
 import SettingsCommon from "./components/SettingsCommon";
+import switchTheme from "./switchTheme";
 import { CHANGELOG } from "./changelog";
 import HomeIconGuide from "./components/HomeIconGuide";
 import InstallPrompt, { InstallGuideModal } from "./components/InstallPrompt";
@@ -943,7 +944,6 @@ const [isSyncing, setIsSyncing] = useState(false);
   const [isIconGuideOpen, setIsIconGuideOpen] = useState(false);
   const iconGuidePlatform = isStandalone ? installPlatform(navigator.userAgent, navigator.maxTouchPoints) : null;
   const chooseIconStyle = (style: IconStyle) => {
-    if (style === iconStyle) return;
     setIconStyle(style);
     // 拿掉專用連結的 ?icon=，不然重新整理會蓋掉剛選的
     if (new URLSearchParams(window.location.search).has("icon")) {
@@ -1067,7 +1067,7 @@ const [isSyncing, setIsSyncing] = useState(false);
   // -----------------------------------
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
+    switchTheme(() => document.documentElement.setAttribute("data-theme", theme));
     localStorage.setItem("theme", theme);
   }, [theme]);
 
