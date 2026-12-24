@@ -46,6 +46,8 @@ import {
   Monitor,
   Lock,
   Server,
+  Share2,
+  RotateCw,
 } from "lucide-react";
 import ApiKeySetup from "./components/ApiKeySetup";
 import GmrSetupModal from "./components/GmrSetupModal";
@@ -53,6 +55,7 @@ import Feedback from "./components/Feedback";
 import FavoritesPage from "./components/FavoritesPage";
 import Tour, { type TourStep } from "./components/Tour";
 import BrandMark from "./components/BrandMark";
+import Segment from "./components/Segment";
 import { CHANGELOG } from "./changelog";
 import HomeIconGuide from "./components/HomeIconGuide";
 import InstallPrompt, { InstallGuideModal } from "./components/InstallPrompt";
@@ -195,7 +198,7 @@ const TOUR_STEPS: TourStep[] = [
   { target: "search", title: "查藥", body: "打藥名、成分、代碼或症狀。現在先填「頭痛」當例子。" },
   { target: "kg", title: "用症狀找藥", body: "打的是症狀或病名時，按這裡找院內適合的藥。" },
   { target: "ai", title: "AI 建議", body: "按一下，輸入病人狀況，會建議院內用藥。再按一次回到查藥。" },
-  { target: "settings", title: "設定", body: "登入、收藏、外觀、安裝 App、使用教學與更新紀錄都在這裡。" },
+  { target: "settings", title: "設定", body: "登入、收藏、主題、圖示和更新紀錄都在這裡。" },
 ];
 
 // 需要登入時的提示文字
@@ -2132,6 +2135,20 @@ ${query}`;
   const medTint = selectedMed && theme === "dark"
     ? { backgroundImage: `linear-gradient(150deg, rgba(${getDosageColor(selectedMed.code).gradientRgb},0.20) 0%, transparent 55%)` }
     : undefined;
+  // 手機開系統分享選單，電腦直接複製；只給首頁網址，不帶目前的查詢
+  const shareApp = async () => {
+    const url = new URL("./", window.location.href).href;
+    if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
+      await navigator.share({ title: "Rixvia 藥典", url }).catch(() => {}); // 使用者自己取消
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setToast({ message: "已複製網址", type: "success" });
+    } catch {
+      setToast({ message: `複製失敗，請手動複製：${url}`, type: "error" });
+    }
+  };
   // 設定清單的一列：有沒有切換鈕、一行或兩行字，高度都一樣
   const settingRow = "w-full min-h-14 flex items-center justify-between gap-3 px-4 py-2 text-left";
   return (
@@ -2260,154 +2277,22 @@ ${query}`;
                   )}
                 </div>
 
-                {/* 外觀、藥品資料、安裝：一組分隔列表 */}
+                {/* Rix 自己的設定 */}
                 <div className={cn("rounded-2xl border divide-y", glass, theme === "dark" ? "divide-white/10" : "divide-slate-200")}>
                   <div className={settingRow}>
-                    <div className="min-w-0">
-                      <span className="text-sm font-bold block">AI 引擎</span>
-                      <span className={cn("text-[11px] block", muted)}>
-                        {aiProvider === "gmr" ? "院內 GMR（院內／Funnel PIN）" : "Groq 雲端串流"}
-                      </span>
-                    </div>
-                    <div
-                      className={cn(
-                        "w-40 p-1 rounded-xl flex items-center gap-1 border relative transition-colors h-10 shrink-0",
-                        theme === "dark" ? "bg-white/5 border-white/10" : "bg-slate-100 border-slate-200",
-                      )}
-                    >
-                      <motion.div
-                        className={cn(
-                          "absolute h-[calc(100%-8px)] rounded-lg shadow-md z-0",
-                          theme === "dark" ? "bg-zinc-800 border border-white/10" : "bg-white border border-slate-200",
-                        )}
-                        initial={false}
-                        animate={{
-                          left: aiProvider === "groq" ? "calc(50% + 1px)" : "4px",
-                          width: "calc(50% - 5px)",
-                        }}
-                        transition={{ type: "spring", bounce: 0.1, duration: 0.35 }}
-                      />
-                      <button
-                        onClick={() => chooseAiProvider("gmr")}
-                        aria-pressed={aiProvider === "gmr"}
-                        className={cn(
-                          "relative z-10 flex-1 h-full rounded-lg transition-colors flex items-center justify-center text-xs font-bold",
-                          aiProvider === "gmr"
-                            ? "text-emerald-500"
-                            : "text-zinc-500 hover:text-zinc-400",
-                        )}
-                      >
-                        院內 GMR
-                      </button>
-                      <button
-                        onClick={() => chooseAiProvider("groq")}
-                        aria-pressed={aiProvider === "groq"}
-                        className={cn(
-                          "relative z-10 flex-1 h-full rounded-lg transition-colors flex items-center justify-center text-xs font-bold",
-                          aiProvider === "groq"
-                            ? "text-violet-500"
-                            : "text-zinc-500 hover:text-zinc-400",
-                        )}
-                      >
-                        Groq
-                      </button>
-                    </div>
+                    <span className="text-sm font-bold">AI 引擎</span>
+                    <Segment
+                      label="AI 引擎"
+                      className="w-40 shrink-0"
+                      dark={theme === "dark"}
+                      value={aiProvider}
+                      onChange={chooseAiProvider}
+                      options={[
+                        { value: "gmr", label: "院內 GMR", content: "院內 GMR", activeClass: "text-emerald-500" },
+                        { value: "groq", label: "Groq", content: "Groq", activeClass: "text-violet-500" },
+                      ]}
+                    />
                   </div>
-                  <div className={settingRow}>
-                    <span className="text-sm font-bold">外觀</span>
-                    {/* 沿用原本的滑動式主題切換 */}
-                    <div
-                      className={cn(
-                        "w-32 p-1 rounded-xl flex items-center gap-1 border relative transition-colors h-10",
-                        theme === "dark" ? "bg-white/5 border-white/10" : "bg-slate-100 border-slate-200",
-                      )}
-                    >
-                      <motion.div
-                        className={cn(
-                          "absolute h-[calc(100%-8px)] rounded-lg shadow-md z-0",
-                          theme === "dark" ? "bg-zinc-800 border border-white/10" : "bg-white border border-slate-200",
-                        )}
-                        initial={false}
-                        animate={{
-                          left: theme === "dark" ? "calc(50% + 1px)" : "4px",
-                          width: "calc(50% - 5px)",
-                        }}
-                        transition={{ type: "spring", bounce: 0.1, duration: 0.5 }}
-                      />
-                      <button
-                        onClick={() => setTheme("light")}
-                        aria-label="淺色"
-                        aria-pressed={theme === "light"}
-                        className={cn(
-                          "relative z-10 flex-1 h-full rounded-lg transition-all duration-300 flex items-center justify-center",
-                          theme === "light" ? "text-amber-500" : "text-zinc-500 hover:text-zinc-400",
-                        )}
-                      >
-                        <Sun className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => setTheme("dark")}
-                        aria-label="深色"
-                        aria-pressed={theme === "dark"}
-                        className={cn(
-                          "relative z-10 flex-1 h-full rounded-lg transition-all duration-300 flex items-center justify-center",
-                          theme === "dark" ? "text-indigo-400" : "text-zinc-500 hover:text-zinc-400",
-                        )}
-                      >
-                        <Moon className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className={settingRow}>
-                    <span className="text-sm font-bold">圖示風格</span>
-                    <div
-                      className={cn(
-                        "w-44 p-1 rounded-xl flex items-center gap-1 border relative transition-colors h-10",
-                        theme === "dark" ? "bg-white/5 border-white/10" : "bg-slate-100 border-slate-200",
-                      )}
-                    >
-                      <motion.div
-                        className={cn(
-                          "absolute h-[calc(100%-8px)] rounded-lg shadow-md z-0",
-                          theme === "dark" ? "bg-zinc-800 border border-white/10" : "bg-white border border-slate-200",
-                        )}
-                        initial={false}
-                        animate={{
-                          left: iconStyle === "mascot" ? "calc(50% + 1px)" : "4px",
-                          width: "calc(50% - 5px)",
-                        }}
-                        transition={{ type: "spring", bounce: 0.1, duration: 0.5 }}
-                      />
-                      <button
-                        onClick={() => chooseIconStyle("pro")}
-                        aria-pressed={iconStyle === "pro"}
-                        className={cn(
-                          "relative z-10 flex-1 h-full rounded-lg transition-colors flex items-center justify-center gap-1.5 text-xs font-bold",
-                          iconStyle === "pro"
-                            ? theme === "dark" ? "text-white" : "text-slate-800"
-                            : "text-zinc-500 hover:text-zinc-400",
-                        )}
-                      >
-                        <BrandMark mascot={false} className="w-[18px] h-[18px] shrink-0" />
-                        原始
-                      </button>
-                      <button
-                        onClick={() => chooseIconStyle("mascot")}
-                        aria-pressed={iconStyle === "mascot"}
-                        className={cn(
-                          "relative z-10 flex-1 h-full rounded-lg transition-colors flex items-center justify-center gap-1.5 text-xs font-bold",
-                          iconStyle === "mascot"
-                            ? theme === "dark" ? "text-white" : "text-slate-800"
-                            : "text-zinc-500 hover:text-zinc-400",
-                        )}
-                      >
-                        <BrandMark mascot className="w-[18px] h-[18px] shrink-0" />
-                        醫療姬
-                      </button>
-                    </div>
-                  </div>
-
                   <div className={settingRow}>
                     <div className="min-w-0">
                       <p className="text-sm font-bold">藥品資料</p>
@@ -2434,44 +2319,77 @@ ${query}`;
                     </button>
                   </div>
 
-                  {iconGuidePlatform && (
+                </div>
+
+                {/* 以下四個 app 都相同：主題與圖示、常用動作、更新紀錄與意見回報 */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className={cn("p-3 rounded-2xl border space-y-2.5", glass)}>
+                    <span className="block px-1 text-sm font-bold">主題</span>
+                    <Segment
+                      label="主題"
+                      dark={theme === "dark"}
+                      value={theme}
+                      onChange={setTheme}
+                      options={[
+                        { value: "light", label: "淺色", content: <Sun className="w-4 h-4" />, activeClass: "text-amber-500" },
+                        { value: "dark", label: "深色", content: <Moon className="w-4 h-4" />, activeClass: "text-indigo-400" },
+                      ]}
+                    />
+                  </div>
+                  <div className={cn("p-3 rounded-2xl border space-y-2.5", glass)}>
+                    <span className="block px-1 text-sm font-bold">圖示</span>
+                    <Segment
+                      label="圖示"
+                      dark={theme === "dark"}
+                      value={iconStyle}
+                      onChange={chooseIconStyle}
+                      options={[
+                        { value: "pro", label: "原始", content: <BrandMark mascot={false} className="w-5 h-5" /> },
+                        { value: "mascot", label: "醫療姬", content: <BrandMark mascot className="w-5 h-5" /> },
+                      ]}
+                    />
+                  </div>
+                </div>
+
+                <div className={cn("grid grid-cols-2 rounded-2xl border [&>*]:border-inherit [&>*:nth-child(even)]:border-l [&>*:nth-child(n+3)]:border-t", glass)}>
+                  <button onClick={shareApp} className={settingRow}>
+                    <span className="text-sm font-bold">分享網址</span>
+                    <Share2 className="w-4 h-4 text-brand-accent shrink-0" />
+                  </button>
+                  {iconGuidePlatform ? (
                     <button onClick={() => setIsIconGuideOpen(true)} className={settingRow}>
-                      <span className="text-sm font-bold">{iconGuidePlatform === "windows" ? "更換 App 圖示" : "更換主畫面圖示"}</span>
+                      <span className="text-sm font-bold">更換圖示</span>
                       <Smartphone className="w-4 h-4 text-brand-accent shrink-0" />
                     </button>
-                  )}
-
-                  {!isStandalone && (
+                  ) : (
                     <button onClick={() => { setIsSettingsOpen(false); handleInstallApp(); }} className={settingRow}>
                       <span className="text-sm font-bold">安裝 App</span>
                       <Smartphone className="w-4 h-4 text-brand-accent shrink-0" />
                     </button>
                   )}
-
                   <button onClick={() => { setIsSettingsOpen(false); startTour(); }} className={settingRow}>
                     <span className="text-sm font-bold">使用教學</span>
                     <Sparkles className="w-4 h-4 text-brand-accent shrink-0" />
                   </button>
-
-                  <button onClick={() => { setIsSettingsOpen(false); setIsHelpOpen(true); }} className={settingRow}>
-                    <span className="text-sm font-bold">更新紀錄</span>
-                    <History className="w-4 h-4 text-brand-accent shrink-0" />
+                  <button onClick={() => window.location.reload()} className={settingRow}>
+                    <span className="text-sm font-bold">重新整理</span>
+                    <RotateCw className="w-4 h-4 text-brand-accent shrink-0" />
                   </button>
                 </div>
 
-                {/* 意見回報 */}
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setIsFeedbackOpen(true)}
-                    className={cn("flex-1 flex items-center justify-center gap-1.5 h-10 rounded-full border text-xs font-bold transition-colors", glass, glassHover)}
-                  >
-                    <MessageSquareWarning className="w-4 h-4 text-rose-500" />
+                <div className={cn("flex justify-center gap-2 text-xs font-medium", muted)}>
+                  <button onClick={() => { setIsSettingsOpen(false); setIsHelpOpen(true); }} className="h-10 px-3 flex items-center gap-1.5 hover:text-brand-accent">
+                    <History className="w-4 h-4" />
+                    更新紀錄
+                  </button>
+                  <button onClick={() => setIsFeedbackOpen(true)} className="h-10 px-3 flex items-center gap-1.5 hover:text-brand-accent">
+                    <MessageSquareWarning className="w-4 h-4" />
                     意見回報
                   </button>
                 </div>
 
                 {/* 關於 */}
-                <div className="flex flex-col items-center pt-4">
+                <div className="flex flex-col items-center">
                   <BrandMark mascot={iconStyle === "mascot"} className="w-12 h-12 text-brand-accent" />
                   <p className="text-sm font-bold mt-2.5"><span className="text-brand-accent">Rix</span>via 藥典</p>
                 </div>
