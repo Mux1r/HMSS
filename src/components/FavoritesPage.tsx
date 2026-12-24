@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Search, Trash2, Plus, Pencil, FolderClosed, X, PanelLeftClose, PanelLeftOpen, Check } from "lucide-react";
+import { Search, Trash2, Plus, Pencil, FolderClosed, X, PanelLeftClose, PanelLeftOpen, Check } from "lucide-react";
 import { cn } from "../lib/utils";
 import type { Medication } from "../services/medicationService";
 import { UNFILED, type FavoriteFolders } from "../lib/folders";
@@ -11,7 +11,6 @@ interface Props {
   selectedId?: string;
   onOpen: (med: Medication) => void;
   onRemove: (id: string) => void;
-  onBack: () => void;
   onChangeFolders: (next: FavoriteFolders) => void;
   codeStyle: (code: string) => { text: string; bg: string };
 }
@@ -30,7 +29,7 @@ function initialSidebarOpen(): boolean {
 }
 
 export default function FavoritesPage({
-  theme, meds, folders, selectedId, onOpen, onRemove, onBack, onChangeFolders, codeStyle,
+  theme, meds, folders, selectedId, onOpen, onRemove, onChangeFolders, codeStyle,
 }: Props) {
   const dark = theme === "dark";
   const muted = dark ? "text-zinc-400" : "text-slate-500";
@@ -163,10 +162,6 @@ export default function FavoritesPage({
     <div className={cn("absolute inset-0 z-[50] flex flex-col backdrop-blur-xl", dark ? "bg-zinc-950/90 text-white" : "bg-slate-50/95 text-slate-900")}>
       {/* 標題列 */}
       <div className={cn("shrink-0 flex items-center gap-2 px-3 h-14 border-b", dark ? "border-white/10" : "border-slate-200")}>
-        <button onClick={onBack} aria-label="返回" className={cn("flex items-center gap-1 pl-1 pr-2 h-9 rounded-full text-xs font-bold", dark ? "hover:bg-white/10" : "hover:bg-slate-200")}>
-          <ArrowLeft className="w-4 h-4" />
-          返回
-        </button>
         <button
           onClick={() => setSidebarOpen((o) => !o)}
           aria-label={sidebarOpen ? "收起資料夾" : "展開資料夾"}

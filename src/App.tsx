@@ -19,6 +19,7 @@ import {
   Search,
   Pill,
   Filter,
+  ChevronLeft,
   ChevronRight,
   ChevronDown,
   Loader2,
@@ -2062,6 +2063,23 @@ ${query}`;
   const glass = theme === "dark" ? "bg-white/5 border-white/10" : "bg-white/60 border-slate-200";
   const glassHover = theme === "dark" ? "hover:bg-white/10" : "hover:bg-white/80";
   const muted = theme === "dark" ? "text-zinc-400" : "text-slate-500";
+  const inFavorites = isFavoritesManagerOpen && !!authUser;
+  const inSheet = !!selectedMed && mobileExpanded; // 手機的藥品詳情開著
+  const backButton = (label: string, onClick: () => void, className?: string | false) => (
+    <button
+      onClick={onClick}
+      title="返回"
+      aria-label={`返回${label}`}
+      className={cn(
+        "flex items-center gap-1 h-9 pl-1 pr-2.5 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors animate-bar-in motion-reduce:animate-none",
+        theme === "dark" ? "text-zinc-200 hover:bg-white/10" : "text-slate-700 hover:bg-slate-100",
+        className,
+      )}
+    >
+      <ChevronLeft className="w-4 h-4 shrink-0" />
+      {label}
+    </button>
+  );
   const barIcon = cn(
     "relative w-8 h-8 flex items-center justify-center rounded-lg",
     theme === "dark" ? "text-zinc-400 hover:bg-white/10 hover:text-white" : "text-slate-500 hover:bg-slate-100 hover:text-slate-800",
@@ -2546,26 +2564,29 @@ ${query}`;
           theme === "dark" ? "border-white/10 bg-zinc-900/80" : "border-slate-200 bg-white/90",
         )}
       >
-        <div className="relative shrink-0" onKeyDown={(e) => { if (e.key === "Escape") setIsModeMenuOpen(false); }}>
+        {/* 收藏頁、手機的藥品詳情：名稱讓位給返回，寫的是會回到哪裡 */}
+        {inSheet && backButton(inFavorites ? "我的收藏" : isAiMode ? "AI 建議" : "藥品查詢", closeDetail, "md:hidden")}
+        {inFavorites && backButton("藥品查詢", closeFavoritesPage, inSheet && "max-md:hidden")}
+        {!inFavorites && (
+        <div className={cn("flex items-center gap-2.5 shrink-0 animate-bar-in motion-reduce:animate-none [--bar-from:-8px]", inSheet && "max-md:hidden")}>
+        <span className={cn("flex items-center gap-1.5 pl-1.5 text-sm font-semibold", theme === "dark" ? "text-white" : "text-slate-900")}>
+          <BrandMark mascot={iconStyle === "mascot"} className="w-5 h-5 shrink-0 text-brand-accent" />
+          Rix
+        </span>
+        <div className="relative" onKeyDown={(e) => { if (e.key === "Escape") setIsModeMenuOpen(false); }}>
           <button
             onClick={() => setIsModeMenuOpen((v) => !v)}
             title="切換功能"
             aria-haspopup="menu"
             aria-expanded={isModeMenuOpen}
-            className={cn("group flex items-center gap-1.5 h-9 pl-1.5 whitespace-nowrap", theme === "dark" ? "text-white" : "text-slate-900")}
+            className={cn(
+              "flex items-center gap-1.5 h-8 px-2.5 max-[350px]:px-2 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors",
+              theme === "dark" ? "bg-white/10 text-zinc-200 hover:bg-white/15" : "bg-slate-100 text-slate-700 hover:bg-slate-200/70",
+            )}
           >
-            <BrandMark mascot={iconStyle === "mascot"} className="w-5 h-5 shrink-0 text-brand-accent" />
-            <span className="text-sm font-semibold">Rix</span>
-            <span
-              className={cn(
-                "flex items-center gap-1.5 h-8 px-2.5 max-[350px]:px-2 ml-1 rounded-lg text-[13px] font-medium transition-colors",
-                theme === "dark" ? "bg-white/10 text-zinc-200 group-hover:bg-white/15" : "bg-slate-100 text-slate-700 group-hover:bg-slate-200/70",
-              )}
-            >
-              <Pill className="w-3.5 h-3.5 shrink-0 text-brand-accent max-[350px]:hidden" />
-              藥品查詢
-              <ChevronDown className={cn("w-3.5 h-3.5 shrink-0 text-slate-400 transition-transform", isModeMenuOpen && "rotate-180")} />
-            </span>
+            <Pill className="w-3.5 h-3.5 shrink-0 text-brand-accent max-[350px]:hidden" />
+            藥品查詢
+            <ChevronDown className={cn("w-3.5 h-3.5 shrink-0 text-slate-400 transition-transform", isModeMenuOpen && "rotate-180")} />
           </button>
           {isModeMenuOpen && (
             <>
@@ -2580,7 +2601,6 @@ ${query}`;
                   onClick={() => {
                     setIsModeMenuOpen(false);
                     setIsAiMode(false);
-                    if (isFavoritesManagerOpen) closeFavoritesPage();
                   }}
                   className={cn("w-full flex items-center gap-2.5 px-3 h-9 text-[13px] text-left font-medium", theme === "dark" ? "bg-white/10 text-white" : "bg-slate-100 text-slate-900")}
                 >
@@ -2600,15 +2620,17 @@ ${query}`;
             </>
           )}
         </div>
+        </div>
+        )}
 
-        <div className="flex items-center gap-0.5 sm:gap-1">
+        <div className="flex items-center gap-0.5 sm:gap-1 ml-auto">
           {importStatus && (
             <div className="hidden lg:flex items-center gap-2 text-[9px] text-brand-accent font-bold bg-brand-accent/5 px-3 py-1.5 rounded-full border border-brand-accent/20 animate-pulse">
               <CheckCircle2 className="w-3 h-3" /> {importStatus}
             </div>
           )}
           {/* AI 建議是藥品查詢的一部分：打開就蓋上來，關掉就退回原本的查詢畫面 */}
-          <button
+          {!inFavorites && <button
             role="switch"
             aria-checked={isAiMode}
             aria-label="AI 建議"
@@ -2616,6 +2638,7 @@ ${query}`;
             onClick={() => setIsAiMode((v) => !v)}
             className={cn(
               "flex items-center gap-1.5 h-8 px-1.5 sm:px-2 rounded-lg text-xs font-medium whitespace-nowrap",
+              inSheet && "max-md:hidden",
               isAiMode ? (theme === "dark" ? "text-purple-300" : "text-purple-700") : theme === "dark" ? "text-zinc-400 hover:text-white" : "text-slate-500 hover:text-slate-800",
             )}
           >
@@ -2623,7 +2646,7 @@ ${query}`;
             <span className={cn("relative w-8 h-[18px] rounded-full transition-colors duration-200", isAiMode ? "bg-purple-500" : theme === "dark" ? "bg-white/20" : "bg-slate-300")}>
               <span className={cn("absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white shadow-sm transition-transform duration-200", isAiMode && "translate-x-3.5")} />
             </span>
-          </button>
+          </button>}
           <button data-tour="help" id="help-button" onClick={() => setIsHelpOpen(true)} title="更新項目與使用說明" aria-label="更新項目與使用說明" className={barIcon}>
             <HelpCircle className="w-4 h-4" />
           </button>
@@ -2644,7 +2667,7 @@ ${query}`;
         {/* Main Area */}
         <main className="flex-1 flex flex-col bg-transparent overflow-hidden relative">
           {/* 收藏頁：蓋在主畫面區上，右側詳情欄照常顯示；點藥或返回都不會離開 */}
-          {isFavoritesManagerOpen && authUser && (
+          {inFavorites && (
             <FavoritesPage
               theme={theme}
               meds={favorites.map((id) => medications.find((m) => m.id === id)).filter((m): m is Medication => !!m)}
@@ -2652,7 +2675,6 @@ ${query}`;
               selectedId={selectedMed?.id}
               onOpen={(med) => { setSelectedMed(med); setMobileExpanded(true); }}
               onRemove={toggleFavorite}
-              onBack={closeFavoritesPage}
               onChangeFolders={setFavoriteFolders}
               codeStyle={getDosageColor}
             />
