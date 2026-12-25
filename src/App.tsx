@@ -6,6 +6,7 @@
 import {
   useState,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useCallback,
   useRef,
@@ -53,7 +54,6 @@ import BrandMark from "./components/BrandMark";
 import Segment from "./components/Segment";
 import ControlTile, { toneStyle } from "./components/ControlTile";
 import SettingsCommon from "./components/SettingsCommon";
-import switchTheme from "./switchTheme";
 import { CHANGELOG } from "./changelog";
 import HomeIconGuide from "./components/HomeIconGuide";
 import InstallPrompt, { InstallGuideModal } from "./components/InstallPrompt";
@@ -500,18 +500,6 @@ const [isSyncing, setIsSyncing] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   // 需要登入時跳出的提示（訪客切到 AI、點收藏、點 AI 金鑰）；null＝關閉
   const [loginPrompt, setLoginPrompt] = useState<{ title: string; body: string; dismiss: string } | null>(null);
-  // Esc 關掉最上層：先訪客提醒／回報視窗，再設定。
-  useEffect(() => {
-    if (!isSettingsOpen && !isFeedbackOpen && !loginPrompt) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (loginPrompt) setLoginPrompt(null);
-      else if (isFeedbackOpen) setIsFeedbackOpen(false);
-      else setIsSettingsOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [isSettingsOpen, isFeedbackOpen, loginPrompt]);
   const [groqApiKey, setGroqApiKey] = useState(loadGroqKey);
   const [isApiKeySetupOpen, setIsApiKeySetupOpen] = useState(false);
   const [aiProvider, setAiProvider] = useState<AiProvider>(loadAiProvider);
@@ -886,16 +874,8 @@ const [isSyncing, setIsSyncing] = useState(false);
   const [aiExpandedMeds, setAiExpandedMeds] = useState<Record<string, boolean>>(
     {},
   );
-  const [theme, setTheme] = useState<"light" | "dark">(() => {
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("theme");
-      if (saved === "light" || saved === "dark") return saved;
-      return window.matchMedia("(prefers-color-scheme: light)").matches
-        ? "light"
-        : "dark";
-    }
-    return "dark";
-  });
+  // index.html 開頭已經決定好了
+  const [theme, setTheme] = useState<"light" | "dark">(() => (document.documentElement.dataset.theme === "light" ? "light" : "dark"));
 
   const [iconStyle, setIconStyle] = useState<IconStyle>(() =>
     typeof window !== "undefined" && localStorage.getItem("hmss_icon_style") === "mascot"
@@ -1015,6 +995,23 @@ const [isSyncing, setIsSyncing] = useState(false);
     else setIsFavoritesManagerOpen(false);
   };
 
+  // Esc 關掉最上層的一個，設定在最底下
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || isTourOpen) return; // 教學自己處理
+      if (loginPrompt) setLoginPrompt(null);
+      else if (isFeedbackOpen) setIsFeedbackOpen(false);
+      else if (isIconGuideOpen) setIsIconGuideOpen(false);
+      else if (isInstallGuideOpen) setIsInstallGuideOpen(false);
+      else if (isHelpOpen) setIsHelpOpen(false);
+      else if (isApiKeySetupOpen) setIsApiKeySetupOpen(false);
+      else if (isGmrSetupOpen) setIsGmrSetupOpen(false);
+      else setIsSettingsOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isTourOpen, loginPrompt, isFeedbackOpen, isIconGuideOpen, isInstallGuideOpen, isHelpOpen, isApiKeySetupOpen, isGmrSetupOpen]);
+
   const [mobileExpanded, setMobileExpanded] = useState(false);
 
   // Manual close handlers
@@ -1027,6 +1024,7 @@ const [isSyncing, setIsSyncing] = useState(false);
 
   // 引導教學：先填入範例「頭痛」讓畫面上有藥品卡片和圖譜按鈕可以介紹，結束後還原原本的搜尋
   const startTour = () => {
+    setIsSettingsOpen(false);
     setIsHelpOpen(false);
     setIsAiMode(false);
     setIsFavoritesManagerOpen(false);
@@ -1042,8 +1040,9 @@ const [isSyncing, setIsSyncing] = useState(false);
   };
   // -----------------------------------
 
-  useEffect(() => {
-    switchTheme(() => document.documentElement.setAttribute("data-theme", theme));
+  useLayoutEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    anim.tintBrowser();
     localStorage.setItem("theme", theme);
   }, [theme]);
 
@@ -2044,6 +2043,11 @@ ${query}`;
     return filteredMedications.slice(0, displayLimit);
   }, [filteredMedications, displayLimit]);
 
+  const inFavorites = isFavoritesManagerOpen && !!authUser;
+  const inSheet = !!selectedMed && mobileExpanded; // 手機的藥品詳情開著
+  const barRef = useRef<HTMLDivElement>(null);
+  anim.useTurn(barRef, inSheet && window.innerWidth < 768 ? 2 : inFavorites ? 1 : 0);
+
   if (loading) {
     return (
       <div
@@ -2062,16 +2066,13 @@ ${query}`;
   const glass = theme === "dark" ? "bg-white/5 border-white/10" : "bg-white/60 border-slate-200";
   const glassHover = theme === "dark" ? "hover:bg-white/10" : "hover:bg-white/80";
   const muted = theme === "dark" ? "text-zinc-400" : "text-slate-600";
-  const inFavorites = isFavoritesManagerOpen && !!authUser;
-  const inSheet = !!selectedMed && mobileExpanded; // 手機的藥品詳情開著
   const backButton = (label: string, onClick: () => void, className?: string | false) => (
     <button
       onClick={onClick}
       title="返回"
       aria-label={`返回${label}`}
       className={cn(
-        "flex items-center gap-1 h-9 pl-1 pr-2.5 rounded-full text-[13px] font-medium whitespace-nowrap turn",
-        "",
+        "flex items-center gap-1 h-9 pl-1 pr-2.5 rounded-full text-[13px] font-medium whitespace-nowrap",
         theme === "dark" ? "text-zinc-200" : "text-slate-700",
         className,
       )}
@@ -2107,13 +2108,13 @@ ${query}`;
       {/* 設定：全頁，一眼看到所有功能 */}
       <AnimatePresence>
         {isSettingsOpen && (
-          <motion.div {...anim.page}
+          <motion.div {...anim.sheet}
             key="control-center"
             role="dialog"
             aria-modal="true"
             aria-labelledby="control-center-title"
             className={cn(
-              "fixed inset-0 z-[110] flex flex-col page-glass backdrop-blur-xl pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
+              "page-wash fixed inset-0 z-[110] flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
               theme === "dark" ? "text-white" : "text-slate-900",
             )}
           >
@@ -2177,7 +2178,6 @@ ${query}`;
                       onClick={() => {
                         if (aiProvider === "groq" && !authUser) return setLoginPrompt(LOGIN_FOR_KEY);
                         (aiProvider === "gmr" ? setIsGmrSetupOpen : setIsApiKeySetupOpen)(true);
-                        setIsSettingsOpen(false);
                       }}
                       className="flex items-center gap-2 text-left"
                     >
@@ -2231,9 +2231,9 @@ ${query}`;
                   onMascot={(mascot) => chooseIconStyle(mascot ? "mascot" : "pro")}
                   onShare={shareApp}
                   installed={!!iconGuidePlatform}
-                  onInstall={() => (iconGuidePlatform ? setIsIconGuideOpen(true) : (setIsSettingsOpen(false), handleInstallApp()))}
-                  onTour={() => { setIsSettingsOpen(false); startTour(); }}
-                  onChangelog={() => { setIsSettingsOpen(false); setIsHelpOpen(true); }}
+                  onInstall={() => (iconGuidePlatform ? setIsIconGuideOpen(true) : handleInstallApp())}
+                  onTour={startTour}
+                  onChangelog={() => setIsHelpOpen(true)}
                   onFeedback={() => setIsFeedbackOpen(true)}
                 />
 
@@ -2311,7 +2311,7 @@ ${query}`;
       />
 
       <AnimatePresence>
-        {isTourOpen && <Tour steps={TOUR_STEPS} theme={theme} onClose={endTour} />}
+        {isTourOpen && <Tour steps={TOUR_STEPS} className={theme === "dark" ? "text-white" : "text-slate-900"} onClose={endTour} />}
       </AnimatePresence>
       <InstallPrompt
         appName="Rixvia"
@@ -2353,64 +2353,66 @@ ${query}`;
         className="glass-bar h-12 mx-2 md:mx-4 mt-[calc(0.5rem+env(safe-area-inset-top))] px-2 rounded-full flex items-center justify-between shrink-0 z-[70]"
       >
         {/* 收藏頁、手機的藥品詳情：名稱讓位給返回，寫的是會回到哪裡 */}
-        {inSheet && backButton(inFavorites ? "我的收藏" : isAiMode ? "AI 建議" : "藥品查詢", closeDetail, "md:hidden")}
-        {inFavorites && backButton("藥品查詢", closeFavoritesPage, inSheet && "max-md:hidden")}
-        {!inFavorites && (
-        <div className={cn("flex items-center shrink-0 turn turn-back", inSheet && "max-md:hidden")}>
-        <span className={cn("flex items-center gap-1.5 pl-1.5 text-sm font-semibold", theme === "dark" ? "text-white" : "text-slate-900")}>
-          <BrandMark mascot={iconStyle === "mascot"} className="w-6 h-6 shrink-0 text-[var(--brand-ink)] max-[350px]:hidden" />
-          <span><span className="text-[var(--brand-ink)]">Rix</span>via</span>
-        </span>
-        <div className="relative" onKeyDown={(e) => { if (e.key === "Escape") setIsModeMenuOpen(false); }}>
-          <button
-            onClick={() => setIsModeMenuOpen((v) => !v)}
-            title="切換功能"
-            aria-haspopup="menu"
-            aria-expanded={isModeMenuOpen}
-            className={cn(
-              "bar-btn flex items-center gap-1.5 ml-2.5 pl-3 pr-2 text-[13px] font-medium whitespace-nowrap",
-              theme === "dark" ? "text-zinc-200" : "text-slate-700",
-            )}
-          >
-            藥品查詢
-            <ChevronDown className="w-3.5 h-3.5 shrink-0" />
-          </button>
-          <AnimatePresence>
-            {isModeMenuOpen && (
-              <>
-                <div className="fixed inset-0 z-40" onClick={() => setIsModeMenuOpen(false)} />
-                <motion.div {...anim.menu}
-                  role="menu"
-                  className="absolute top-full left-0 mt-3 p-1.5 min-w-[200px] max-h-[70vh] overflow-y-auto no-scrollbar glass rounded-[22px] z-50"
+        <div ref={barRef} className="flex items-center shrink-0">
+          {inSheet && backButton(inFavorites ? "我的收藏" : isAiMode ? "AI 建議" : "藥品查詢", closeDetail, "md:hidden")}
+          {inFavorites && backButton("藥品查詢", closeFavoritesPage, inSheet && "max-md:hidden")}
+          {!inFavorites && (
+            <div className={cn("flex items-center shrink-0", inSheet && "max-md:hidden")}>
+              <span className={cn("flex items-center gap-1.5 pl-1.5 text-sm font-semibold", theme === "dark" ? "text-white" : "text-slate-900")}>
+                <BrandMark mascot={iconStyle === "mascot"} className="w-6 h-6 shrink-0 text-[var(--brand-ink)] max-[350px]:hidden" />
+                <span><span className="text-[var(--brand-ink)]">Rix</span>via</span>
+              </span>
+              <div className="relative" onKeyDown={(e) => { if (e.key === "Escape") setIsModeMenuOpen(false); }}>
+                <button
+                  onClick={() => setIsModeMenuOpen((v) => !v)}
+                  title="切換功能"
+                  aria-haspopup="menu"
+                  aria-expanded={isModeMenuOpen}
+                  className={cn(
+                    "bar-btn flex items-center gap-1.5 ml-2.5 pl-3 pr-2 text-[13px] font-medium whitespace-nowrap",
+                    theme === "dark" ? "text-zinc-200" : "text-slate-700",
+                  )}
                 >
-                  <button
-                    role="menuitem"
-                    aria-current="page"
-                    onClick={() => {
-                      setIsModeMenuOpen(false);
-                      setIsAiMode(false);
-                    }}
-                    className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-full text-[13px] text-left font-medium", theme === "dark" ? "text-white hover:bg-white/5" : "text-slate-900 hover:bg-black/[0.04]")}
-                  >
-                    <Pill className="w-4 h-4 shrink-0 text-brand-accent" />
-                    <span className="flex-1">藥品查詢</span>
-                    <Check className="w-3.5 h-3.5 shrink-0 text-brand-accent" />
-                  </button>
-                  {/* 先放標籤，功能還沒做 */}
-                  {([["醫囑代碼", ClipboardList, "text-sky-500"], ["自費材料", Package, "text-amber-500"], ["健保手術代碼", Scissors, "text-rose-500"]] as const).map(([label, Icon, tone]) => (
-                    <button key={label} role="menuitem" disabled className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] text-[13px] text-left cursor-default", muted)}>
-                      <Icon className={cn("w-4 h-4 shrink-0 opacity-60", tone)} />
-                      <span className="flex-1">{label}</span>
-                      <span className="text-[11px] opacity-70">準備中</span>
-                    </button>
-                  ))}
-                </motion.div>
-              </>
-            )}
-          </AnimatePresence>
+                  藥品查詢
+                  <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                </button>
+                <AnimatePresence>
+                  {isModeMenuOpen && (
+                    <>
+                      <div className="fixed inset-0 z-40" onClick={() => setIsModeMenuOpen(false)} />
+                      <motion.div {...anim.menu}
+                        role="menu"
+                        className="absolute top-full left-0 mt-3 p-1.5 min-w-[200px] max-h-[70vh] overflow-y-auto no-scrollbar glass rounded-[22px] z-50"
+                      >
+                        <button
+                          role="menuitem"
+                          aria-current="page"
+                          onClick={() => {
+                            setIsModeMenuOpen(false);
+                            setIsAiMode(false);
+                          }}
+                          className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-full text-[13px] text-left font-medium", theme === "dark" ? "text-white hover:bg-white/5" : "text-slate-900 hover:bg-black/[0.04]")}
+                        >
+                          <Pill className="w-4 h-4 shrink-0 text-brand-accent" />
+                          <span className="flex-1">藥品查詢</span>
+                          <Check className="w-3.5 h-3.5 shrink-0 text-brand-accent" />
+                        </button>
+                        {/* 先放標籤，功能還沒做 */}
+                        {([["醫囑代碼", ClipboardList, "text-sky-500"], ["自費材料", Package, "text-amber-500"], ["健保手術代碼", Scissors, "text-rose-500"]] as const).map(([label, Icon, tone]) => (
+                          <button key={label} role="menuitem" disabled className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] text-[13px] text-left cursor-default", muted)}>
+                            <Icon className={cn("w-4 h-4 shrink-0 opacity-60", tone)} />
+                            <span className="flex-1">{label}</span>
+                            <span className="text-[11px] opacity-70">準備中</span>
+                          </button>
+                        ))}
+                      </motion.div>
+                    </>
+                  )}
+                </AnimatePresence>
+              </div>
+            </div>
+          )}
         </div>
-        </div>
-        )}
 
         <div className="flex items-center gap-0.5 sm:gap-1 ml-auto">
           {importStatus && (
@@ -3163,7 +3165,7 @@ ${query}`;
               </div>
           <AnimatePresence>
             {isAiMode && (
-              <motion.div {...anim.page}
+              <motion.div {...anim.modal}
                 key="ai-mode"
                 className="absolute inset-x-0 top-[calc(var(--bar)+0.25rem)] bottom-0 z-30 flex flex-col overflow-hidden pt-[68px] md:pt-[76px] glass-modal rounded-t-3xl border-x-0 border-b-0"
               >

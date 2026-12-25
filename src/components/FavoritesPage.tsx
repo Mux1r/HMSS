@@ -160,7 +160,8 @@ export default function FavoritesPage({
   };
 
   return (
-    <motion.div {...anim.next} className={cn("absolute inset-0 z-[50] flex flex-col pt-[calc(var(--bar)+0.25rem)] backdrop-blur-xl", dark ? "bg-zinc-950/90 text-white" : "bg-slate-50/95 text-slate-900")}>
+    // 只從設定頁打開，設定淡出時這頁已經在後面，不用再進場
+    <motion.div {...anim.sheet} initial={false} className={cn("page-wash absolute inset-0 z-[50] flex flex-col pt-[calc(var(--bar)+0.25rem)]", dark ? "text-white" : "text-slate-900")}>
       {/* 標題列 */}
       <div className={cn("shrink-0 flex items-center gap-2 px-3 h-14 border-b", dark ? "border-white/10" : "border-slate-200")}>
         <button

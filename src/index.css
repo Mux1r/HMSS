@@ -128,7 +128,7 @@
 [data-mode="ai"] { --brand-ink: #c4b5fd; }
 [data-theme="light"][data-mode="ai"] { --brand-ink: #6d28d9; }
 /* AI 建議模式的背景：橘、紫各半 */
-.page-ai, [data-mode="ai"] .page-glass {
+.page-ai, [data-mode="ai"] .page-wash {
   --wash-a: color-mix(in srgb, #f2854a 46%, transparent);
   --wash-b: color-mix(in srgb, #8b65e0 40%, transparent);
 }
