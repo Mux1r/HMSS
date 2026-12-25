@@ -117,7 +117,7 @@ export default function ApiKeySetup({ open, theme, currentKey, signedIn, onClose
               <button
                 onClick={onClose}
                 className={cn(
-                  "p-1.5 rounded-full transition-colors",
+                  "p-1.5 rounded-full",
                   dark ? "hover:bg-white/10 text-zinc-400 hover:text-white" : "hover:bg-slate-100 text-slate-500 hover:text-slate-800",
                 )}
               >
@@ -161,7 +161,7 @@ export default function ApiKeySetup({ open, theme, currentKey, signedIn, onClose
                           href={GROQ_KEYS_URL}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 mt-1 px-3 py-1.5 rounded-xl bg-violet-500 hover:bg-violet-500/85 text-white font-bold text-[11px] transition-all active:scale-95"
+                          className="inline-flex items-center gap-1.5 mt-1 px-3 py-1.5 rounded-xl bg-violet-500 hover:bg-violet-500/85 text-white font-bold text-[11px]"
                         >
                           開啟 Groq 金鑰頁面
                           <ExternalLink className="w-3.5 h-3.5" />
@@ -237,7 +237,7 @@ export default function ApiKeySetup({ open, theme, currentKey, signedIn, onClose
               <button
                 onClick={onClose}
                 className={cn(
-                  "px-4 py-1.5 rounded-xl font-bold text-[11px] transition-all",
+                  "px-4 py-1.5 rounded-xl font-bold text-[11px]",
                   dark ? "text-zinc-400 hover:bg-white/10" : "text-slate-500 hover:bg-slate-100",
                 )}
               >
@@ -246,7 +246,7 @@ export default function ApiKeySetup({ open, theme, currentKey, signedIn, onClose
               <button
                 onClick={handleVerify}
                 disabled={!input.trim() || status === "verifying"}
-                className="px-4 py-1.5 rounded-xl bg-violet-500 hover:bg-violet-500/85 disabled:opacity-40 text-white font-bold transition-all active:scale-95 shadow-sm text-[11px] flex items-center gap-1.5"
+                className="px-4 py-1.5 rounded-xl bg-violet-500 hover:bg-violet-500/85 disabled:opacity-40 text-white font-bold shadow-sm text-[11px] flex items-center gap-1.5"
               >
                 {status === "verifying" && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 驗證並儲存

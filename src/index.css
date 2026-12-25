@@ -1,6 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
 @import "tailwindcss";
 @import "./control-center.css" layer(components);
+@import "./motion.css" layer(components);
 
 @theme {
   --font-sans: "Outfit", "Plus Jakarta Sans", "Noto Sans TC", ui-sans-serif, system-ui, sans-serif;
@@ -42,9 +43,9 @@
 }
 /* AI 建議：平常只有細框，按下後整顆亮起 */
 @utility ai-btn {
+  --hover: 1;
+  @media (hover: hover) and (pointer: fine) { &:hover { filter: brightness(1.06); } }
   border: 1px solid var(--bar-btn-line);
-  transition: color 0.2s, border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
-  &:active { opacity: 0.6; }
   &[aria-pressed="true"] {
     color: #fff;
     border-color: transparent;
@@ -56,12 +57,13 @@
 @utility scrim { background-color: var(--scrim); }
 /* 名稱右側的功能按鈕：細框膠囊，不鋪底色 */
 @utility bar-btn {
+  --hover: 1;
   height: 32px;
   border: 1px solid var(--bar-btn-line);
   border-radius: 999px;
   box-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
-  &:hover, &[aria-expanded="true"] { border-color: currentColor; }
-  &:active { opacity: 0.6; }
+  &[aria-expanded="true"] { border-color: currentColor; }
+  @media (hover: hover) and (pointer: fine) { &:hover { border-color: currentColor; } }
 }
 
 :root {
@@ -136,11 +138,6 @@
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-  }
-
-  input,
-  button {
-    transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
   }
 
   ::selection {

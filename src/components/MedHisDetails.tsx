@@ -157,7 +157,7 @@ export function MedHisDetails({
         <div className="flex items-center flex-wrap gap-2">
           <button
             onClick={() => onCopyCode(med.nhiCode!)}
-            className="font-mono hover:text-brand-accent transition-colors cursor-pointer"
+            className="font-mono hover:text-brand-accent cursor-pointer"
             title="點擊複製健保代碼"
           >
             {med.nhiCode}
@@ -189,7 +189,7 @@ export function MedHisDetails({
         <div className="flex items-center flex-wrap gap-2">
           <button
             onClick={() => onCopyCode(copyLic)}
-            className="font-mono hover:text-brand-accent transition-colors cursor-pointer"
+            className="font-mono hover:text-brand-accent cursor-pointer"
             title="點擊複製許可證字號"
           >
             {formattedLicense || med.licenseNo}
@@ -200,7 +200,7 @@ export function MedHisDetails({
               target="_blank"
               rel="noopener noreferrer"
               className={cn(
-                "inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-bold transition-colors",
+                "inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-bold",
                 dark
                   ? "bg-sky-500/15 border-sky-500/30 text-sky-300 hover:bg-sky-500/25"
                   : "bg-sky-50 border-sky-200 text-sky-700 hover:bg-sky-100",
@@ -261,7 +261,7 @@ export function MedHisDetails({
             <button
               onClick={() => (subMed ? onSelectMed(subMed) : onSearchCode(subCode))}
               className={cn(
-                "inline-flex items-center gap-1.5 self-start px-2.5 py-1 rounded-lg border font-bold transition-colors cursor-pointer",
+                "inline-flex items-center gap-1.5 self-start px-2.5 py-1 rounded-lg border font-bold cursor-pointer",
                 dark
                   ? "bg-white/[0.08] border-white/15 text-white hover:bg-white/[0.14]"
                   : "bg-white border-slate-200 text-slate-800 hover:bg-slate-50",

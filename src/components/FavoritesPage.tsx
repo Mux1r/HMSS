@@ -120,7 +120,7 @@ export default function FavoritesPage({
           <X className="w-3.5 h-3.5" />
         </button>
       </div>
-      {error && <p role="alert" className="text-[11px] text-rose-500">{error}</p>}
+      {error && <p role="alert" className="shake text-[11px] text-rose-500">{error}</p>}
     </form>
   );
 
@@ -135,7 +135,7 @@ export default function FavoritesPage({
           }}
           aria-current={folder === key ? "true" : undefined}
           className={cn(
-            "flex-1 min-w-0 flex items-center gap-2 px-2.5 h-9 rounded-lg text-left text-sm transition-colors",
+            "flex-1 min-w-0 flex items-center gap-2 px-2.5 h-9 rounded-lg text-left text-sm",
             folder === key
               ? "bg-brand-accent/15 text-brand-accent font-bold"
               : dark ? "hover:bg-white/5" : "hover:bg-slate-200/60",

@@ -2,6 +2,7 @@ import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {MotionConfig} from 'motion/react';
 import App from './App.tsx';
+import {pressFeedback} from './motion';
 import {setupAutoUpdate} from './lib/appUpdate';
 import './index.css';
 
@@ -15,6 +16,7 @@ if ('serviceWorker' in navigator) {
 }
 
 setupAutoUpdate();
+pressFeedback();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

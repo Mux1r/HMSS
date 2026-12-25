@@ -22,6 +22,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
+  ChevronUp,
   Loader2,
   X,
   CheckCircle2,
@@ -237,7 +238,7 @@ function ModeIntro({ dark, ai, title, desc, examples, onExample, note }: {
             key={ex}
             onClick={() => onExample(ex)}
             className={cn(
-              "px-3.5 h-8 rounded-full border text-xs transition-colors",
+              "px-3.5 h-8 rounded-full border text-xs",
               dark ? "border-white/15 text-zinc-300 hover:border-white/40 hover:text-white" : "border-slate-300 text-slate-600 hover:border-slate-500 hover:text-slate-900",
             )}
           >
@@ -265,7 +266,7 @@ function AiSearchButton({ query, dark, onClick, className, highlight = false }: 
       data-tour="kg"
       onClick={onClick}
       className={cn(
-        "w-full flex items-center gap-3 p-3 rounded-[28px] border bg-[var(--sheet)] text-left transition-colors hover:border-brand-accent",
+        "w-full flex items-center gap-3 p-3 rounded-[28px] border bg-[var(--sheet)] text-left hover:border-brand-accent",
         highlight ? "border-brand-accent/70" : "border-brand-accent/30",
         className,
       )}
@@ -2058,7 +2059,7 @@ ${query}`;
 
   // 圖譜查詢按鈕：實心、白字，比一般結果更顯眼
   const kgButtonClass =
-    "w-full mb-3.5 px-4 py-3 rounded-2xl flex items-center gap-3 text-white shadow-lg shadow-brand-accent/20 bg-gradient-to-r from-brand-accent to-teal-500 hover:brightness-110 active:scale-[0.99] transition-all";
+    "w-full mb-3.5 px-4 py-3 rounded-2xl flex items-center gap-3 text-white shadow-lg shadow-brand-accent/20 bg-gradient-to-r from-brand-accent to-teal-500 hover:brightness-110";
 
   // 設定頁的玻璃材質（半透明 + 背後模糊由外層提供）
   const glass = theme === "dark" ? "bg-white/5 border-white/10" : "bg-white/60 border-slate-200";
@@ -2072,8 +2073,8 @@ ${query}`;
       title="返回"
       aria-label={`返回${label}`}
       className={cn(
-        "flex items-center gap-1 h-9 pl-1 pr-2.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors turn",
-        "active:opacity-60",
+        "flex items-center gap-1 h-9 pl-1 pr-2.5 rounded-full text-[13px] font-medium whitespace-nowrap turn",
+        "",
         theme === "dark" ? "text-zinc-200" : "text-slate-700",
         className,
       )}
@@ -2375,7 +2376,7 @@ ${query}`;
             )}
           >
             藥品查詢
-            <ChevronDown className={cn("w-3.5 h-3.5 shrink-0 transition-transform", isModeMenuOpen && "rotate-180")} />
+            <ChevronDown className="w-3.5 h-3.5 shrink-0" />
           </button>
           <AnimatePresence>
             {isModeMenuOpen && (
@@ -2440,7 +2441,7 @@ ${query}`;
             {/* 沒登入：閃爍的點，提醒可以登入 */}
             {!authUser && (
               <span className="absolute top-0.5 right-0.5 flex h-2 w-2" aria-hidden="true">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75 animate-ping" />
+                <span className="absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75 animate-ping motion-reduce:animate-none" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-500" />
               </span>
             )}
@@ -2487,7 +2488,7 @@ ${query}`;
                       ) : (
                       <Search
                         className={cn(
-                          "absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 z-10 transition-colors",
+                          "absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 z-10",
                           theme === "dark"
                             ? "text-zinc-500 group-focus-within:text-brand-accent"
                             : "text-slate-400 group-focus-within:text-brand-accent",
@@ -2510,7 +2511,7 @@ ${query}`;
                           }
                         }}
                         className={cn(
-                          "relative w-full rounded-full pl-11 py-3 text-sm focus:outline-none focus:ring-0 transition-all font-medium",
+                          "relative w-full rounded-full pl-11 py-3 text-sm focus:outline-none focus:ring-0 font-medium",
                           (isAiMode ? aiQuery : searchQuery) ? "pr-20 md:pr-12" : "pr-4 md:pr-4",
                           theme === "dark"
                             ? "text-white placeholder:text-zinc-500"
@@ -2524,7 +2525,7 @@ ${query}`;
                             type="button"
                             aria-label="清除"
                             onClick={() => (isAiMode ? setAiQuery("") : setSearchQuery(""))}
-                            className="p-1.5 text-zinc-500 hover:text-white transition-colors"
+                            className="p-1.5 text-zinc-500 hover:text-white"
                           >
                             <X className="w-4 h-4" />
                           </button>
@@ -2532,7 +2533,7 @@ ${query}`;
                         {searchQuery && !isAiMode && (
                           <button
                             type="submit"
-                            className="md:hidden p-1.5 text-brand-accent hover:text-brand-secondary-accent transition-colors"
+                            className="md:hidden p-1.5 text-brand-accent hover:text-brand-secondary-accent"
                           >
                             <ArrowRight className="w-5 h-5" />
                           </button>
@@ -2552,7 +2553,7 @@ ${query}`;
                           setShowFilters(!showFilters);
                         }}
                         className={cn(
-                          "relative h-[46px] w-[46px] rounded-full border transition-colors flex items-center justify-center backdrop-blur-md",
+                          "relative h-[46px] w-[46px] rounded-full border flex items-center justify-center backdrop-blur-md",
                           showFilters ||
                             selectedSystem !== "全部系統" ||
                             selectedClass !== "全部藥理" ||
@@ -2595,7 +2596,7 @@ ${query}`;
                               <button
                                 onClick={() => setShowFilters(false)}
                                 className={cn(
-                                  "transition-colors",
+                                  "",
                                   theme === "dark"
                                     ? "text-zinc-500 hover:text-white"
                                     : "text-slate-400 hover:text-slate-600",
@@ -2608,61 +2609,19 @@ ${query}`;
                             <div className="space-y-4">
                               <div className="space-y-3">
                                 {/* Compact Favorites Toggle */}
-                                <div
-                                  className={cn("flex items-center justify-between p-2 pl-3 rounded-lg border transition-colors group cursor-pointer", !authUser && "opacity-55")}
-                                  onClick={() =>
-                                    authUser
-                                      ? setOnlyFavorites(!onlyFavorites)
-                                      : setLoginPrompt(LOGIN_FOR_FAVORITES)
-                                  }
-                                  style={{
-                                    backgroundColor:
-                                      theme === "dark"
-                                        ? "rgba(255,255,255,0.02)"
-                                        : "rgba(0,0,0,0.01)",
-                                    borderColor:
-                                      theme === "dark"
-                                        ? "rgba(255,255,255,0.08)"
-                                        : "rgba(0,0,0,0.05)",
-                                  }}
+                                <button
+                                  type="button"
+                                  role="switch"
+                                  aria-checked={onlyFavorites}
+                                  onClick={() => (authUser ? setOnlyFavorites(!onlyFavorites) : setLoginPrompt(LOGIN_FOR_FAVORITES))}
+                                  className={cn("w-full flex items-center gap-2 p-2 pl-3 rounded-lg border border-[var(--glass-line)] bg-[var(--glass-in)]", !authUser && "opacity-55")}
                                 >
-                                  <div className="flex items-center gap-2">
-                                    <SharpStar
-                                      className={cn(
-                                        "w-3 h-3",
-                                        onlyFavorites
-                                          ? "fill-amber-500 text-amber-500"
-                                          : theme === "dark"
-                                            ? "text-zinc-600"
-                                            : "text-slate-300",
-                                      )}
-                                    />
-                                    <span
-                                      className={cn(
-                                        "text-xs font-bold",
-                                        theme === "dark"
-                                          ? "text-zinc-300"
-                                          : "text-slate-700",
-                                      )}
-                                    >
-                                      {authUser ? "僅顯示收藏" : "僅顯示收藏（登入後可用）"}
-                                    </span>
-                                  </div>
-                                  <div
-                                    className={cn(
-                                      "w-8 h-4 rounded-full relative transition-colors border p-0.5",
-                                      onlyFavorites
-                                        ? "bg-brand-accent border-brand-accent"
-                                        : theme === "dark"
-                                          ? "bg-zinc-800 border-white/10"
-                                          : "bg-slate-200 border-slate-300",
-                                    )}
-                                  >
-                                    <div
-                                      className={cn("w-2.5 h-2.5 rounded-full bg-white shadow-sm transition-transform duration-200", onlyFavorites && "translate-x-4")}
-                                    />
-                                  </div>
-                                </div>
+                                  <SharpStar className={cn("w-3 h-3", onlyFavorites ? "fill-amber-500 text-amber-500" : theme === "dark" ? "text-zinc-600" : "text-slate-300")} />
+                                  <span className={cn("flex-1 text-left text-xs font-bold", theme === "dark" ? "text-zinc-300" : "text-slate-700")}>
+                                    {authUser ? "僅顯示收藏" : "僅顯示收藏（登入後可用）"}
+                                  </span>
+                                  <span className="switch" />
+                                </button>
 
                                 {/* System & Class combined in a grid */}
                                 <div className="grid grid-cols-2 gap-2">
@@ -2691,13 +2650,14 @@ ${query}`;
                                       }}
                                     >
                                       <button
+                                        aria-expanded={isSystemOpen}
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           setIsSystemOpen(!isSystemOpen);
                                           setIsClassOpen(false);
                                         }}
                                         className={cn(
-                                          "w-full border rounded-lg pl-3 pr-2 py-2.5 text-xs flex items-center justify-between cursor-pointer focus:border-brand-accent/40 transition-all shadow-sm group disabled:cursor-not-allowed disabled:opacity-50",
+                                          "w-full border rounded-lg pl-3 pr-2 py-2.5 text-xs flex items-center justify-between cursor-pointer focus:border-brand-accent/40 shadow-sm group disabled:cursor-not-allowed disabled:opacity-50",
                                           theme === "dark"
                                             ? "bg-white/5 border-white/10 text-zinc-200"
                                             : "bg-slate-50 border-slate-200 text-slate-700",
@@ -2708,12 +2668,7 @@ ${query}`;
                                             ? "全部系統"
                                             : selectedSystem}
                                         </span>
-                                        <ChevronDown
-                                          className={cn(
-                                            "w-3 h-3 text-brand-muted shrink-0 transition-transform",
-                                            isSystemOpen && "rotate-180",
-                                          )}
-                                        />
+                                        <ChevronDown className="w-3 h-3 text-brand-muted shrink-0" />
                                       </button>
 
                                       <AnimatePresence>
@@ -2733,7 +2688,7 @@ ${query}`;
                                                   setIsClassOpen(s !== "全部系統");
                                                 }}
                                                 className={cn(
-                                                  "w-full text-left px-2.5 py-2 rounded-md text-xs transition-all flex items-center justify-between",
+                                                  "w-full text-left px-2.5 py-2 rounded-md text-xs flex items-center justify-between",
                                                   selectedSystem === s
                                                     ? "bg-brand-accent/20 text-brand-accent font-bold"
                                                     : theme === "dark"
@@ -2777,13 +2732,14 @@ ${query}`;
                                       <button
                                         // 刻意要求先選系統：藥理清單上百項，沒縮小範圍很難找
                                         disabled={selectedSystem === "全部系統"}
+                                        aria-expanded={isClassOpen}
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           setIsClassOpen(!isClassOpen);
                                           setIsSystemOpen(false);
                                         }}
                                         className={cn(
-                                          "w-full border rounded-lg pl-3 pr-2 py-2.5 text-xs flex items-center justify-between cursor-pointer focus:border-brand-accent/40 transition-all shadow-sm group disabled:cursor-not-allowed disabled:opacity-50",
+                                          "w-full border rounded-lg pl-3 pr-2 py-2.5 text-xs flex items-center justify-between cursor-pointer focus:border-brand-accent/40 shadow-sm group disabled:cursor-not-allowed disabled:opacity-50",
                                           theme === "dark"
                                             ? "bg-white/5 border-white/10 text-zinc-200"
                                             : "bg-slate-50 border-slate-200 text-slate-700",
@@ -2794,12 +2750,7 @@ ${query}`;
                                             ? "先選系統"
                                             : selectedClass}
                                         </span>
-                                        <ChevronDown
-                                          className={cn(
-                                            "w-3 h-3 text-brand-muted shrink-0 transition-transform",
-                                            isClassOpen && "rotate-180",
-                                          )}
-                                        />
+                                        <ChevronDown className="w-3 h-3 text-brand-muted shrink-0" />
                                       </button>
 
                                       <AnimatePresence>
@@ -2816,7 +2767,7 @@ ${query}`;
                                                   setIsClassOpen(false);
                                                 }}
                                                 className={cn(
-                                                  "w-full text-left px-2.5 py-2 rounded-md text-xs transition-all flex items-center justify-between",
+                                                  "w-full text-left px-2.5 py-2 rounded-md text-xs flex items-center justify-between",
                                                   selectedClass === c
                                                     ? "bg-brand-accent/20 text-brand-accent font-bold"
                                                     : theme === "dark"
@@ -2878,7 +2829,7 @@ ${query}`;
                                               );
                                             }}
                                             className={cn(
-                                              "px-2.5 py-1.5 rounded-md text-[11px] font-bold transition-all border flex items-center gap-1.5",
+                                              "px-2.5 py-1.5 rounded-md text-[11px] font-bold border flex items-center gap-1.5",
                                               isSelected
                                                 ? cn(
                                                     dosageStyle.bg,
@@ -2915,7 +2866,7 @@ ${query}`;
                                   setSelectedDosageForms([]);
                                   setShowFilters(false);
                                 }}
-                                className="w-full py-2 text-[10px] text-zinc-500 hover:text-brand-accent font-bold uppercase tracking-[0.2em] transition-all"
+                                className="w-full py-2 text-[10px] text-zinc-500 hover:text-brand-accent font-bold uppercase tracking-[0.2em]"
                               >
                                 重設篩選條件
                               </button>
@@ -2930,7 +2881,7 @@ ${query}`;
                         form="main-search-form"
                         disabled={isAiLoading || !aiQuery.trim()}
                         aria-label="送出"
-                        className="btn-main h-[46px] w-[46px] shrink-0 rounded-full grid place-items-center active:scale-95 transition disabled:opacity-45 disabled:cursor-not-allowed"
+                        className="btn-main h-[46px] w-[46px] shrink-0 rounded-full grid place-items-center disabled:opacity-45 disabled:cursor-not-allowed"
                       >
                         {isAiLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <ArrowRight className="w-5 h-5" />}
                       </button>
@@ -3020,7 +2971,7 @@ ${query}`;
                           setSelectedClass("全部藥理");
                           setSelectedDosageForms([]);
                         }}
-                        className="flex items-center gap-2 text-[10px] font-black text-brand-muted hover:text-brand-accent transition-all uppercase tracking-[0.2em] self-start px-3 py-1.5 rounded-lg hover:bg-brand-accent/5"
+                        className="flex items-center gap-2 text-[10px] font-black text-brand-muted hover:text-brand-accent uppercase tracking-[0.2em] self-start px-3 py-1.5 rounded-lg hover:bg-brand-accent/5"
                       >
                         重設所有篩選 <X className="w-3.5 h-3.5" />
                       </button>
@@ -3049,7 +3000,7 @@ ${query}`;
                               onTouchEnd={cancelLongPress}
                               onTouchMove={cancelLongPress}
                               className={cn(
-                                "medication-card group bg-[var(--sheet)] border border-[var(--glass-line)] hover:border-brand-accent/50 cursor-pointer p-2.5 rounded-2xl transition-colors flex flex-col gap-1 items-start relative overflow-hidden select-none",
+                                "medication-card tap group bg-[var(--sheet)] border border-[var(--glass-line)] hover:border-brand-accent/50 active:border-brand-accent/50 p-2.5 rounded-2xl flex flex-col gap-1 items-start relative overflow-hidden select-none",
                                 isMedicationInactive(med) && "opacity-60",
                               )}
                               title="點擊開啟藥物詳情，長按亦可直接複製代碼"
@@ -3073,7 +3024,7 @@ ${query}`;
                                           handleCopyCode(med.code);
                                         }}
                                         className={cn(
-                                          "inline-flex items-center px-1.5 py-[0.5px] rounded text-[9px] font-black tracking-widest uppercase shrink-0 border transition-all active:scale-95 cursor-pointer selection:bg-transparent",
+                                          "copy inline-flex items-center px-1.5 py-[0.5px] rounded text-[9px] font-black tracking-widest uppercase shrink-0 border cursor-pointer selection:bg-transparent",
                                           theme === "dark"
                                             ? "border-white/20 bg-white/[0.02] hover:bg-white/[0.1]"
                                             : "border-slate-200 bg-slate-50 hover:bg-slate-100",
@@ -3104,11 +3055,11 @@ ${query}`;
                                         }}
                                         aria-label={isFavorite(med.id) ? `把 ${med.code} 移出收藏` : `把 ${med.code} 加入收藏`}
                                         title={isFavorite(med.id) ? "移出收藏" : "加入收藏"}
-                                        className="p-1.5 -m-1 rounded-lg group/fav cursor-pointer hover:bg-amber-400/15 transition-colors"
+                                        className="p-1.5 -m-1 rounded-lg group/fav cursor-pointer hover:bg-amber-400/15"
                                       >
                                         <SharpStar
                                           className={cn(
-                                            "w-5 h-5 transition-colors",
+                                            "w-5 h-5",
                                             isFavorite(med.id)
                                               ? "fill-amber-400 text-amber-400"
                                               : theme === "dark"
@@ -3163,7 +3114,7 @@ ${query}`;
                             onClick={() =>
                               setDisplayLimit((prev) => prev + 100)
                             }
-                            className="flex items-center gap-2 text-[10px] font-black text-brand-muted hover:text-brand-accent transition-all uppercase tracking-[0.2em] px-6 py-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/[0.08]"
+                            className="flex items-center gap-2 text-[10px] font-black text-brand-muted hover:text-brand-accent uppercase tracking-[0.2em] px-6 py-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/[0.08]"
                           >
                             顯示更多（還有 {filteredMedications.length - displayLimit} 筆）
                             <ChevronDown className="w-4 h-4" />
@@ -3260,7 +3211,7 @@ ${query}`;
                                   </div>
                                   <button
                                     onClick={() => setAiHistory([])}
-                                    className="text-xs text-red-400/50 hover:text-red-400 transition-colors uppercase tracking-widest font-bold"
+                                    className="text-xs text-red-400/50 hover:text-red-400 uppercase tracking-widest font-bold"
                                   >
                                     清除紀錄
                                   </button>
@@ -3354,7 +3305,7 @@ ${query}`;
                                                       key={p}
                                                       onClick={() => toggleSecondaryProblem(item.timestamp, p)}
                                                       className={cn(
-                                                        "flex items-center gap-2 px-3 py-2 rounded-lg border text-sm text-left transition-all",
+                                                        "flex items-center gap-2 px-3 py-2 rounded-lg border text-sm text-left",
                                                         checked
                                                           ? "bg-brand-accent/10 border-brand-accent/40 text-brand-accent font-bold"
                                                           : theme === "dark"
@@ -3396,7 +3347,7 @@ ${query}`;
                                                   }}
                                                   placeholder="其他：自行輸入伴隨症狀…"
                                                   className={cn(
-                                                    "flex-1 min-w-0 px-3 py-2 rounded-lg border text-sm outline-none transition-all focus:border-brand-accent/50",
+                                                    "flex-1 min-w-0 px-3 py-2 rounded-lg border text-sm outline-none focus:border-brand-accent/50",
                                                     theme === "dark"
                                                       ? "text-zinc-200 placeholder:text-zinc-500"
                                                       : "text-slate-700 placeholder:text-slate-400",
@@ -3406,7 +3357,7 @@ ${query}`;
                                                   type="button"
                                                   onClick={() => addCustomSymptom(item.timestamp)}
                                                   disabled={!(customSymptomInputs[item.timestamp] || "").trim()}
-                                                  className="shrink-0 px-3 py-2 rounded-lg text-sm font-bold border border-brand-accent/30 text-brand-accent hover:bg-brand-accent/10 transition-all disabled:opacity-40"
+                                                  className="shrink-0 px-3 py-2 rounded-lg text-sm font-bold border border-brand-accent/30 text-brand-accent hover:bg-brand-accent/10 disabled:opacity-40"
                                                 >
                                                   新增
                                                 </button>
@@ -3426,7 +3377,7 @@ ${query}`;
                                                       type="button"
                                                       onClick={() => toggleSafetyFlag(item.timestamp, flag)}
                                                       className={cn(
-                                                        "px-2.5 py-1 rounded-lg border text-[13px] font-bold transition-all",
+                                                        "px-2.5 py-1 rounded-lg border text-[13px] font-bold",
                                                         on
                                                           ? "bg-rose-500/10 border-rose-500/40 text-rose-500"
                                                           : theme === "dark"
@@ -3452,7 +3403,7 @@ ${query}`;
                                                   onChange={(e) => updateSafety(item.timestamp, { [field]: e.target.value })}
                                                   placeholder={placeholder}
                                                   className={cn(
-                                                    "w-full px-3 py-2 rounded-lg border text-sm outline-none transition-all focus:border-brand-accent/50",
+                                                    "w-full px-3 py-2 rounded-lg border text-sm outline-none focus:border-brand-accent/50",
                                                     theme === "dark"
                                                       ? "text-zinc-200 placeholder:text-zinc-500"
                                                       : "text-slate-700 placeholder:text-slate-400",
@@ -3463,7 +3414,7 @@ ${query}`;
                                             <button
                                               onClick={() => handleGenerateRecommendation(item.timestamp)}
                                               disabled={isAiLoading}
-                                              className="w-full py-2.5 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-1.5 bg-gradient-to-r from-blue-500 via-purple-500 to-orange-500 text-white shadow-lg hover:opacity-90 active:scale-[0.99] disabled:opacity-50"
+                                              className="w-full py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-1.5 bg-gradient-to-r from-blue-500 via-purple-500 to-orange-500 text-white shadow-lg hover:opacity-90 disabled:opacity-50"
                                             >
                                               <Sparkles className="w-3.5 h-3.5" />
                                               產生用藥建議
@@ -3525,7 +3476,7 @@ ${query}`;
                                                     handleCopyCode(code);
                                                   }}
                                                   className={cn(
-                                                    "w-full max-w-full min-w-0 flex flex-col gap-2.5 text-sm p-3.5 rounded-xl transition-all group border text-left overflow-hidden box-border select-none",
+                                                    "w-full max-w-full min-w-0 text-sm p-3.5 rounded-xl transition-colors group border text-left overflow-hidden box-border select-none",
                                                     theme === "dark"
                                                       ? "bg-white/[0.02] hover:bg-white/[0.05] border-white/5 hover:border-white/10"
                                                       : "bg-slate-50 hover:bg-white border-slate-100/50 hover:border-slate-200 shadow-sm shadow-slate-100",
@@ -3538,7 +3489,7 @@ ${query}`;
                                                         e.stopPropagation();
                                                         setSelectedMed(med); setMobileExpanded(true);
                                                       }}
-                                                      className="flex items-center gap-2.5 min-w-0 cursor-pointer hover:opacity-80 active:scale-[0.98] transition-transform"
+                                                      className="tap flex items-center gap-2.5 min-w-0 hover:opacity-80"
                                                     >
                                                       <div
                                                         className={cn(
@@ -3561,17 +3512,19 @@ ${query}`;
                                                       </span>
                                                       {tierBadge(tier)}
                                                     </div>
-                                                    <div
+                                                    <button
+                                                      type="button"
+                                                      aria-expanded={isExpanded}
                                                       onClick={(e) => {
                                                         e.stopPropagation();
                                                         setAiExpandedMeds((prev) => ({ ...prev, [itemKey]: !prev[itemKey] }));
                                                       }}
-                                                      className="flex items-center gap-1.5 shrink min-w-0 max-w-[35%] md:max-w-[60%] cursor-pointer hover:bg-zinc-500/10 dark:hover:bg-white/5 px-2 py-1 rounded-lg transition-colors"
+                                                      className="flex items-center gap-1.5 shrink min-w-0 max-w-[35%] md:max-w-[60%] hover:bg-zinc-500/10 dark:hover:bg-white/5 px-2 py-1 rounded-lg"
                                                     >
                                                       {!isExpanded && reason && (
                                                         <span
                                                           className={cn(
-                                                            "truncate text-right transition-colors uppercase text-xs tracking-tight",
+                                                            "truncate text-right uppercase text-xs tracking-tight",
                                                             theme === "dark"
                                                               ? "text-zinc-500 group-hover:text-zinc-400"
                                                               : "text-slate-400 group-hover:text-slate-600",
@@ -3580,26 +3533,18 @@ ${query}`;
                                                           {reason}
                                                         </span>
                                                       )}
-                                                      <ChevronDown
-                                                        className={cn(
-                                                          "w-3.5 h-3.5 shrink-0 text-zinc-400 group-hover:text-zinc-600 transition-transform duration-200",
-                                                          isExpanded && "rotate-180",
-                                                        )}
-                                                      />
-                                                    </div>
+                                                      <ChevronDown className="w-3.5 h-3.5 shrink-0 text-zinc-400 group-hover:text-zinc-600" />
+                                                    </button>
                                                   </div>
-                                                  {reason && isExpanded && (
-                                                    <div
-                                                      className={cn(
-                                                        "w-full text-[13px] leading-relaxed border-t pt-2.5 mt-0.5 animate-fadeIn whitespace-normal break-words",
-                                                        theme === "dark"
-                                                          ? "border-white/5 text-zinc-400"
-                                                          : "border-slate-100 text-slate-600",
-                                                      )}
-                                                    >
-                                                      {reason}
-                                                    </div>
-                                                  )}
+                                                  <AnimatePresence initial={false}>
+                                                    {reason && isExpanded && (
+                                                      <motion.div {...anim.fold}>
+                                                        <div className={cn("text-[13px] leading-relaxed border-t pt-2.5 mt-3 break-words", theme === "dark" ? "border-white/5 text-zinc-400" : "border-slate-100 text-slate-600")}>
+                                                          {reason}
+                                                        </div>
+                                                      </motion.div>
+                                                    )}
+                                                  </AnimatePresence>
                                                 </div>
                                               );
                                             };
@@ -3704,7 +3649,7 @@ ${query}`;
                                                       onClick={() =>
                                                         setAiVisibleLimits((prev) => ({ ...prev, [limitKey]: limit + 5 }))
                                                       }
-                                                      className="w-full mt-2 py-3 text-xs font-black text-brand-accent hover:text-white bg-brand-accent/10 hover:bg-brand-accent/20 transition-all uppercase tracking-widest flex items-center justify-center gap-2 rounded-xl border border-brand-accent/20 shadow-lg shadow-brand-accent/5 backdrop-blur-sm"
+                                                      className="w-full mt-2 py-3 text-xs font-black text-brand-accent hover:text-white bg-brand-accent/10 hover:bg-brand-accent/20 uppercase tracking-widest flex items-center justify-center gap-2 rounded-xl border border-brand-accent/20 shadow-lg shadow-brand-accent/5 backdrop-blur-sm"
                                                     >
                                                       查看更多建議 ({hiddenCount} 筆)
                                                       <ChevronDown className="w-3 h-3" />
@@ -3743,7 +3688,7 @@ ${query}`;
                                             <button
                                               onClick={() => handleAiSearch(undefined, item.query)}
                                               disabled={isAiLoading}
-                                              className="w-full py-2 rounded-xl font-bold text-xs border border-red-400/30 text-red-400 hover:bg-red-400/10 transition-all disabled:opacity-50"
+                                              className="w-full py-2 rounded-xl font-bold text-xs border border-red-400/30 text-red-400 hover:bg-red-400/10 disabled:opacity-50"
                                             >
                                               重試
                                             </button>
@@ -3753,7 +3698,7 @@ ${query}`;
                                               onClick={() => handleBackToSelecting(item.timestamp)}
                                               disabled={isAiLoading}
                                               className={cn(
-                                                "w-full py-2 rounded-xl font-bold text-xs border transition-all disabled:opacity-50",
+                                                "w-full py-2 rounded-xl font-bold text-xs border disabled:opacity-50",
                                                 theme === "dark"
                                                   ? "border-white/10 text-zinc-400 hover:bg-white/5"
                                                   : "border-slate-200 text-slate-400 hover:bg-slate-50",
@@ -3786,8 +3731,8 @@ ${query}`;
                                               >
                                                 <motion.div
                                                   className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-orange-500"
-                                                  initial={{ width: "0%" }}
-                                                  animate={{ width: "100%" }}
+                                                  initial={{ x: "-100%" }}
+                                                  animate={{ x: 0 }}
                                                   transition={{
                                                     duration: 2,
                                                     repeat: Infinity,
@@ -3867,12 +3812,12 @@ ${query}`;
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => toggleFavorite(selectedMed.id)}
-                    className="p-1.5 rounded-full transition-all group relative cursor-pointer"
+                    className="p-1.5 rounded-full group relative cursor-pointer"
                     title={isFavorite(selectedMed.id) ? "移除收藏" : "加入收藏"}
                   >
                     <SharpStar
                       className={cn(
-                        "w-4 h-4 transition-colors",
+                        "w-4 h-4",
                         isFavorite(selectedMed.id)
                           ? "fill-amber-400 text-amber-500"
                           : theme === "dark"
@@ -3884,7 +3829,7 @@ ${query}`;
                   <button
                     onClick={closeDetail}
                     className={cn(
-                      "p-1 px-2 rounded-md transition-all border flex items-center gap-2",
+                      "p-1 px-2 rounded-md border flex items-center gap-2",
                       theme === "dark"
                         ? "hover:bg-white/5 text-brand-muted hover:text-white border-transparent hover:border-white/10"
                         : "hover:bg-slate-100 text-slate-400 hover:text-slate-700 border-transparent hover:border-slate-200",
@@ -3911,14 +3856,14 @@ ${query}`;
                   <button
                     onClick={() => handleCopyCode(selectedMed.code)}
                     className={cn(
-                      "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border mb-3 transition-all active:scale-95 group/code cursor-pointer",
+                      "copy inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border mb-3 group/code",
                       getDosageColor(selectedMed.code).bg,
                       getDosageColor(selectedMed.code).borderMain,
                     )}
                     title="點擊複製"
                   >
                     <span className={cn("font-mono font-black text-sm tracking-widest", getDosageColor(selectedMed.code).text)}>{selectedMed.code}</span>
-                    <Copy className="w-3 h-3 opacity-30 group-hover/code:opacity-80 transition-opacity text-brand-muted" />
+                    <Copy className="w-3 h-3 opacity-30 group-hover/code:opacity-80 text-brand-muted" />
                   </button>
                   <h1 className={cn("text-2xl font-bold leading-tight mb-1", theme === "dark" ? "text-white" : "text-slate-900")}>
                     {selectedMed.component}
@@ -3941,13 +3886,13 @@ ${query}`;
                   )}
                   <div className="flex gap-4 py-3">
                     <span className={cn("w-14 shrink-0 text-xs pt-0.5", theme === "dark" ? "text-zinc-500" : "text-slate-400")}>系統</span>
-                    <button onClick={() => setSearchQuery(selectedMed.anatomicalSystem)} className={cn("flex-1 text-left leading-relaxed hover:text-brand-accent transition-colors", theme === "dark" ? "text-zinc-200" : "text-slate-700")}>
+                    <button onClick={() => setSearchQuery(selectedMed.anatomicalSystem)} className={cn("flex-1 text-left leading-relaxed hover:text-brand-accent", theme === "dark" ? "text-zinc-200" : "text-slate-700")}>
                       {selectedMed.anatomicalSystem}
                     </button>
                   </div>
                   <div className="flex gap-4 py-3">
                     <span className={cn("w-14 shrink-0 text-xs pt-0.5", theme === "dark" ? "text-zinc-500" : "text-slate-400")}>藥理</span>
-                    <button onClick={() => setSearchQuery(selectedMed.pharmacologicalClass)} className={cn("flex-1 text-left leading-relaxed hover:text-brand-accent transition-colors", theme === "dark" ? "text-zinc-200" : "text-slate-700")}>
+                    <button onClick={() => setSearchQuery(selectedMed.pharmacologicalClass)} className={cn("flex-1 text-left leading-relaxed hover:text-brand-accent", theme === "dark" ? "text-zinc-200" : "text-slate-700")}>
                       {selectedMed.pharmacologicalClass}
                     </button>
                   </div>
@@ -4010,7 +3955,7 @@ ${query}`;
                         key={`${k}-${i}`}
                         onClick={() => setSearchQuery(k)}
                         className={cn(
-                          "px-3 py-1 border rounded text-[10px] font-mono transition-all cursor-pointer",
+                          "px-3 py-1 border rounded text-[10px] font-mono cursor-pointer",
                           theme === "dark"
                             ? "border-white/10 text-zinc-500 hover:border-brand-accent/50 hover:text-brand-accent"
                             : "border-slate-200 text-slate-400 hover:border-brand-accent/50 hover:text-brand-accentShadow",
@@ -4036,7 +3981,7 @@ ${query}`;
                     <div
                       onClick={() => setMobileExpanded(true)}
                       style={medTint}
-                      className="pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-full glass cursor-pointer select-none"
+                      className="tap pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-full glass select-none"
                     >
                       <span className={cn("font-mono font-black text-sm tracking-widest px-2 py-0.5 rounded border shrink-0", getDosageColor(selectedMed.code).bg, getDosageColor(selectedMed.code).text, getDosageColor(selectedMed.code).borderMain)}>
                         {selectedMed.code.trim()}
@@ -4044,10 +3989,10 @@ ${query}`;
                       <span className={cn("text-sm font-semibold max-w-[160px] truncate", theme === "dark" ? "text-white" : "text-slate-900")}>
                         {selectedMed.component || selectedMed.genericName}
                       </span>
-                      <ChevronDown className={cn("w-4 h-4 shrink-0 rotate-180", theme === "dark" ? "text-zinc-500" : "text-slate-400")} />
+                      <ChevronUp className={cn("w-4 h-4 shrink-0", theme === "dark" ? "text-zinc-500" : "text-slate-400")} />
                       <button
                         onClick={(e) => { e.stopPropagation(); closeDetail(); }}
-                        className={cn("p-0.5 shrink-0 rounded-full transition-colors", theme === "dark" ? "text-zinc-500 hover:text-white" : "text-slate-400 hover:text-slate-700")}
+                        className={cn("p-0.5 shrink-0 rounded-full", theme === "dark" ? "text-zinc-500 hover:text-white" : "text-slate-400 hover:text-slate-700")}
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -4064,7 +4009,7 @@ ${query}`;
                         <button
                           onClick={() => setMobileExpanded(false)}
                           className={cn(
-                            "flex items-center justify-center w-8 h-8 rounded-full transition-colors active:scale-95",
+                            "flex items-center justify-center w-8 h-8 rounded-full",
                             theme === "dark"
                               ? "text-zinc-400 hover:text-white hover:bg-white/10"
                               : "text-slate-400 hover:text-slate-700 hover:bg-slate-100",
@@ -4077,15 +4022,15 @@ ${query}`;
                 {/* 代碼、收藏、關閉：固定在上面，不跟著捲 */}
                 <div className="flex justify-between items-center shrink-0 px-5 pt-1 pb-3">
                   <div className="flex items-center gap-1.5">
-                    <button onClick={() => handleCopyCode(selectedMed.code)} className={cn("flex items-center gap-1 px-2 py-0.5 rounded border font-mono font-black text-sm tracking-widest transition-all active:scale-95 group/mc", getDosageColor(selectedMed.code).bg, getDosageColor(selectedMed.code).text, getDosageColor(selectedMed.code).borderMain)} title="複製">
+                    <button onClick={() => handleCopyCode(selectedMed.code)} className={cn("copy flex items-center gap-1 px-2 py-0.5 rounded border font-mono font-black text-sm tracking-widest group/mc", getDosageColor(selectedMed.code).bg, getDosageColor(selectedMed.code).text, getDosageColor(selectedMed.code).borderMain)} title="複製">
                       <span>{selectedMed.code}</span>
-                      <Copy className="w-3 h-3 opacity-30 group-hover/mc:opacity-80 transition-opacity" />
+                      <Copy className="w-3 h-3 opacity-30 group-hover/mc:opacity-80" />
                     </button>
                     <button onClick={() => toggleFavorite(selectedMed.id)} className="p-1.5 cursor-pointer group">
-                      <SharpStar className={cn("w-4 h-4 transition-colors", isFavorite(selectedMed.id) ? "fill-amber-400 text-amber-500" : theme === "dark" ? "text-zinc-600 group-hover:text-amber-400" : "text-slate-300 group-hover:text-amber-400")} />
+                      <SharpStar className={cn("w-4 h-4", isFavorite(selectedMed.id) ? "fill-amber-400 text-amber-500" : theme === "dark" ? "text-zinc-600 group-hover:text-amber-400" : "text-slate-300 group-hover:text-amber-400")} />
                     </button>
                   </div>
-                  <button onClick={closeDetail} className="p-1 opacity-50 hover:opacity-100 transition-opacity">
+                  <button onClick={closeDetail} className="p-1 opacity-50 hover:opacity-100">
                     <X className="w-4 h-4" />
                   </button>
                 </div>
@@ -4112,11 +4057,11 @@ ${query}`;
                   )}
                   <div className="flex gap-3 py-2.5">
                     <span className={cn("w-12 shrink-0 text-xs pt-0.5", theme === "dark" ? "text-zinc-500" : "text-slate-400")}>系統</span>
-                    <button onClick={() => setSearchQuery(selectedMed.anatomicalSystem)} className={cn("flex-1 text-left leading-relaxed hover:text-brand-accent transition-colors", theme === "dark" ? "text-zinc-200" : "text-slate-700")}>{selectedMed.anatomicalSystem}</button>
+                    <button onClick={() => setSearchQuery(selectedMed.anatomicalSystem)} className={cn("flex-1 text-left leading-relaxed hover:text-brand-accent", theme === "dark" ? "text-zinc-200" : "text-slate-700")}>{selectedMed.anatomicalSystem}</button>
                   </div>
                   <div className="flex gap-3 py-2.5">
                     <span className={cn("w-12 shrink-0 text-xs pt-0.5", theme === "dark" ? "text-zinc-500" : "text-slate-400")}>藥理</span>
-                    <button onClick={() => setSearchQuery(selectedMed.pharmacologicalClass)} className={cn("flex-1 text-left leading-relaxed hover:text-brand-accent transition-colors", theme === "dark" ? "text-zinc-200" : "text-slate-700")}>{selectedMed.pharmacologicalClass}</button>
+                    <button onClick={() => setSearchQuery(selectedMed.pharmacologicalClass)} className={cn("flex-1 text-left leading-relaxed hover:text-brand-accent", theme === "dark" ? "text-zinc-200" : "text-slate-700")}>{selectedMed.pharmacologicalClass}</button>
                   </div>
                 </div>
 
@@ -4180,7 +4125,7 @@ ${query}`;
                 <div className={cn("border-t mt-5 pt-4", theme === "dark" ? "border-white/[0.07]" : "border-slate-100")}>
                   <div className="flex flex-wrap gap-1.5">
                     {selectedMed.searchKeywords.slice(0, 6).map((k, i) => (
-                      <button key={i} onClick={() => setSearchQuery(k)} className={cn("px-2.5 py-1 border rounded text-[10px] font-mono transition-all", theme === "dark" ? "border-white/10 text-zinc-500 hover:text-brand-accent hover:border-brand-accent/40" : "border-slate-200 text-slate-400 hover:text-brand-accentShadow")}>
+                      <button key={i} onClick={() => setSearchQuery(k)} className={cn("px-2.5 py-1 border rounded text-[10px] font-mono", theme === "dark" ? "border-white/10 text-zinc-500 hover:text-brand-accent hover:border-brand-accent/40" : "border-slate-200 text-slate-400 hover:text-brand-accentShadow")}>
                         {k}
                       </button>
                     ))}
@@ -4260,7 +4205,7 @@ ${query}`;
                   onClick={() => setIsHelpOpen(false)}
                   aria-label="關閉"
                   className={cn(
-                    "p-1.5 rounded-full transition-colors",
+                    "p-1.5 rounded-full",
                     theme === "dark"
                       ? "hover:bg-white/10 text-zinc-400 hover:text-white"
                       : "hover:bg-slate-100 text-slate-500 hover:text-slate-800",
@@ -4319,11 +4264,11 @@ ${query}`;
             <div className="flex items-center gap-2">
               {toast.type === "error" ? (
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-rose-500/10 text-rose-500 shrink-0">
-                  <X className="w-3.5 h-3.5" />
+                  <X className="shake w-3.5 h-3.5" />
                 </span>
               ) : (
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-500 shrink-0">
-                  <Check className="w-3.5 h-3.5" />
+                  <Check className="draw w-3.5 h-3.5" />
                 </span>
               )}
               <span>{toast.message}</span>

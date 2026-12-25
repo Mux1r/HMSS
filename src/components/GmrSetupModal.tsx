@@ -116,7 +116,7 @@ export default function GmrSetupModal({
                 onClick={onClose}
                 aria-label="關閉"
                 className={cn(
-                  "p-1.5 rounded-xl transition-colors",
+                  "p-1.5 rounded-xl",
                   dark ? "hover:bg-white/10 text-zinc-400" : "hover:bg-black/5 text-slate-500",
                 )}
               >
@@ -156,7 +156,7 @@ export default function GmrSetupModal({
                     placeholder="院內／Tailscale 可留空，院外請輸入 PIN"
                     autoComplete="current-password"
                     className={cn(
-                      "w-full pl-3.5 pr-10 py-2.5 rounded-xl border text-sm outline-none transition-colors",
+                      "w-full pl-3.5 pr-10 py-2.5 rounded-xl border text-sm outline-none",
                       dark
                         ? "focus:border-emerald-500/60 placeholder:text-zinc-500"
                         : "focus:border-emerald-500 placeholder:text-slate-400",
@@ -207,7 +207,7 @@ export default function GmrSetupModal({
                   type="button"
                   onClick={handleVerify}
                   disabled={status === "verifying"}
-                  className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-sm font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
+                  className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-sm font-bold flex items-center justify-center gap-2"
                 >
                   {status === "verifying" && <Loader2 className="w-4 h-4 animate-spin" />}
                   {status === "verifying" ? "測試連線中…" : "測試連線並儲存"}
@@ -222,7 +222,7 @@ export default function GmrSetupModal({
                       setMessage("");
                     }}
                     className={cn(
-                      "py-2.5 px-3.5 rounded-xl border text-xs font-bold transition-colors",
+                      "py-2.5 px-3.5 rounded-xl border text-xs font-bold",
                       dark
                         ? "border-white/15 hover:bg-white/10 text-zinc-300"
                         : "border-slate-200 hover:bg-slate-100 text-slate-600",

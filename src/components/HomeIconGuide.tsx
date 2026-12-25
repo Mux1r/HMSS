@@ -43,7 +43,7 @@ export default function HomeIconGuide({ open, platform, iconStyle, iconSrc, them
           onClick={copy}
           className="shrink-0 h-9 px-3 rounded-full bg-brand-accent text-white text-xs font-bold flex items-center gap-1.5"
         >
-          {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+          {copied ? <Check className="draw w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
           <span aria-live="polite">{copied ? "已複製" : "複製"}</span>
         </button>
       </span>

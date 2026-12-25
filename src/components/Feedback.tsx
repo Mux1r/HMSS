@@ -166,7 +166,7 @@ export default function Feedback({ open, theme, email, onClose, onSent }: Props)
                 </label>
               )}
 
-              {error && <p role="alert" className="text-rose-500 font-medium">{error}</p>}
+              {error && <p role="alert" className="shake text-rose-500 font-medium">{error}</p>}
 
               <p className={cn("text-[10px] leading-relaxed", dark ? "text-zinc-500" : "text-slate-400")}>
                 會附上版本號、瀏覽器類型{email ? `和 ${email}` : ""}。請不要寫病人的姓名或病歷號。
