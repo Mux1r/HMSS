@@ -39,6 +39,9 @@ export function saveAiProvider(provider: AiProvider) {
   } catch {}
 }
 
+/** 輸入 PIN 的畫面先不出現；之後要用改成 true 就好 */
+export const GMR_PIN_SCREEN = false;
+
 // PIN：勾了「記住」存 localStorage，沒勾只留到關掉這個分頁。
 export function loadGmrPin(): string {
   try {
@@ -86,6 +89,7 @@ export function stripCodeFences(raw: string): string {
 }
 
 function pinErrorFor(status: number, pin: string, serverMsg?: string): GmrPinError {
+  if (!GMR_PIN_SCREEN) return new GmrPinError("院外連不到院內 GMR，請到「設定 → AI 引擎」改用 Groq");
   if (status === 429) {
     return new GmrPinError(serverMsg || "存取密碼錯誤次數過多，請稍後再試", true);
   }

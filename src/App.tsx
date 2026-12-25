@@ -72,6 +72,7 @@ import {
   saveGroqKey,
 } from "./lib/groq";
 import {
+  GMR_PIN_SCREEN,
   GmrPinError,
   clearGmrPin,
   formatNodeLabel,
@@ -528,6 +529,8 @@ const [isSyncing, setIsSyncing] = useState(false);
     setGmrPin("");
     setGmrNodeLabel("");
   };
+  // Bridge 要 PIN：畫面還沒開放時，只把已經失效的舊 PIN 忘掉
+  const askGmrPin = () => (GMR_PIN_SCREEN ? setIsGmrSetupOpen(true) : forgetGmrPin());
   // 免費額度暫滿時的自動重試倒數秒數（0＝未在等待）
   const [aiWaitSeconds, setAiWaitSeconds] = useState(0);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(() => (window as any).__installPrompt ?? null);
@@ -731,7 +734,7 @@ const [isSyncing, setIsSyncing] = useState(false);
     forgetGmrPin();
     setAiHistory([]); // 諮詢內容可能含病人資訊，登出時一併清掉
     setOnlyFavorites(false);
-    setToast({ message: reason || "已登出，收藏、AI 金鑰、PIN 與諮詢紀錄已從這台裝置移除", type: "info", duration: 6000 });
+    setToast({ message: reason || "已登出，收藏、AI 金鑰與諮詢紀錄已從這台裝置移除", type: "info", duration: 6000 });
   };
 
   // 公用電腦模式：閒置 30 分鐘自動登出（補「還原分頁」可能把登入狀態帶回來的漏洞）
@@ -1376,7 +1379,7 @@ const [isSyncing, setIsSyncing] = useState(false);
           gmrPin,
         );
       } catch (err) {
-        if (err instanceof GmrPinError) setIsGmrSetupOpen(true);
+        if (err instanceof GmrPinError) askGmrPin();
         throw err;
       }
     } else {
@@ -1476,7 +1479,7 @@ ${query}`;
         try {
           fullResponse = await gmrChat(prompt, gmrContext, gmrPin);
         } catch (err) {
-          if (err instanceof GmrPinError) setIsGmrSetupOpen(true);
+          if (err instanceof GmrPinError) askGmrPin();
           throw err;
         }
       } else {
@@ -2187,6 +2190,7 @@ ${query}`;
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="tile tile-big row-span-2" style={toneStyle(aiProvider === "gmr" ? "teal" : "pink")}>
                     <button
+                      disabled={aiProvider === "gmr" && !GMR_PIN_SCREEN}
                       onClick={() => {
                         if (aiProvider === "groq" && !authUser) return setLoginPrompt(LOGIN_FOR_KEY);
                         (aiProvider === "gmr" ? setIsGmrSetupOpen : setIsApiKeySetupOpen)(true);
@@ -2198,11 +2202,11 @@ ${query}`;
                         <b>AI 引擎</b>
                         <small>
                           {aiProvider === "gmr"
-                            ? gmrNodeLabel || (gmrPin ? "已設 PIN" : "自動連線")
+                            ? gmrNodeLabel || (GMR_PIN_SCREEN && gmrPin ? "已設 PIN" : "自動連線")
                             : !authUser ? "訪客額度" : groqApiKey ? "金鑰已設定" : "金鑰未設定"}
                         </small>
                       </span>
-                      <ChevronRight size={14} className="shrink-0 opacity-50" />
+                      {(aiProvider === "groq" || GMR_PIN_SCREEN) && <ChevronRight size={14} className="shrink-0 opacity-50" />}
                     </button>
                     <Segment
                       label="AI 引擎"
