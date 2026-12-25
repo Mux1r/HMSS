@@ -3761,7 +3761,7 @@ ${query}`;
         {/* Side Detail Panel (Desktop) */}
         <AnimatePresence>
           {selectedMed && (
-            <motion.aside {...anim.drawer("right")}
+            <motion.aside {...anim.drawer}
               key="detail-panel"
               className={cn(
                 "hidden md:flex flex-col border-l relative z-[60] overflow-hidden shadow-2xl shrink-0 w-[400px] lg:w-[480px] pt-[calc(var(--bar)+0.25rem)]",
