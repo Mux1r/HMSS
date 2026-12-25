@@ -101,10 +101,10 @@
 }
 
 [data-theme="light"] {
-  --bg-primary: #F8FAFC;
+  --bg-primary: #edf1f5;
   --text-primary: #0F172A;
   --text-muted: #94A3B8;
-  --field: #fff;
+  --field: #fdfeff;
   --brand-ink: #0f766e;
   --glass-bar: rgb(255 255 255 / 0.16);
   --glass-pop: rgb(255 255 255 / 0.42);
@@ -116,7 +116,7 @@
   --scrim: rgb(15 23 42 / 0.2);
   --glass-in: rgb(15 23 42 / 0.035);
   --page: var(--bg-primary);
-  --surface: #fff;
+  --surface: #fdfeff;
   --wash-a: color-mix(in srgb, #9a8be0 27%, transparent);
   --wash-b: color-mix(in srgb, #2fb0a4 22%, transparent);
 }

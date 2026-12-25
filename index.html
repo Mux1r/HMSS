@@ -19,7 +19,7 @@
         try { saved = localStorage.getItem("theme"); } catch (e) {}
         var dark = saved === "dark" || (saved !== "light" && !matchMedia("(prefers-color-scheme: light)").matches);
         document.documentElement.dataset.theme = dark ? "dark" : "light";
-        document.querySelector("meta[name=theme-color]").content = dark ? "#09090B" : "#F8FAFC";
+        document.querySelector("meta[name=theme-color]").content = dark ? "#09090B" : "#edf1f5";
       })();
     </script>
     <link rel="manifest" href="./manifest.json?v=7" />
@@ -53,7 +53,7 @@
   <body>
     <!-- 開場畫面：純 HTML/CSS，JS 還沒下載完就看得到；App 準備好後呼叫 window.__hideSplash() -->
     <style>
-      #splash { --bg: #F8FAFC; --ink: #0F172A; --mut: #64748B; --acc: #0D9488; position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bg); font-family: system-ui, -apple-system, "Microsoft JhengHei", sans-serif; text-align: center; }
+      #splash { --bg: #edf1f5; --ink: #0F172A; --mut: #64748B; --acc: #0D9488; position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bg); font-family: system-ui, -apple-system, "Microsoft JhengHei", sans-serif; text-align: center; }
       [data-theme="dark"] #splash { --bg: #09090B; --ink: #F4F4F5; --mut: #A1A1AA; --acc: #2DD4BF; }
       #splash > * { animation: sp-in .3s; }
       @keyframes sp-in { from { opacity: 0; } }
