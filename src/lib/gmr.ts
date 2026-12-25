@@ -39,26 +39,34 @@ export function saveAiProvider(provider: AiProvider) {
   } catch {}
 }
 
+// PIN：勾了「記住」存 localStorage，沒勾只留到關掉這個分頁。
 export function loadGmrPin(): string {
   try {
-    return localStorage.getItem(PIN_STORAGE) || "";
+    return sessionStorage.getItem(PIN_STORAGE) ?? localStorage.getItem(PIN_STORAGE) ?? "";
   } catch {
     return "";
   }
 }
 
-export function saveGmrPin(pin: string) {
+export function isGmrPinKept(): boolean {
   try {
-    const clean = pin.trim();
-    if (clean) localStorage.setItem(PIN_STORAGE, clean);
-    else localStorage.removeItem(PIN_STORAGE);
-    cachedNode = null;
+    return !!localStorage.getItem(PIN_STORAGE);
+  } catch {
+    return false;
+  }
+}
+
+export function saveGmrPin(pin: string, keep: boolean) {
+  clearGmrPin();
+  try {
+    if (pin) (keep ? localStorage : sessionStorage).setItem(PIN_STORAGE, pin);
   } catch {}
 }
 
 export function clearGmrPin() {
   try {
     localStorage.removeItem(PIN_STORAGE);
+    sessionStorage.removeItem(PIN_STORAGE);
     cachedNode = null;
   } catch {}
 }
@@ -83,8 +91,8 @@ function pinErrorFor(status: number, pin: string, serverMsg?: string): GmrPinErr
   }
   return new GmrPinError(
     pin.trim()
-      ? "院外存取密碼（PIN）不正確，請重新輸入"
-      : "院外使用院內 GMR 需要輸入存取密碼（PIN）",
+      ? "PIN 不正確"
+      : "院外使用院內 GMR 需要輸入 PIN",
   );
 }
 

@@ -46,7 +46,7 @@ import {
   Server,
 } from "lucide-react";
 import ApiKeySetup from "./components/ApiKeySetup";
-import GmrSetupModal from "./components/GmrSetupModal";
+import UnlockScreen, { PinForm } from "./components/UnlockScreen";
 import Feedback from "./components/Feedback";
 import FavoritesPage from "./components/FavoritesPage";
 import Tour, { type TourStep } from "./components/Tour";
@@ -74,6 +74,9 @@ import {
 import {
   GmrPinError,
   clearGmrPin,
+  formatNodeLabel,
+  isGmrPinKept,
+  verifyGmrConnection,
   gmrChat,
   loadAiProvider,
   loadGmrPin,
@@ -305,7 +308,7 @@ function GoogleIcon({ className }: { className?: string }) {
 // 登入二選一：刻意沒有預設、兩個按鈕一樣大，一定要選「公用電腦」或「個人裝置」才能登入，不會被略過。
 function LoginChoice({ onPick }: { onPick: (remember: boolean) => void }) {
   return (
-    <div>
+    <div className="w-full">
       <p className="flex items-center gap-2 px-1 mb-3 text-sm font-bold">
         <GoogleIcon className="w-5 h-5 shrink-0" />
         用 Google 登入
@@ -512,11 +515,19 @@ const [isSyncing, setIsSyncing] = useState(false);
     saveAiProvider(next);
   }, []);
 
-  const updateGmrPin = useCallback((pin: string, nodeLabel = "") => {
+  const verifyGmrPin = async (pin: string, keep: boolean) => {
+    const { nodeUrl } = await verifyGmrConnection(pin).catch((e) => {
+      throw e instanceof GmrPinError ? e : new Error("連不上院內，請稍後再試或改用 Groq");
+    });
+    saveGmrPin(pin, keep);
     setGmrPin(pin);
-    saveGmrPin(pin);
-    if (nodeLabel) setGmrNodeLabel(nodeLabel);
-  }, []);
+    setGmrNodeLabel(formatNodeLabel(nodeUrl));
+  };
+  const forgetGmrPin = () => {
+    clearGmrPin();
+    setGmrPin("");
+    setGmrNodeLabel("");
+  };
   // 免費額度暫滿時的自動重試倒數秒數（0＝未在等待）
   const [aiWaitSeconds, setAiWaitSeconds] = useState(0);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(() => (window as any).__installPrompt ?? null);
@@ -717,9 +728,10 @@ const [isSyncing, setIsSyncing] = useState(false);
     setFavoriteFolders(EMPTY_FOLDERS);
     setIsFavoritesManagerOpen(false);
     applyGroqKey("");
+    forgetGmrPin();
     setAiHistory([]); // 諮詢內容可能含病人資訊，登出時一併清掉
     setOnlyFavorites(false);
-    setToast({ message: reason || "已登出，收藏、AI 金鑰與諮詢紀錄已從這台裝置移除", type: "info", duration: 6000 });
+    setToast({ message: reason || "已登出，收藏、AI 金鑰、PIN 與諮詢紀錄已從這台裝置移除", type: "info", duration: 6000 });
   };
 
   // 公用電腦模式：閒置 30 分鐘自動登出（補「還原分頁」可能把登入狀態帶回來的漏洞）
@@ -2260,40 +2272,15 @@ ${query}`;
       {/* 需要登入的提示：訪客切到 AI、點收藏、點 AI 金鑰時跳出；不擋著用，可以按「先不要」 */}
       <AnimatePresence>
         {loginPrompt && (
-          <>
-            <motion.div {...anim.scrim}
-              key="login-prompt-backdrop"
-              onClick={() => setLoginPrompt(null)}
-              className="fixed inset-0 scrim z-[170]"
+          <UnlockScreen key="login" mascot={iconStyle === "mascot"} title={loginPrompt.title} note={loginPrompt.body}>
+            <LoginChoice
+              onPick={(remember) => {
+                setLoginPrompt(null);
+                handleGoogleSignIn(remember);
+              }}
             />
-            <motion.div {...anim.modal}
-              key="login-prompt-modal"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="login-prompt-title"
-              className={cn(
-                "fixed inset-x-4 top-[12%] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[440px] glass-modal rounded-3xl p-5 space-y-4 z-[180]",
-                theme === "dark" ? "text-white" : "text-slate-900",
-              )}
-            >
-              <div>
-                <h3 id="login-prompt-title" className="text-base font-bold">{loginPrompt.title}</h3>
-                <p className={cn("text-xs leading-relaxed mt-1.5", muted)}>{loginPrompt.body}</p>
-              </div>
-              <LoginChoice
-                onPick={(remember) => {
-                  setLoginPrompt(null);
-                  handleGoogleSignIn(remember);
-                }}
-              />
-              <button
-                onClick={() => setLoginPrompt(null)}
-                className={cn("w-full h-10 rounded-full border text-xs font-bold", glass, glassHover)}
-              >
-                {loginPrompt.dismiss}
-              </button>
-            </motion.div>
-          </>
+            <button type="button" className="pin-skip" onClick={() => setLoginPrompt(null)}>{loginPrompt.dismiss}</button>
+          </UnlockScreen>
         )}
       </AnimatePresence>
 
@@ -4145,19 +4132,20 @@ ${query}`;
         onClear={() => updateGroqKey("")}
       />
 
-      <GmrSetupModal
-        open={isGmrSetupOpen}
-        theme={theme}
-        currentPin={gmrPin}
-        onClose={() => setIsGmrSetupOpen(false)}
-        onSave={(pin, nodeLabel) => updateGmrPin(pin, nodeLabel)}
-        onClear={() => {
-          clearGmrPin();
-          setGmrPin("");
-          setGmrNodeLabel("");
-        }}
-        onSwitchToGroq={() => chooseAiProvider("groq")}
-      />
+      {/* 院內 GMR 的 PIN：第一次用 AI 被要求時，或從設定的「AI 引擎」打開 */}
+      <AnimatePresence>
+        {isGmrSetupOpen && (
+          <UnlockScreen key="pin" mascot={iconStyle === "mascot"} title={<><span className="text-[var(--brand-ink)]">Rix</span>via<small>院內 GMR</small></>}>
+            <PinForm probe={!gmrPin} kept={isGmrPinKept()} verify={verifyGmrPin} onDone={() => setIsGmrSetupOpen(false)}>
+              <div className="flex">
+                <button type="button" className="pin-skip" onClick={() => setIsGmrSetupOpen(false)}>先不要</button>
+                {gmrPin && <button type="button" className="pin-skip" onClick={() => { forgetGmrPin(); setIsGmrSetupOpen(false); }}>清除 PIN</button>}
+                <button type="button" className="pin-skip" onClick={() => { chooseAiProvider("groq"); setIsGmrSetupOpen(false); }}>改用 Groq</button>
+              </div>
+            </PinForm>
+          </UnlockScreen>
+        )}
+      </AnimatePresence>
 
       {/* Help & Operation Guide Modal */}
       <AnimatePresence>
