@@ -1332,7 +1332,7 @@ const [isSyncing, setIsSyncing] = useState(false);
 
   // 開場畫面在 index.html；藥品資料備妥就收掉
   useEffect(() => {
-    if (!loading) anim.openApp();
+    if (!loading) (window as any).__hideSplash?.();
   }, [loading]);
 
   useEffect(() => {
