@@ -531,7 +531,7 @@ const [isSyncing, setIsSyncing] = useState(false);
   }, []);
   // 免費額度暫滿時的自動重試倒數秒數（0＝未在等待）
   const [aiWaitSeconds, setAiWaitSeconds] = useState(0);
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(() => (window as any).__installPrompt ?? null);
   const [isInstallGuideOpen, setIsInstallGuideOpen] = useState(false);
   const [favorites, setFavorites] = useState<string[]>(() => {
     if (typeof window !== "undefined" && !STALE_EPHEMERAL) {
@@ -771,7 +771,6 @@ const [isSyncing, setIsSyncing] = useState(false);
     const handleBeforeInstallPrompt = (e: any) => {
       e.preventDefault();
       setDeferredPrompt(e);
-      console.log("beforeinstallprompt fired");
     };
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
     return () =>
@@ -781,7 +780,7 @@ const [isSyncing, setIsSyncing] = useState(false);
       );
   }, []);
 
-  const handleInstallApp = async () => {
+  const handleInstallApp = () => {
     if (isIframe) {
       alert(
         "請點擊右上方『在分頁中開啟』圖示，進入正式網址後即可看到安裝按鈕。",
@@ -794,10 +793,8 @@ const [isSyncing, setIsSyncing] = useState(false);
       return;
     }
     deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === "accepted") {
-      setDeferredPrompt(null);
-    }
+    // 安裝視窗一次只能開一次，取消後要等瀏覽器再給
+    setDeferredPrompt(null);
   };
 
   // AI Mode States

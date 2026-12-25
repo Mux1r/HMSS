@@ -16,6 +16,10 @@
     <link rel="icon" type="image/png" href="./favicon.png?v=3" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=3" />
     <title>Rixvia 藥典</title>
+    <!-- Android 和電腦的安裝視窗：這個事件可能比 React 早到，先接住，按「安裝」才打得開 -->
+    <script>
+      addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.__installPrompt = e; });
+    </script>
     <!-- 要在 React 之前同步執行：iOS 在頁面載入時就讀 manifest 與圖示。優先順序見 src/lib/homeIcon.test.ts -->
     <script id="icon-style">
       (function () {
