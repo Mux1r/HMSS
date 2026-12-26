@@ -154,12 +154,11 @@
 
 .brand-mark { --gold1: #dfbf76; --gold2: #b38a42; --teal1: #2dd4bf; --teal2: #0d9488; --ai1: #8b5cf6; --ai2: #d9668a; --ai3: #f97316; --glass: rgb(239 248 250 / .82); --tab: #dfc180; }
 [data-theme="dark"] .brand-mark { --gold1: #f4de9f; --gold2: #c69e54; --teal1: #5eead4; --teal2: #0d9488; --ai1: #a78bfa; --ai2: #e8799b; --ai3: #fb923c; --glass: rgb(255 255 255 / .14); --tab: #e8ce96; }
-/* 標誌的動畫：膠囊裡的藥往下流過一輪。播完要剛好回到原樣，由 motion.ts 的 playMark 加上 .play */
-.brand-mark .wave { transform: scaleY(0); }
-.brand-mark.play .flow { animation: mark-flow 1.5s cubic-bezier(0.45, 0, 0.25, 1); }
-.brand-mark.play .wave { animation: mark-wave 1.5s ease-in-out; }
-@keyframes mark-flow { to { transform: translateY(39.9px); } }
-@keyframes mark-wave { 0%, 100% { transform: scaleY(0); } 45% { transform: translateX(-6px); } 80% { transform: translateX(-11px) scaleY(0.4); } }
+/* 標誌的動畫：六角環和膠囊畫出來，藥水從底部注滿，支鏈長出來，最後是藥錠 */
+.brand-mark.play .rise { animation: mark-rise 1.25s 0.7s cubic-bezier(0.4, 0, 0.45, 1) backwards; }
+.brand-mark.play .rise-back { animation: mark-rise-back 1.25s 0.7s cubic-bezier(0.4, 0, 0.45, 1) backwards; }
+@keyframes mark-rise { from { transform: translate(-28px, 43px); } }
+@keyframes mark-rise-back { from { transform: translate(28px, -43px); } }
 .brand-mark.mascot { background: url("/brand-mark-mascot.webp") center / contain no-repeat; }
 
 /* 像 app 一樣：頁面不能拖拉回彈，也不能雙指或點兩下縮放 */
