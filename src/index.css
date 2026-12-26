@@ -68,7 +68,7 @@
 }
 
 :root {
-  --bg-primary: #09090B;
+  --bg-primary: #121215;
   --text-primary: #FFFFFF;
   --text-muted: #71717A;
   --field: #18181b;
@@ -83,7 +83,8 @@
   --scrim: rgb(0 0 0 / 0.45);
   --glass-in: rgb(255 255 255 / 0.05);
   --page: var(--bg-primary);
-  --surface: #1c1c20;
+  --surface: #1f1f23;
+  --glass-nested: color-mix(in srgb, var(--surface) 92%, transparent); /* 玻璃裡再開的選單：瀏覽器模糊不完全，要實一點，後面的字才不會疊上來 */
   --main: var(--brand-accent);
   --wash-a: color-mix(in srgb, #8a68dc 26%, transparent);
   --wash-b: color-mix(in srgb, #0d9488 26%, transparent);
@@ -118,6 +119,7 @@
   --glass-in: rgb(15 23 42 / 0.035);
   --page: var(--bg-primary);
   --surface: #fdfeff;
+  --glass-nested: color-mix(in srgb, var(--surface) 92%, transparent);
   --wash-a: color-mix(in srgb, #9a8be0 27%, transparent);
   --wash-b: color-mix(in srgb, #2fb0a4 22%, transparent);
 }

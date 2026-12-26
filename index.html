@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Rixvia 藥典" />
-    <meta name="theme-color" content="#09090B" />
+    <meta name="theme-color" content="#121215" />
     <!-- 先決定深淺色再開始畫，深色才不會先閃一下白底；App.tsx 直接讀這裡的結果 -->
     <script>
       (function () {
@@ -19,7 +19,7 @@
         try { saved = localStorage.getItem("theme"); } catch (e) {}
         var dark = saved === "dark" || (saved !== "light" && !matchMedia("(prefers-color-scheme: light)").matches);
         document.documentElement.dataset.theme = dark ? "dark" : "light";
-        document.querySelector("meta[name=theme-color]").content = dark ? "#09090B" : "#edf1f5";
+        document.querySelector("meta[name=theme-color]").content = dark ? "#121215" : "#edf1f5";
       })();
     </script>
     <link rel="manifest" href="./manifest.json?v=7" />
@@ -54,7 +54,7 @@
     <!-- 開場畫面：純 HTML/CSS，JS 還沒下載完就看得到；App 準備好後呼叫 window.__hideSplash() -->
     <style>
       #splash { --bg: #edf1f5; --ink: #0F172A; --mut: #64748B; --acc: #0D9488; position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bg); font-family: system-ui, -apple-system, "Microsoft JhengHei", sans-serif; text-align: center; }
-      [data-theme="dark"] #splash { --bg: #09090B; --ink: #F4F4F5; --mut: #A1A1AA; --acc: #2DD4BF; }
+      [data-theme="dark"] #splash { --bg: #121215; --ink: #F4F4F5; --mut: #A1A1AA; --acc: #2DD4BF; }
       #splash > * { animation: sp-in .3s; }
       @keyframes sp-in { from { opacity: 0; } }
       /* 標誌和字先淡掉再露出畫面，兩邊的字才不會疊在一起 */

@@ -2664,7 +2664,7 @@ ${query}`;
                                         {isSystemOpen && (
                                           <motion.div {...anim.menu}
                                             key="system-dropdown"
-                                            className="absolute top-full left-0 right-0 mt-1 glass [--tone:var(--glass-solid)] rounded-xl z-[110] max-h-60 overflow-y-auto p-1"
+                                            className="absolute top-full left-0 right-0 mt-1 glass [--tone:var(--glass-nested)] rounded-xl z-[110] max-h-60 overflow-y-auto p-1"
                                           >
                                             {anatomicalSystems.map((s) => (
                                               <button
@@ -2746,7 +2746,7 @@ ${query}`;
                                         {isClassOpen && (
                                           <motion.div {...anim.menu}
                                             key="class-dropdown"
-                                            className="absolute top-full left-0 right-0 mt-1 glass [--tone:var(--glass-solid)] rounded-xl z-[110] max-h-60 overflow-y-auto p-1"
+                                            className="absolute top-full left-0 right-0 mt-1 glass [--tone:var(--glass-nested)] rounded-xl z-[110] max-h-60 overflow-y-auto p-1"
                                           >
                                             {pharmacologicalClasses.map((c) => (
                                               <button
