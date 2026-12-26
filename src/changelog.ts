@@ -2,6 +2,11 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "3.25.30",
+    date: "2026-12-26",
+    items: ["設定頁最下面重複的標誌拿掉。"],
+  },
+  {
     version: "3.25.29",
     date: "2026-12-26",
     items: ["醫療姬的小標誌換成角色的彩色頭像。"],
