@@ -2123,7 +2123,7 @@ ${query}`;
       {/* 設定：全頁，一眼看到所有功能 */}
       <AnimatePresence>
         {isSettingsOpen && (
-          <motion.div {...anim.sheet}
+          <motion.div {...anim.shade}
             key="control-center"
             role="dialog"
             aria-modal="true"
@@ -3153,7 +3153,7 @@ ${query}`;
               </div>
           <AnimatePresence>
             {isAiMode && (
-              <motion.div {...anim.modal}
+              <motion.div {...anim.drop}
                 key="ai-mode"
                 className="absolute inset-x-0 top-[calc(var(--bar)+0.25rem)] bottom-0 z-30 flex flex-col overflow-hidden pt-[68px] md:pt-[76px] glass-modal rounded-t-3xl border-x-0 border-b-0"
               >
