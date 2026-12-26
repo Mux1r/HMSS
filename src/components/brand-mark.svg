@@ -63,9 +63,9 @@
 <g transform="rotate(-37.6786 30.2 33.8)">
 <rect class="mk-wide" style="--d:0.6s;--t:0.3s" x="22.725" y="32.900" width="14.950" height="1.800" fill="url(#$g)"/>
 <path class="mk-fade" style="--d:1.5s;--t:0.4s" d="M25.95 20.00 V31.40 M25.95 36.20 V47.60" stroke="url(#$sheen)" stroke-width="1.45" stroke-linecap="round"/>
-<rect class="mk-draw" style="--d:0.3s;--t:0.6s" pathLength="1" x="22.725" y="12.125" width="14.950" height="43.350" rx="7.475" fill="none" stroke="url(#$g)" stroke-width="1.15"/>
+<rect class="mk-draw" style="--d:0.3s;--t:0.6s" stroke-linecap="round" pathLength="1" x="22.725" y="12.125" width="14.950" height="43.350" rx="7.475" fill="none" stroke="url(#$g)" stroke-width="1.15"/>
 </g>
-<path class="mk-draw" style="--d:0s;--t:0.75s" pathLength="1" d="M 27.948 16.100 Q 30.200 14.800 32.452 16.100 L 44.403 23.000 Q 46.654 24.300 46.654 26.900 L 46.654 45.039 A 7.775 7.775 0 0 1 33.661 50.802 L 32.452 51.500 Q 30.200 52.800 27.948 51.500 L 15.997 44.600 Q 13.746 43.300 13.746 40.700 L 13.746 22.561 A 7.775 7.775 0 0 1 26.739 16.798 Z" fill="none" stroke="url(#$g)" stroke-width="1.75" stroke-linejoin="round"/>
+<path class="mk-draw" style="--d:0s;--t:0.75s" stroke-linecap="round" pathLength="1" d="M 27.948 16.100 Q 30.200 14.800 32.452 16.100 L 44.403 23.000 Q 46.654 24.300 46.654 26.900 L 46.654 45.039 A 7.775 7.775 0 0 1 33.661 50.802 L 32.452 51.500 Q 30.200 52.800 27.948 51.500 L 15.997 44.600 Q 13.746 43.300 13.746 40.700 L 13.746 22.561 A 7.775 7.775 0 0 1 26.739 16.798 Z" fill="none" stroke="url(#$g)" stroke-width="1.75" stroke-linejoin="round"/>
 <g class="mk-pop" style="--d:1.85s;--t:0.4s">
 <circle cx="52.89" cy="20.70" r="5.1" fill="var(--tab)" mask="url(#$tabcut)"/>
 </g>
