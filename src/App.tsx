@@ -51,6 +51,7 @@ import Feedback from "./components/Feedback";
 import FavoritesPage from "./components/FavoritesPage";
 import Tour, { type TourStep } from "./components/Tour";
 import BrandMark from "./components/BrandMark";
+import BrandName from "./components/BrandName";
 import Segment from "./components/Segment";
 import ControlTile, { toneStyle } from "./components/ControlTile";
 import SettingsCommon from "./components/SettingsCommon";
@@ -2256,7 +2257,7 @@ ${query}`;
                 {/* 關於 */}
                 <div className={cn("pt-1 text-center text-[11px]", muted)}>
                   <p className="flex items-center justify-center gap-1.5">
-                    <span className={cn("text-xs font-bold", theme === "dark" ? "text-white" : "text-slate-900")}><span className="text-[var(--brand-ink)]">Rix</span>via 藥典</span>
+                    <span className={cn("text-xs font-bold", theme === "dark" ? "text-white" : "text-slate-900")}><BrandName /> 藥典</span>
                     v{__APP_VERSION__}
                   </p>
                   <p className="mt-1">
@@ -2350,7 +2351,7 @@ ${query}`;
             <div className={cn("flex items-center shrink-0", inSheet && "max-md:hidden")}>
               <span className={cn("flex items-center gap-1.5 pl-1.5 text-sm font-semibold", theme === "dark" ? "text-white" : "text-slate-900")}>
                 <BrandMark mascot={iconStyle === "mascot"} className="w-7 h-7 -m-0.5 shrink-0 max-[350px]:hidden" />
-                <span><span className="text-[var(--brand-ink)]">Rix</span>via</span>
+                <BrandName />
               </span>
               <div className="relative" onKeyDown={(e) => { if (e.key === "Escape") setIsModeMenuOpen(false); }}>
                 <button
@@ -4138,7 +4139,7 @@ ${query}`;
       {/* 院內 GMR 的 PIN：第一次用 AI 被要求時，或從設定的「AI 引擎」打開 */}
       <AnimatePresence>
         {isGmrSetupOpen && (
-          <UnlockScreen key="pin" mascot={iconStyle === "mascot"} title={<><span className="text-[var(--brand-ink)]">Rix</span>via<small>院內 GMR</small></>}>
+          <UnlockScreen key="pin" mascot={iconStyle === "mascot"} title={<><BrandName /><small>院內 GMR</small></>}>
             <PinForm probe={!gmrPin} kept={isGmrPinKept()} verify={verifyGmrPin} onDone={() => setIsGmrSetupOpen(false)}>
               <div className="flex">
                 <button type="button" className="pin-skip" onClick={() => setIsGmrSetupOpen(false)}>先不要</button>

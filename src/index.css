@@ -72,7 +72,6 @@
   --text-primary: #FFFFFF;
   --text-muted: #71717A;
   --field: #18181b;
-  --brand-ink: #2dd4bf; /* 名稱和標誌：疊在漸層上也要清楚 */
   --glass-bar: rgb(255 255 255 / 0.07);
   --glass-pop: rgb(39 39 42 / 0.42);
   --glass-modal: rgb(39 39 42 / 0.5);
@@ -107,7 +106,6 @@
   --text-primary: #0F172A;
   --text-muted: #94A3B8;
   --field: #fdfeff;
-  --brand-ink: #0f766e;
   --glass-bar: rgb(255 255 255 / 0.16);
   --glass-pop: rgb(255 255 255 / 0.42);
   --glass-modal: rgb(255 255 255 / 0.52);
@@ -128,8 +126,6 @@
   :root, [data-theme="light"] { --glass-bar: var(--glass-solid); --glass-pop: var(--glass-solid); --glass-modal: var(--glass-solid); }
 }
 
-[data-mode="ai"] { --brand-ink: #c4b5fd; }
-[data-theme="light"][data-mode="ai"] { --brand-ink: #6d28d9; }
 /* AI 建議模式的背景：橘、紫各半 */
 .page-ai, [data-mode="ai"] .page-wash {
   --wash-a: color-mix(in srgb, #f2854a 46%, transparent);
@@ -158,6 +154,12 @@
 
 .brand-mark { background-image: url("/brand-mark-light.svg"), url("/brand-mark-dark.svg"); }
 .brand-mark.mascot { background-image: url("/brand-mark-mascot.webp"), url("/brand-mark-mascot.webp"); } /* 深淺色同一張 */
+
+/* 名稱雙色：和標誌同色，疊在漸層上也要清楚 */
+.brand-name { color: #6d42bd; }
+.brand-name b { font-weight: inherit; color: #0b6a62; }
+[data-theme="dark"] .brand-name { color: #b99cf5; }
+[data-theme="dark"] .brand-name b { color: #5fd0c0; }
 
 /* 像 app 一樣：頁面不能拖拉回彈，也不能雙指或點兩下縮放 */
 html { overscroll-behavior: none; touch-action: pan-x pan-y; }
