@@ -2256,7 +2256,7 @@ ${query}`;
                 {/* 關於 */}
                 <div className={cn("pt-1 text-center text-[11px]", muted)}>
                   <p className="flex items-center justify-center gap-1.5">
-                    <BrandMark mascot={iconStyle === "mascot"} className="w-6 h-6 -my-0.5" />
+                    <BrandMark mascot={iconStyle === "mascot"} className="w-7 h-7 -m-0.5" />
                     <span className={cn("text-xs font-bold", theme === "dark" ? "text-white" : "text-slate-900")}><span className="text-[var(--brand-ink)]">Rix</span>via 藥典</span>
                     v{__APP_VERSION__}
                   </p>
@@ -2350,7 +2350,7 @@ ${query}`;
           {!inFavorites && (
             <div className={cn("flex items-center shrink-0", inSheet && "max-md:hidden")}>
               <span className={cn("flex items-center gap-1.5 pl-1.5 text-sm font-semibold", theme === "dark" ? "text-white" : "text-slate-900")}>
-                <BrandMark mascot={iconStyle === "mascot"} className="w-6 h-6 shrink-0 max-[350px]:hidden" />
+                <BrandMark mascot={iconStyle === "mascot"} className="w-7 h-7 -m-0.5 shrink-0 max-[350px]:hidden" />
                 <span><span className="text-[var(--brand-ink)]">Rix</span>via</span>
               </span>
               <div className="relative" onKeyDown={(e) => { if (e.key === "Escape") setIsModeMenuOpen(false); }}>
