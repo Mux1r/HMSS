@@ -2,6 +2,11 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "3.25.40",
+    date: "2026-12-28",
+    items: ["少見字和院內造字改成和其他 app 同一套字型。"],
+  },
+  {
     version: "3.25.39",
     date: "2026-12-27",
     items: ["解鎖後標誌飛到左上角不再閃爍，全程完整。"],

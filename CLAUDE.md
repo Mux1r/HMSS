@@ -10,6 +10,11 @@
 - 每次遞增版本號,都要在 `src/changelog.ts` 最上面加一筆更新項目(右上角「幫助」會顯示,`npm test` 會檢查)。
 - 版本號經 `vite.config.ts` 注入為 `__APP_VERSION__`,顯示於設定頁。
 
+## 院內造字字型（`HospitalEUDC`）
+
+- 和 `his-bridge`、`tung-dr-helper`、`ENT-list`、`DS` 同一套：`@font-face` 固定 `unicode-range: U+E000-F8FF`，`font-family` 一律把 `"HospitalEUDC"` 排第一。
+- 造字對照、缺字補法的完整規則見 `his-bridge` 的 `HANDOVER.md` 8.3：造字一律由 HIS Bridge 轉成標準字，前端不做對照表；[src/index.css](src/index.css) 另有一行 `text=` 補 Noto Sans TC 缺的字，要和其他專案一致。
+
 ## 常用指令
 
 - `npm run lint`:型別檢查

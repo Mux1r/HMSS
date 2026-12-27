@@ -1,11 +1,24 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+/* 䪸侰秢譩：院內姓名用得到，但 Noto Sans TC 平常不附這幾個字，要用 text= 另外要，粗細才會和旁邊的字一致 */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&text=%E4%AA%B8%E4%BE%B0%E7%A7%A2%E8%AD%A9&display=swap');
 @import "tailwindcss";
 @import "./control-center.css" layer(components);
 @import "./motion.css" layer(components);
 @import "./unlock.css" layer(components);
+/* 醫院生僻字／造字字型（由 HIS Bridge 提供，僅套用於 U+E000-F8FF 造字區；一律置於 font-family 第一順位） */
+@font-face {
+  font-family: "HospitalEUDC";
+  src: url("https://wpb005.tail54a813.ts.net/fonts/hospital-eudc.ttf") format("truetype"),
+       url("https://wpb128.tail54a813.ts.net/fonts/hospital-eudc.ttf") format("truetype"),
+       url("https://wpb265.tail54a813.ts.net/fonts/hospital-eudc.ttf") format("truetype"),
+       url("https://wpi018.tail54a813.ts.net/fonts/hospital-eudc.ttf") format("truetype"),
+       url("http://127.0.0.1:8080/fonts/hospital-eudc.ttf") format("truetype");
+  unicode-range: U+E000-F8FF;
+  font-display: swap;
+}
 
 @theme {
-  --font-sans: "Outfit", "Plus Jakarta Sans", "Noto Sans TC", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "HospitalEUDC", "Outfit", "Plus Jakarta Sans", "Noto Sans TC", ui-sans-serif, system-ui, sans-serif;
   /* 全 app 一般字體；font-mono 只保留等寬數字，床號、檢驗值才會對齊 */
   --font-mono: var(--font-sans);
   --font-mono--font-feature-settings: "tnum";
