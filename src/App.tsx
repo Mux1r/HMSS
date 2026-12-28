@@ -2267,7 +2267,7 @@ ${query}`;
                   </p>
                   <p className="mt-1">
                     僅供醫療專業人員參考 ·{" "}
-                    <a href="./privacy.html" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-brand-accent">
+                    <a href="https://mux1r.github.io/privacy.html#rixvia" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-brand-accent">
                       隱私權政策
                     </a>
                   </p>
@@ -4243,7 +4243,7 @@ ${query}`;
                       <p className="opacity-80 leading-relaxed">{body}</p>
                     </div>
                   ))}
-                  <a href="./privacy.html" target="_blank" rel="noopener" className="inline-block underline underline-offset-2 opacity-80">登入和資料怎麼保存</a>
+                  <a href="https://mux1r.github.io/privacy.html#rixvia" target="_blank" rel="noopener" className="inline-block underline underline-offset-2 opacity-80">登入和資料怎麼保存</a>
                 </section>
               </div>
             </motion.div>

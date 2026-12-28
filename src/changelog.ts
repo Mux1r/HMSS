@@ -2,6 +2,11 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "3.27.1",
+    date: "2026-12-28",
+    items: ["隱私權政策改放到共用網頁，內容不變。"],
+  },
+  {
     version: "3.27.0",
     date: "2026-12-28",
     items: ["網址改成 mux1r.github.io/rixvia/，舊網址會自動跳過來。已經裝成 app 的會提示重新安裝。"],
