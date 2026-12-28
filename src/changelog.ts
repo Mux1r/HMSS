@@ -2,9 +2,14 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "3.29.0",
+    date: "2026-12-28",
+    items: ["切換圖示時會先問要不要也換手機主畫面的圖示，可以選不再提醒。", "安裝選圖示時只顯示圖示，不再顯示名稱。"],
+  },
+  {
     version: "3.28.0",
     date: "2026-12-28",
-    items: ["第一次用瀏覽器打開時先選桌面圖示（專業版或醫療姬）再安裝；從設定安裝也一樣。"],
+    items: ["第一次用瀏覽器打開時先選桌面圖示（標誌或角色）再安裝；從設定安裝也一樣。"],
   },
   {
     version: "3.27.1",
@@ -39,7 +44,7 @@ export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
     version: "3.25.29",
     date: "2026-12-26",
-    items: ["醫療姬的小標誌換成角色的彩色頭像。"],
+    items: ["角色圖示的小標誌換成彩色頭像。"],
   },
   {
     version: "3.25.25",
@@ -75,7 +80,7 @@ export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
     version: "3.19.1",
     date: "2026-12-23",
-    items: ["可以在控制中心切換「原始」或「醫療姬」圖示，切換後會教你更換主畫面上的圖示。"],
+    items: ["可以在控制中心切換圖示，切換後會教你更換主畫面上的圖示。"],
   },
   {
     version: "3.18.0",

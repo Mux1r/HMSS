@@ -106,13 +106,13 @@ export default function HomeIconGuide({ open, platform, moved, iconStyle, iconSr
                 : "解除安裝時不要勾選清除資料，才會保持登入。"}
             </p>
             <button
-              onClick={onLater}
+              onClick={moved ? onLater : onClose}
               className={cn(
                 "w-full h-10 rounded-full border text-xs font-bold",
                 dark ? "bg-white/5 border-white/10 hover:bg-white/10" : "bg-white/60 border-slate-200 hover:bg-slate-50",
               )}
             >
-              之後再說
+              {moved ? "之後再說" : "關閉"}
             </button>
           </motion.div>
         </>

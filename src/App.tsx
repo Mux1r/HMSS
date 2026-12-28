@@ -57,6 +57,7 @@ import ControlTile, { toneStyle } from "./components/ControlTile";
 import SettingsCommon from "./components/SettingsCommon";
 import { CHANGELOG } from "./changelog";
 import HomeIconGuide from "./components/HomeIconGuide";
+import HomeIconAsk, { isIconAskOff } from "./components/HomeIconAsk";
 import InstallPrompt, { InstallGuideModal, InstallIconPicker } from "./components/InstallPrompt";
 import { installPlatform, takeMovedPlatform, type IconStyle } from "./lib/homeIcon";
 import { EMPTY_FOLDERS, mergeFolders, normalizeFolders, type FavoriteFolders } from "./lib/folders";
@@ -916,7 +917,8 @@ const [isSyncing, setIsSyncing] = useState(false);
     if (manifest) manifest.href = iconStyle === "mascot" ? "./manifest-mascot.json?v=2" : "./manifest.json?v=7";
   }, [iconStyle]);
 
-  // 已安裝的 app 圖示不會跟著變，切換後引導使用者重新加入
+  // 已安裝的 app 圖示不會跟著變，切換後先問要不要重新加入
+  const [isIconAskOpen, setIsIconAskOpen] = useState(false);
   const [isIconGuideOpen, setIsIconGuideOpen] = useState(!!MOVED_PLATFORM);
   const [isMovedGuide, setIsMovedGuide] = useState(!!MOVED_PLATFORM);
   const iconGuidePlatform = isStandalone ? installPlatform(navigator.userAgent, navigator.maxTouchPoints) : null;
@@ -927,7 +929,7 @@ const [isSyncing, setIsSyncing] = useState(false);
     if (new URLSearchParams(window.location.search).has("icon")) {
       window.history.replaceState(window.history.state, "", window.location.pathname);
     }
-    if (iconGuidePlatform && localStorage.getItem("hmss_icon_guide_off") !== "1") setIsIconGuideOpen(true);
+    if (iconGuidePlatform && !isIconAskOff()) setIsIconAskOpen(true);
   };
 
   // --- Browser Back Button & Navigation Sync ---
@@ -1023,6 +1025,7 @@ const [isSyncing, setIsSyncing] = useState(false);
       if (e.key !== "Escape" || isTourOpen) return; // 教學自己處理
       if (loginPrompt) setLoginPrompt(null);
       else if (isFeedbackOpen) setIsFeedbackOpen(false);
+      else if (isIconAskOpen) setIsIconAskOpen(false);
       else if (isIconGuideOpen) setIsIconGuideOpen(false);
       else if (isInstallGuideOpen) setIsInstallGuideOpen(false);
       else if (isInstallPickerOpen) setIsInstallPickerOpen(false);
@@ -1033,7 +1036,7 @@ const [isSyncing, setIsSyncing] = useState(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isTourOpen, loginPrompt, isFeedbackOpen, isIconGuideOpen, isInstallGuideOpen, isInstallPickerOpen, isHelpOpen, isApiKeySetupOpen, isGmrSetupOpen]);
+  }, [isTourOpen, loginPrompt, isFeedbackOpen, isIconAskOpen, isIconGuideOpen, isInstallGuideOpen, isInstallPickerOpen, isHelpOpen, isApiKeySetupOpen, isGmrSetupOpen]);
 
   const [mobileExpanded, setMobileExpanded] = useState(false);
 
@@ -2295,6 +2298,17 @@ ${query}`;
         )}
       </AnimatePresence>
 
+      <AnimatePresence>
+        {isIconAskOpen && iconGuidePlatform && (
+          <HomeIconAsk
+            platform={iconGuidePlatform}
+            iconSrc={appIconSrc}
+            textClass={theme === "dark" ? "text-white" : "text-slate-900"}
+            onShowSteps={() => { setIsIconAskOpen(false); setIsIconGuideOpen(true); }}
+            onClose={() => setIsIconAskOpen(false)}
+          />
+        )}
+      </AnimatePresence>
       <HomeIconGuide
         open={isIconGuideOpen}
         platform={isMovedGuide ? MOVED_PLATFORM : iconGuidePlatform}
@@ -2304,7 +2318,7 @@ ${query}`;
         theme={theme}
         onClose={() => setIsIconGuideOpen(false)}
         onLater={() => {
-          localStorage.setItem(isMovedGuide ? MOVED_LATER_KEY : "hmss_icon_guide_off", isMovedGuide ? String(Date.now()) : "1");
+          localStorage.setItem(MOVED_LATER_KEY, String(Date.now()));
           setIsIconGuideOpen(false);
         }}
       />
