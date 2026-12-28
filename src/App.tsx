@@ -58,7 +58,7 @@ import SettingsCommon from "./components/SettingsCommon";
 import { CHANGELOG } from "./changelog";
 import HomeIconGuide from "./components/HomeIconGuide";
 import InstallPrompt, { InstallGuideModal } from "./components/InstallPrompt";
-import { installPlatform, type IconStyle } from "./lib/homeIcon";
+import { installPlatform, takeMovedPlatform, type IconStyle } from "./lib/homeIcon";
 import { EMPTY_FOLDERS, mergeFolders, normalizeFolders, type FavoriteFolders } from "./lib/folders";
 import {
   GROQ_MODEL,
@@ -467,6 +467,9 @@ const retryWithBackoff = async <T = any>(
     throw error;
   }
 };
+
+const MOVED_LATER_KEY = "hmss_moved_later";
+const MOVED_PLATFORM = takeMovedPlatform(MOVED_LATER_KEY); // 從舊網址 /HMSS/ 跳轉過來的已安裝 app
 
 export default function App() {
   const [loading, setLoading] = useState(true);
@@ -913,10 +916,12 @@ const [isSyncing, setIsSyncing] = useState(false);
   }, [iconStyle]);
 
   // 已安裝的 app 圖示不會跟著變，切換後引導使用者重新加入
-  const [isIconGuideOpen, setIsIconGuideOpen] = useState(false);
+  const [isIconGuideOpen, setIsIconGuideOpen] = useState(!!MOVED_PLATFORM);
+  const [isMovedGuide, setIsMovedGuide] = useState(!!MOVED_PLATFORM);
   const iconGuidePlatform = isStandalone ? installPlatform(navigator.userAgent, navigator.maxTouchPoints) : null;
   const chooseIconStyle = (style: IconStyle) => {
     setIconStyle(style);
+    setIsMovedGuide(false);
     // 拿掉專用連結的 ?icon=，不然重新整理會蓋掉剛選的
     if (new URLSearchParams(window.location.search).has("icon")) {
       window.history.replaceState(window.history.state, "", window.location.pathname);
@@ -2290,13 +2295,14 @@ ${query}`;
 
       <HomeIconGuide
         open={isIconGuideOpen}
-        platform={iconGuidePlatform}
+        platform={isMovedGuide ? MOVED_PLATFORM : iconGuidePlatform}
+        moved={isMovedGuide}
         iconStyle={iconStyle}
         iconSrc={appIconSrc}
         theme={theme}
         onClose={() => setIsIconGuideOpen(false)}
         onLater={() => {
-          localStorage.setItem("hmss_icon_guide_off", "1");
+          localStorage.setItem(isMovedGuide ? MOVED_LATER_KEY : "hmss_icon_guide_off", isMovedGuide ? String(Date.now()) : "1");
           setIsIconGuideOpen(false);
         }}
       />
@@ -2490,6 +2496,7 @@ ${query}`;
                         type="text"
                         enterKeyHint={isAiMode ? "send" : "search"}
                         placeholder={isAiMode ? "例如：58 歲女性，飯後血糖高" : "搜尋藥名、成分、代碼或症狀"}
+                        data-autosave="live"
                         value={isAiMode ? aiQuery : searchQuery}
                         onChange={(e) => {
                           if (isAiMode) setAiQuery(e.target.value);

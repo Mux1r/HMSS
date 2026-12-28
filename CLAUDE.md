@@ -20,3 +20,10 @@
 - `npm run lint`:型別檢查
 - `npm test`:自我檢查
 - `npm run build`:建置(同時輸出 `dist/version.json`,供開啟即更新比對)
+
+## 開啟即更新
+
+- [src/lib/appUpdate.ts](src/lib/appUpdate.ts) 由 Rix、Luna、Vitas 共用同一份，改了三邊要一起改；Syn 是 `his-bridge/web/index.html` 裡的對應版本（比對 `/api/page-version`）。
+- 打開、切回來、或閒置時比對 `version.json`，有新版就重新載入；離開滿 30 分鐘回來一律重新載入。有打到一半的內容、處理中、雲端還沒存完，或讀不到版本時不重新載入。
+- **新增會自動儲存的輸入欄要標 `data-autosave`**：邊打邊存或搜尋框用 `"live"`，離開欄位才存用 `"blur"`。沒標的會被當成草稿，打過字後就不會自動更新。
+- 轉圈圖示用 `animate-spin` 或 `aria-busy="true"`，更新程式靠它判斷是否處理中。

@@ -227,6 +227,7 @@ export default function FavoritesPage({
             <label className="flex items-center gap-2 px-3 h-10 rounded-xl border field">
               <Search className="w-4 h-4 opacity-50 shrink-0" />
               <input
+                data-autosave="live"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="搜尋收藏"

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hmss-v5';
+const CACHE_NAME = 'hmss-v6';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -11,7 +11,8 @@ self.addEventListener('activate', (event) => {
       caches.keys().then((cacheNames) =>
         Promise.all(
           cacheNames.map((cacheName) => {
-            if (cacheName !== CACHE_NAME) return caches.delete(cacheName);
+            // 同網域還有其他 app 的快取，只清自己的
+            if (cacheName.startsWith('hmss-') && cacheName !== CACHE_NAME) return caches.delete(cacheName);
           }),
         ),
       ),

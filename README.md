@@ -50,8 +50,8 @@ SUPABASE_URL=... SERVICE_ROLE_KEY=... node scripts/import-excel.mjs dglist.xlsx
    - 若尚未設定 OAuth consent screen,依畫面指示先完成。
 3. **啟用 Supabase 的 Google 登入**:Supabase → Authentication → Sign In / Providers → Google,開啟並貼上 Client ID 與 Client Secret。
 4. **設定回跳網址**:Supabase → Authentication → URL Configuration
-   - Site URL:`https://mux1r.github.io/HMSS/`
-   - Redirect URLs:加入 `https://mux1r.github.io/HMSS/` 與 `http://localhost:3000/`(本地開發)
+   - Site URL:`https://mux1r.github.io/rixvia/`
+   - Redirect URLs:加入 `https://mux1r.github.io/rixvia/`、`https://mux1r.github.io/HMSS/`(舊網址,會跳轉) 與 `http://localhost:3000/`(本地開發)
 
 同步規則:
 - 收藏:每台裝置第一次登入時合併本機與帳號收藏,之後以帳號為準;App 回到前景時重新拉取。

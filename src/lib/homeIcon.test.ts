@@ -45,8 +45,8 @@ assert.equal(manifest.id, base.id, "兩份 manifest 是同一個 app");
 assert.ok(manifest.start_url.endsWith("?icon=mascot"));
 for (const icon of manifest.icons) assert.ok(fs.existsSync("public/" + icon.src.split("?")[0]), `${icon.src} 要存在`);
 
-assert.equal(homeIconLink("https://mux1r.github.io/HMSS/index.html?code=abc#x", "mascot"), "https://mux1r.github.io/HMSS/?icon=mascot");
-assert.equal(homeIconLink("https://mux1r.github.io/HMSS/", "pro"), "https://mux1r.github.io/HMSS/?icon=pro");
+assert.equal(homeIconLink("https://mux1r.github.io/rixvia/index.html?code=abc#x", "mascot"), "https://mux1r.github.io/rixvia/?icon=mascot");
+assert.equal(homeIconLink("https://mux1r.github.io/rixvia/", "pro"), "https://mux1r.github.io/rixvia/?icon=pro");
 
 assert.equal(installPlatform("Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X)", 5), "ios");
 assert.equal(installPlatform("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 5), "ios", "iPad 會自稱 Mac");
