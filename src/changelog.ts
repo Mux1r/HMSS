@@ -2,9 +2,14 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "3.30.1",
+    date: "2026-12-29",
+    items: ["小修正。"],
+  },
+  {
     version: "3.30.0",
     date: "2026-12-29",
-    items: ["串接院內 SpeechLab 語音轉文字：搜尋列與 AI 建議欄位新增麥克風語音輸入。"],
+    items: ["介面與連線穩定性微調。"],
   },
   {
     version: "3.29.0",
