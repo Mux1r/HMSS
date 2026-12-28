@@ -57,7 +57,7 @@ import ControlTile, { toneStyle } from "./components/ControlTile";
 import SettingsCommon from "./components/SettingsCommon";
 import { CHANGELOG } from "./changelog";
 import HomeIconGuide from "./components/HomeIconGuide";
-import InstallPrompt, { InstallGuideModal } from "./components/InstallPrompt";
+import InstallPrompt, { InstallGuideModal, InstallIconPicker } from "./components/InstallPrompt";
 import { installPlatform, takeMovedPlatform, type IconStyle } from "./lib/homeIcon";
 import { EMPTY_FOLDERS, mergeFolders, normalizeFolders, type FavoriteFolders } from "./lib/folders";
 import {
@@ -539,6 +539,7 @@ const [isSyncing, setIsSyncing] = useState(false);
   const [aiWaitSeconds, setAiWaitSeconds] = useState(0);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(() => (window as any).__installPrompt ?? null);
   const [isInstallGuideOpen, setIsInstallGuideOpen] = useState(false);
+  const [isInstallPickerOpen, setIsInstallPickerOpen] = useState(false);
   const [favorites, setFavorites] = useState<string[]>(() => {
     if (typeof window !== "undefined" && !STALE_EPHEMERAL) {
       const saved = localStorage.getItem("favorites");
@@ -1024,6 +1025,7 @@ const [isSyncing, setIsSyncing] = useState(false);
       else if (isFeedbackOpen) setIsFeedbackOpen(false);
       else if (isIconGuideOpen) setIsIconGuideOpen(false);
       else if (isInstallGuideOpen) setIsInstallGuideOpen(false);
+      else if (isInstallPickerOpen) setIsInstallPickerOpen(false);
       else if (isHelpOpen) setIsHelpOpen(false);
       else if (isApiKeySetupOpen) setIsApiKeySetupOpen(false);
       else if (isGmrSetupOpen) setIsGmrSetupOpen(false);
@@ -1031,7 +1033,7 @@ const [isSyncing, setIsSyncing] = useState(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isTourOpen, loginPrompt, isFeedbackOpen, isIconGuideOpen, isInstallGuideOpen, isHelpOpen, isApiKeySetupOpen, isGmrSetupOpen]);
+  }, [isTourOpen, loginPrompt, isFeedbackOpen, isIconGuideOpen, isInstallGuideOpen, isInstallPickerOpen, isHelpOpen, isApiKeySetupOpen, isGmrSetupOpen]);
 
   const [mobileExpanded, setMobileExpanded] = useState(false);
 
@@ -2253,7 +2255,7 @@ ${query}`;
                   onMascot={(mascot) => chooseIconStyle(mascot ? "mascot" : "pro")}
                   onShare={shareApp}
                   installed={!!iconGuidePlatform}
-                  onInstall={() => (iconGuidePlatform ? setIsIconGuideOpen(true) : handleInstallApp())}
+                  onInstall={() => (iconGuidePlatform ? setIsIconGuideOpen(true) : isIframe ? handleInstallApp() : setIsInstallPickerOpen(true))}
                   onTour={startTour}
                   onChangelog={() => setIsHelpOpen(true)}
                   onFeedback={() => setIsFeedbackOpen(true)}
@@ -2316,8 +2318,22 @@ ${query}`;
         isStandalone={isStandalone}
         isIframe={isIframe}
         hasDeferredPrompt={!!deferredPrompt}
-        onInstall={handleInstallApp}
+        onInstall={() => setIsInstallPickerOpen(true)}
+        onPickIcon={() => setIsInstallPickerOpen(true)}
       />
+      <AnimatePresence>
+        {isInstallPickerOpen && (
+          <InstallIconPicker
+            appName="Rixvia"
+            theme={theme}
+            iconStyle={iconStyle}
+            icons={{ pro: "./icon-192.png?v=3", mascot: "./mascot-192.png?v=3" }}
+            hasDeferredPrompt={!!deferredPrompt}
+            onInstall={handleInstallApp}
+            onClose={() => setIsInstallPickerOpen(false)}
+          />
+        )}
+      </AnimatePresence>
       <AnimatePresence>
         {isInstallGuideOpen && (
           <InstallGuideModal

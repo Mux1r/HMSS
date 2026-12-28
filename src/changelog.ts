@@ -2,6 +2,11 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "3.28.0",
+    date: "2026-12-28",
+    items: ["第一次用瀏覽器打開時先選桌面圖示（專業版或醫療姬）再安裝；從設定安裝也一樣。"],
+  },
+  {
     version: "3.27.1",
     date: "2026-12-28",
     items: ["隱私權政策改放到共用網頁，內容不變。"],
