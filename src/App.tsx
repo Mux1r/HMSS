@@ -55,6 +55,7 @@ import BrandName from "./components/BrandName";
 import Segment from "./components/Segment";
 import ControlTile, { toneStyle } from "./components/ControlTile";
 import SettingsCommon from "./components/SettingsCommon";
+import VoiceMicButton from "./components/VoiceMicButton";
 import { CHANGELOG } from "./changelog";
 import HomeIconGuide from "./components/HomeIconGuide";
 import HomeIconAsk, { isIconAskOff } from "./components/HomeIconAsk";
@@ -2539,7 +2540,7 @@ ${query}`;
                         }}
                         className={cn(
                           "relative w-full rounded-full pl-11 py-3 text-sm focus:outline-none focus:ring-0 font-medium",
-                          (isAiMode ? aiQuery : searchQuery) ? "pr-20 md:pr-12" : "pr-4 md:pr-4",
+                          (isAiMode ? aiQuery : searchQuery) ? "pr-28 md:pr-20" : "pr-12 md:pr-12",
                           theme === "dark"
                             ? "text-white placeholder:text-zinc-500"
                             : "text-slate-800 placeholder:text-slate-400",
@@ -2557,6 +2558,17 @@ ${query}`;
                             <X className="w-4 h-4" />
                           </button>
                         )}
+                        <VoiceMicButton
+                          dark={theme === "dark"}
+                          onTranscript={(text) => {
+                            if (isAiMode) {
+                              setAiQuery((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+                            } else {
+                              setSearchQuery(text);
+                            }
+                            searchInputRef.current?.focus();
+                          }}
+                        />
                         {searchQuery && !isAiMode && (
                           <button
                             type="submit"

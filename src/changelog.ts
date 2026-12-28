@@ -2,6 +2,11 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "3.30.0",
+    date: "2026-12-29",
+    items: ["串接院內 SpeechLab 語音轉文字：搜尋列與 AI 建議欄位新增麥克風語音輸入。"],
+  },
+  {
     version: "3.29.0",
     date: "2026-12-28",
     items: ["切換圖示時會先問要不要也換手機主畫面的圖示，可以選不再提醒。", "安裝選圖示時只顯示圖示，不再顯示名稱。"],

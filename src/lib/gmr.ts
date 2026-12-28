@@ -181,6 +181,10 @@ export async function verifyGmrConnection(pin: string): Promise<GmrProbeResult> 
   return res;
 }
 
+export async function resolveGmrNode(pin: string = loadGmrPin(), exclude?: string): Promise<string> {
+  return resolveActiveNode(pin, exclude);
+}
+
 async function resolveActiveNode(pin: string, exclude?: string): Promise<string> {
   if (!exclude && cachedNode && Date.now() - cachedNode.at < ACTIVE_NODE_TTL_MS) {
     return cachedNode.url;
