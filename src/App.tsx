@@ -61,7 +61,8 @@ import { CHANGELOG } from "./changelog";
 import HomeIconGuide from "./components/HomeIconGuide";
 import HomeIconAsk, { isIconAskOff } from "./components/HomeIconAsk";
 import InstallPrompt, { InstallGuideModal, InstallIconPicker } from "./components/InstallPrompt";
-import { installPlatform, MOVED_PLATFORM, type IconStyle } from "./lib/homeIcon";
+import { installPlatform, JUST_MOVED, MOVED_PLATFORM, type IconStyle } from "./lib/homeIcon";
+import { isInstallOff, useInstalled } from "./lib/installState";
 import { EMPTY_FOLDERS, mergeFolders, normalizeFolders, type FavoriteFolders } from "./lib/folders";
 import {
   GROQ_MODEL,
@@ -760,13 +761,7 @@ const [isSyncing, setIsSyncing] = useState(false);
     };
   }, [authUser]);
 
-  const isStandalone = useMemo(() => {
-    if (typeof window === "undefined") return false;
-    return (
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (window.navigator as any).standalone === true
-    );
-  }, []);
+  const installed = useInstalled();
 
   const isIframe = useMemo(() => {
     try {
@@ -919,9 +914,17 @@ const [isSyncing, setIsSyncing] = useState(false);
 
   // 已安裝的 app 圖示不會跟著變，切換後先問要不要重新加入
   const [isIconAskOpen, setIsIconAskOpen] = useState(false);
-  const [isIconGuideOpen, setIsIconGuideOpen] = useState(!!MOVED_PLATFORM);
-  const [isMovedGuide, setIsMovedGuide] = useState(!!MOVED_PLATFORM);
-  const iconGuidePlatform = isStandalone ? installPlatform(navigator.userAgent, navigator.maxTouchPoints) : null;
+  const [isIconGuideOpen, setIsIconGuideOpen] = useState(JUST_MOVED && !!MOVED_PLATFORM && !isInstallOff());
+  const [isMovedGuide, setIsMovedGuide] = useState(isIconGuideOpen);
+  const iconGuidePlatform = installed ? installPlatform(navigator.userAgent, navigator.maxTouchPoints) : null;
+  // 設定的同一顆按鈕：裝好了是更換圖示，還沒裝是安裝；舊圖示開的視窗要到瀏覽器才裝得了
+  const openInstall = () => {
+    const guide = iconGuidePlatform ?? MOVED_PLATFORM;
+    setIsMovedGuide(!iconGuidePlatform);
+    if (guide) setIsIconGuideOpen(true);
+    else if (isIframe) handleInstallApp();
+    else setIsInstallPickerOpen(true);
+  };
   const chooseIconStyle = (style: IconStyle) => {
     setIconStyle(style);
     setIsMovedGuide(false);
@@ -2258,7 +2261,7 @@ ${query}`;
                   onMascot={(mascot) => chooseIconStyle(mascot ? "mascot" : "pro")}
                   onShare={shareApp}
                   installed={!!iconGuidePlatform}
-                  onInstall={() => (iconGuidePlatform ? setIsIconGuideOpen(true) : isIframe ? handleInstallApp() : setIsInstallPickerOpen(true))}
+                  onInstall={openInstall}
                   onTour={startTour}
                   onChangelog={() => setIsHelpOpen(true)}
                   onFeedback={() => setIsFeedbackOpen(true)}
@@ -2313,6 +2316,8 @@ ${query}`;
         open={isIconGuideOpen}
         platform={isMovedGuide ? MOVED_PLATFORM : iconGuidePlatform}
         moved={isMovedGuide}
+        hasDeferredPrompt={!!deferredPrompt}
+        onInstall={() => { setIsIconGuideOpen(false); handleInstallApp(); }}
         iconStyle={iconStyle}
         iconSrc={appIconSrc}
         theme={theme}
@@ -2325,7 +2330,7 @@ ${query}`;
       <InstallPrompt
         appName="Rixvia"
         theme={theme}
-        isStandalone={isStandalone}
+        installed={installed}
         isIframe={isIframe}
         hasDeferredPrompt={!!deferredPrompt}
         onInstall={() => setIsInstallPickerOpen(true)}

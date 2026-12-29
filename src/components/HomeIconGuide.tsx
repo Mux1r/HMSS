@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from "motion/react";
 import * as anim from "../motion";
 import { Check, Copy } from "lucide-react";
 import { cn } from "../lib/utils";
+import OffCheck from "./OffCheck";
+import { INSTALL_OFF_KEY } from "../lib/installState";
 import { homeIconLink, type IconStyle, type InstallPlatform } from "../lib/homeIcon";
 
 interface Props {
@@ -12,11 +14,13 @@ interface Props {
   iconStyle: IconStyle;
   iconSrc: string;
   theme: "light" | "dark";
+  hasDeferredPrompt: boolean;
+  onInstall: () => void;
   onClose: () => void;
 }
 
 // 圖示在安裝時就固定了，系統不允許網頁自己換，只能引導使用者重新安裝。
-export default function HomeIconGuide({ open, platform, moved, iconStyle, iconSrc, theme, onClose }: Props) {
+export default function HomeIconGuide({ open, platform, moved, iconStyle, iconSrc, theme, hasDeferredPrompt, onInstall, onClose }: Props) {
   const [copied, setCopied] = useState(false);
   const dark = theme === "dark";
   const muted = dark ? "text-zinc-400" : "text-slate-600";
@@ -50,8 +54,16 @@ export default function HomeIconGuide({ open, platform, moved, iconStyle, iconSr
     </>
   );
 
+  // 舊 app 的視窗通常叫不出安裝，要到瀏覽器裝；瀏覽器給得出安裝視窗時就直接裝
+  const reinstall = moved && platform !== "ios";
   const steps: ReactNode[] =
-    platform === "ios"
+    reinstall
+      ? [
+          hasDeferredPrompt ? "按下面的「安裝 Rixvia」" : "按下面的「用瀏覽器安裝」，再按「用這個圖示安裝」",
+          "打開新的 Rixvia，確認沒問題",
+          platform === "windows" ? "在「開始」選單對舊的 Rixvia 按右鍵，選「解除安裝」" : "長按舊的 Rixvia 圖示，選「解除安裝」",
+        ]
+      : platform === "ios"
       ? [copyStep, "用 Safari 打開連結，點「分享」→「加入主畫面」", "打開新的 Rixvia 登入，確認沒問題再刪掉舊的"]
       : [
           copyStep,
@@ -104,6 +116,19 @@ export default function HomeIconGuide({ open, platform, moved, iconStyle, iconSr
                 ? "AI 諮詢紀錄和未登入時的收藏不會帶過去。"
                 : "解除安裝時不要勾選清除資料，才會保持登入。"}
             </p>
+            {reinstall && (hasDeferredPrompt ? (
+              <button type="button" onClick={onInstall} className="w-full h-10 rounded-full cursor-pointer btn-main">
+                <span className="text-xs font-bold">安裝 Rixvia</span>
+              </button>
+            ) : (
+              <div className="space-y-2 text-center">
+                <a href="./?moved=web" target="_blank" rel="noopener" className="w-full h-10 rounded-full flex items-center justify-center btn-main">
+                  <span className="text-xs font-bold">用瀏覽器安裝</span>
+                </a>
+                {platform === "android" && <p className="text-xs opacity-70">沒有跳到瀏覽器的話，按右上角「⋮」→「在 Chrome 中開啟」</p>}
+              </div>
+            ))}
+            {moved && <OffCheck offKey={INSTALL_OFF_KEY} />}
             <button
               onClick={onClose}
               className={cn(

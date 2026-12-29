@@ -27,8 +27,22 @@ function takeMoved(): "app" | "web" | null {
   return moved === "app" || moved === "web" ? moved : null;
 }
 
+const OLD_APP_KEY = "rixvia_from_old_app"; // 這個視窗是舊 app 開的，重新整理後也要記得
 const moved = takeMoved();
-/** 從舊 app 過來的，教他重新安裝；沒有準備步驟的系統是 null，改走 MOVED_INSTALL。 */
-export const MOVED_PLATFORM = moved === "app" ? installPlatform(navigator.userAgent, navigator.maxTouchPoints) : null;
-/** 從舊網址過來、還沒裝過的，直接帶他選圖示安裝。 */
-export const MOVED_INSTALL = moved !== null && !MOVED_PLATFORM;
+
+function fromOldApp(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    if (moved === "app") sessionStorage.setItem(OLD_APP_KEY, "1");
+    return sessionStorage.getItem(OLD_APP_KEY) !== null;
+  } catch {
+    return moved === "app";
+  }
+}
+
+/** 剛從舊網址按過來，這次載入要協助安裝。 */
+export const JUST_MOVED = moved !== null;
+/** 這個視窗是舊 app 開的，要教他重新安裝；沒有準備步驟的系統是 null，改走 MOVED_INSTALL。 */
+export const MOVED_PLATFORM = fromOldApp() ? installPlatform(navigator.userAgent, navigator.maxTouchPoints) : null;
+/** 剛從舊網址過來、還沒裝過的，直接帶他選圖示安裝。 */
+export const MOVED_INSTALL = JUST_MOVED && !MOVED_PLATFORM;

@@ -1,5 +1,5 @@
 {
-  "id": "HMSS-PWA",
+  "id": "/rixvia/",
   "name": "Rixvia 藥典",
   "short_name": "Rixvia 藥典",
   "description": "醫護人員專用的藥物快速查詢與 AI 建議系統",
@@ -9,6 +9,10 @@
   "background_color": "#121215",
   "theme_color": "#3187BD",
   "orientation": "portrait",
+  "related_applications": [
+    { "platform": "webapp", "url": "https://mux1r.github.io/rixvia/manifest.json?v=7" },
+    { "platform": "webapp", "url": "https://mux1r.github.io/rixvia/manifest-mascot.json?v=2" }
+  ],
   "icons": [
     {
       "src": "./icon-192.png?v=3",
