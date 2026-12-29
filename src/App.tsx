@@ -59,7 +59,6 @@ import VoiceMicButton from "./components/VoiceMicButton";
 import { isSpeechLabEnabled } from "./lib/speechLab";
 import { CHANGELOG } from "./changelog";
 import HomeIconGuide from "./components/HomeIconGuide";
-import HomeIconAsk, { isIconAskOff } from "./components/HomeIconAsk";
 import InstallPrompt, { InstallGuideModal, InstallIconPicker } from "./components/InstallPrompt";
 import { installPlatform, JUST_MOVED, MOVED_PLATFORM, type IconStyle } from "./lib/homeIcon";
 import { isInstallOff, useInstalled } from "./lib/installState";
@@ -912,8 +911,7 @@ const [isSyncing, setIsSyncing] = useState(false);
     if (manifest) manifest.href = iconStyle === "mascot" ? "./manifest-mascot.json?v=2" : "./manifest.json?v=7";
   }, [iconStyle]);
 
-  // 已安裝的 app 圖示不會跟著變，切換後先問要不要重新加入
-  const [isIconAskOpen, setIsIconAskOpen] = useState(false);
+  // 已安裝的 app 圖示不會跟著變；切換時靜默更新 App 內圖示，需要換主畫面時由設定「更換圖示」進入步驟
   const [isIconGuideOpen, setIsIconGuideOpen] = useState(JUST_MOVED && !!MOVED_PLATFORM && !isInstallOff());
   const [isMovedGuide, setIsMovedGuide] = useState(isIconGuideOpen);
   const iconGuidePlatform = installed ? installPlatform(navigator.userAgent, navigator.maxTouchPoints) : null;
@@ -932,7 +930,6 @@ const [isSyncing, setIsSyncing] = useState(false);
     if (new URLSearchParams(window.location.search).has("icon")) {
       window.history.replaceState(window.history.state, "", window.location.pathname);
     }
-    if (iconGuidePlatform && !isIconAskOff()) setIsIconAskOpen(true);
   };
 
   // --- Browser Back Button & Navigation Sync ---
@@ -1028,7 +1025,6 @@ const [isSyncing, setIsSyncing] = useState(false);
       if (e.key !== "Escape" || isTourOpen) return; // 教學自己處理
       if (loginPrompt) setLoginPrompt(null);
       else if (isFeedbackOpen) setIsFeedbackOpen(false);
-      else if (isIconAskOpen) setIsIconAskOpen(false);
       else if (isIconGuideOpen) setIsIconGuideOpen(false);
       else if (isInstallGuideOpen) setIsInstallGuideOpen(false);
       else if (isInstallPickerOpen) setIsInstallPickerOpen(false);
@@ -1039,7 +1035,7 @@ const [isSyncing, setIsSyncing] = useState(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isTourOpen, loginPrompt, isFeedbackOpen, isIconAskOpen, isIconGuideOpen, isInstallGuideOpen, isInstallPickerOpen, isHelpOpen, isApiKeySetupOpen, isGmrSetupOpen]);
+  }, [isTourOpen, loginPrompt, isFeedbackOpen, isIconGuideOpen, isInstallGuideOpen, isInstallPickerOpen, isHelpOpen, isApiKeySetupOpen, isGmrSetupOpen]);
 
   const [mobileExpanded, setMobileExpanded] = useState(false);
 
@@ -2301,17 +2297,6 @@ ${query}`;
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
-        {isIconAskOpen && iconGuidePlatform && (
-          <HomeIconAsk
-            platform={iconGuidePlatform}
-            iconSrc={appIconSrc}
-            textClass={theme === "dark" ? "text-white" : "text-slate-900"}
-            onShowSteps={() => { setIsIconAskOpen(false); setIsIconGuideOpen(true); }}
-            onClose={() => setIsIconAskOpen(false)}
-          />
-        )}
-      </AnimatePresence>
       <HomeIconGuide
         open={isIconGuideOpen}
         platform={isMovedGuide ? MOVED_PLATFORM : iconGuidePlatform}

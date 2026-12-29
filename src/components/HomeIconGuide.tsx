@@ -36,40 +36,26 @@ export default function HomeIconGuide({ open, platform, moved, iconStyle, iconSr
     }
   };
 
-  const copyStep = (
-    <>
-      複製專用連結
-      <span className="mt-1.5 flex items-center gap-2">
-        <span className={cn("flex-1 min-w-0 break-all select-all rounded-lg px-2.5 py-2 text-[11px]", dark ? "bg-white/5" : "bg-slate-100")}>
-          {link}
-        </span>
-        <button
-          onClick={copy}
-          className="shrink-0 h-9 px-3 rounded-full bg-brand-accent text-white text-xs font-bold flex items-center gap-1.5"
-        >
-          {copied ? <Check className="draw w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-          <span aria-live="polite">{copied ? "已複製" : "複製"}</span>
-        </button>
-      </span>
-    </>
-  );
-
   // Android 從舊圖示過來是 app 裡的 Chrome 視窗，連結跳不出去，但「⋮」裡就能裝，所以留在這裡先選圖示；Windows 才另開瀏覽器
   const installHere = hasDeferredPrompt || platform === "android";
   const reinstall = moved && platform !== "ios";
   const steps: ReactNode[] =
     reinstall
       ? [
-          installHere ? "按下面的「安裝 Rixvia」，再按「用這個圖示安裝」" : "按下面的「用瀏覽器安裝」，再按「用這個圖示安裝」",
+          installHere ? "按下面的「安裝 Rixvia」，選好圖示後安裝" : "按下面的「用瀏覽器安裝」，選好圖示後安裝",
           "打開新的 Rixvia，確認沒問題",
           platform === "windows" ? "在「開始」選單對舊的 Rixvia 按右鍵，選「解除安裝」" : "長按舊的 Rixvia 圖示，選「解除安裝」",
         ]
       : platform === "ios"
-      ? [copyStep, "用 Safari 打開連結，點「分享」→「加入主畫面」", "打開新的 Rixvia 登入，確認沒問題再刪掉舊的"]
+      ? [
+          "點下方「複製專用連結」，用 Safari 開啟",
+          "點「分享」→「加入主畫面」，登入確認後再刪舊圖示",
+        ]
       : [
-          copyStep,
-          platform === "windows" ? "在「開始」選單對 Rixvia 按右鍵，選「解除安裝」" : "長按主畫面上的 Rixvia，選「解除安裝」",
-          "用原本的瀏覽器打開連結，到設定點「安裝 App」",
+          platform === "windows"
+            ? "在開始選單對 Rixvia 按右鍵 →「解除安裝」（勿勾清除資料）"
+            : "長按主畫面上的 Rixvia →「解除安裝」（勿勾清除資料）",
+          "點下方「複製專用連結」用瀏覽器開啟，進設定點「安裝 App」",
         ];
 
   return (
@@ -112,27 +98,40 @@ export default function HomeIconGuide({ open, platform, moved, iconStyle, iconSr
                 </li>
               ))}
             </ol>
-            <p className={cn("text-xs leading-relaxed", muted)}>
-              {platform === "ios"
-                ? "AI 諮詢紀錄和未登入時的收藏不會帶過去。"
-                : "解除安裝時不要勾選清除資料，才會保持登入。"}
-            </p>
-            {reinstall && (installHere ? (
-              <button type="button" onClick={onInstall} className="w-full h-10 rounded-full cursor-pointer btn-main">
-                <span className="text-xs font-bold">安裝 Rixvia</span>
-              </button>
+            {!reinstall && (
+              <div className={cn("break-all select-all rounded-xl px-3 py-2 text-[11px]", dark ? "bg-white/5 text-zinc-400" : "bg-slate-100 text-slate-600")}>
+                {link}
+              </div>
+            )}
+            {platform === "ios" && (
+              <p className={cn("text-xs leading-relaxed", muted)}>
+                AI 諮詢紀錄和未登入時的收藏不會帶過去。
+              </p>
+            )}
+            {reinstall ? (
+              installHere ? (
+                <button type="button" onClick={onInstall} className="w-full h-10 rounded-full cursor-pointer btn-main">
+                  <span className="text-xs font-bold">安裝 Rixvia</span>
+                </button>
+              ) : (
+                <a href="./?moved=install" target="_blank" rel="noopener" className="w-full h-10 rounded-full flex items-center justify-center btn-main">
+                  <span className="text-xs font-bold">用瀏覽器安裝</span>
+                </a>
+              )
             ) : (
-              <a href="./?moved=install" target="_blank" rel="noopener" className="w-full h-10 rounded-full flex items-center justify-center btn-main">
-                <span className="text-xs font-bold">用瀏覽器安裝</span>
-              </a>
-            ))}
+              <button
+                type="button"
+                onClick={copy}
+                className="w-full h-10 rounded-full bg-brand-accent text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer hover:brightness-110"
+              >
+                {copied ? <Check className="draw w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                <span aria-live="polite">{copied ? "已複製連結" : "複製專用連結"}</span>
+              </button>
+            )}
             {moved && <OffCheck offKey={INSTALL_OFF_KEY} />}
             <button
               onClick={onClose}
-              className={cn(
-                "w-full h-10 rounded-full border text-xs font-bold",
-                dark ? "bg-white/5 border-white/10 hover:bg-white/10" : "bg-white/60 border-slate-200 hover:bg-slate-50",
-              )}
+              className="w-full h-9 rounded-full text-xs font-bold opacity-70 cursor-pointer"
             >
               {moved ? "之後再說" : "關閉"}
             </button>
