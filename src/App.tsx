@@ -61,7 +61,7 @@ import { CHANGELOG } from "./changelog";
 import HomeIconGuide from "./components/HomeIconGuide";
 import HomeIconAsk, { isIconAskOff } from "./components/HomeIconAsk";
 import InstallPrompt, { InstallGuideModal, InstallIconPicker } from "./components/InstallPrompt";
-import { installPlatform, takeMovedPlatform, type IconStyle } from "./lib/homeIcon";
+import { installPlatform, MOVED_PLATFORM, type IconStyle } from "./lib/homeIcon";
 import { EMPTY_FOLDERS, mergeFolders, normalizeFolders, type FavoriteFolders } from "./lib/folders";
 import {
   GROQ_MODEL,
@@ -471,8 +471,6 @@ const retryWithBackoff = async <T = any>(
   }
 };
 
-const MOVED_LATER_KEY = "hmss_moved_later";
-const MOVED_PLATFORM = takeMovedPlatform(MOVED_LATER_KEY); // 從舊網址 /HMSS/ 跳轉過來的已安裝 app
 
 export default function App() {
   const [loading, setLoading] = useState(true);
@@ -2319,10 +2317,6 @@ ${query}`;
         iconSrc={appIconSrc}
         theme={theme}
         onClose={() => setIsIconGuideOpen(false)}
-        onLater={() => {
-          localStorage.setItem(MOVED_LATER_KEY, String(Date.now()));
-          setIsIconGuideOpen(false);
-        }}
       />
 
       <AnimatePresence>

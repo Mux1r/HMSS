@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { IconStyle } from "../lib/homeIcon";
+import { MOVED_INSTALL, MOVED_PLATFORM, type IconStyle } from "../lib/homeIcon";
 import { Download, Share, Smartphone, X } from "lucide-react";
 import { cn } from "../lib/utils";
 import { motion, AnimatePresence } from "motion/react";
@@ -45,6 +45,8 @@ const CONTINUE_KEY = "rixvia_install_continue";
 function readFlag(store: () => Storage, key: string): boolean {
   try { return store().getItem(key) !== null; } catch { return false; }
 }
+
+let movedInstallShown = false; // 從舊網址過來的只帶一次
 
 /** 還沒選過、也不是從帶 ?icon= 的專用連結進來。 */
 function needsIconPick(): boolean {
@@ -160,9 +162,18 @@ export default function InstallPrompt({
   const os = detectInstallOs();
 
   useEffect(() => {
-    if (isStandalone || isIframe || (isDismissedRecently() && !readFlag(() => sessionStorage, CONTINUE_KEY))) {
+    // 從舊網址過來的：舊 app 有自己的重新安裝步驟；其他人一定帶他安裝，之前關過提醒也一樣
+    const skip = MOVED_INSTALL ? movedInstallShown : !!MOVED_PLATFORM || isStandalone || (isDismissedRecently() && !readFlag(() => sessionStorage, CONTINUE_KEY));
+    if (isIframe || skip) {
       setVisible(false);
       return;
+    }
+    if (MOVED_INSTALL) {
+      const t = window.setTimeout(() => {
+        movedInstallShown = true;
+        onPickIcon();
+      }, 800);
+      return () => window.clearTimeout(t);
     }
     if (os === "ios" || os === "android" || hasDeferredPrompt) {
       const t = window.setTimeout(() => (needsIconPick() || readFlag(() => sessionStorage, CONTINUE_KEY) ? onPickIcon() : setVisible(true)), os === "android" && !hasDeferredPrompt ? 4000 : 800); // Android 先等安裝視窗準備好，等不到才教手動步驟
