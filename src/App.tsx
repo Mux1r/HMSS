@@ -2317,7 +2317,7 @@ ${query}`;
         platform={isMovedGuide ? MOVED_PLATFORM : iconGuidePlatform}
         moved={isMovedGuide}
         hasDeferredPrompt={!!deferredPrompt}
-        onInstall={() => { setIsIconGuideOpen(false); handleInstallApp(); }}
+        onInstall={() => { setIsIconGuideOpen(false); setIsInstallPickerOpen(true); }}
         iconStyle={iconStyle}
         iconSrc={appIconSrc}
         theme={theme}

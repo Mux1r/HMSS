@@ -59,7 +59,7 @@ export default function HomeIconGuide({ open, platform, moved, iconStyle, iconSr
   const steps: ReactNode[] =
     reinstall
       ? [
-          hasDeferredPrompt ? "按下面的「安裝 Rixvia」" : "按下面的「用瀏覽器安裝」，再按「用這個圖示安裝」",
+          hasDeferredPrompt ? "按下面的「安裝 Rixvia」，再按「用這個圖示安裝」" : "按下面的「用瀏覽器安裝」，再按「用這個圖示安裝」",
           "打開新的 Rixvia，確認沒問題",
           platform === "windows" ? "在「開始」選單對舊的 Rixvia 按右鍵，選「解除安裝」" : "長按舊的 Rixvia 圖示，選「解除安裝」",
         ]
