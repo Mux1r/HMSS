@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { MOVED_INSTALL, MOVED_PLATFORM, type IconStyle } from "../lib/homeIcon";
+import { ASKED_INSTALL, MOVED_INSTALL, MOVED_PLATFORM, type IconStyle } from "../lib/homeIcon";
 import { Download, Share, Smartphone, X } from "lucide-react";
 import { cn } from "../lib/utils";
 import { motion, AnimatePresence } from "motion/react";
@@ -141,7 +141,7 @@ export default function InstallPrompt({
   useEffect(() => {
     const goOn = readFlag(() => sessionStorage, CONTINUE_KEY); // 選好圖示、重新載入回來，接著裝
     // 只要沒安裝，每次打開都提醒，選了「不再提醒」才停；從舊圖示過來的有自己的重新安裝步驟
-    if (installed || isIframe || (!goOn && (closedNow || isInstallOff() || MOVED_PLATFORM))) {
+    if (installed || isIframe || (!goOn && (closedNow || (isInstallOff() && !ASKED_INSTALL) || MOVED_PLATFORM))) {
       setVisible(false);
       return;
     }
