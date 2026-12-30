@@ -1,4 +1,4 @@
-// Google 登入（Supabase Auth）與帳號資料同步：收藏、Groq AI 金鑰（user_data 資料表，RLS 限本人讀寫）。
+// Google 登入（Supabase Auth，選填）與帳號資料同步：收藏與資料夾（user_data 資料表，RLS 限本人讀寫）。
 
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
@@ -45,6 +45,14 @@ export async function signInWithGoogle(remember: boolean): Promise<void> {
   }
   setDeviceRemembered(remember);
   markEphemeralAccount(!remember);
+  // 切到公用電腦模式時清掉殘留於 localStorage 的舊 auth token，避免干擾本次 session
+  if (!remember) {
+    try {
+      for (const k of Object.keys(localStorage)) {
+        if (k.startsWith("sb-") && k.endsWith("-auth-token")) localStorage.removeItem(k);
+      }
+    } catch {}
+  }
   const { error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: window.location.origin + window.location.pathname },
@@ -59,7 +67,6 @@ export async function signOut(): Promise<void> {
 
 export interface RemoteUserData {
   favorites: string[];
-  groqApiKey: string;
   favoriteFolders: FavoriteFolders | null; // null＝帳號還沒存過資料夾（或資料表還沒加這個欄位）
 }
 
@@ -74,7 +81,6 @@ export async function fetchRemoteUserData(userId: string): Promise<RemoteUserDat
   return data
     ? {
         favorites: (data.favorites as string[]) || [],
-        groqApiKey: (data.groq_api_key as string) || "",
         favoriteFolders: data.favorite_folders ? normalizeFolders(data.favorite_folders) : null,
       }
     : null;
@@ -87,7 +93,6 @@ export async function pushRemoteUserData(
 ): Promise<void> {
   const row: Record<string, unknown> = { user_id: userId, updated_at: new Date().toISOString() };
   if (patch.favorites !== undefined) row.favorites = patch.favorites;
-  if (patch.groqApiKey !== undefined) row.groq_api_key = patch.groqApiKey || null;
   const { error } = await supabase.from("user_data").upsert(row);
   if (error) throw error;
 }

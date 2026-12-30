@@ -1,7 +1,7 @@
-// 「記住這台裝置」：登入時由使用者二選一（公用電腦／個人裝置）。
-//   "1"＝個人裝置：登入狀態與 AI 金鑰存 localStorage，一直保持登入。
-//   其他＝公用電腦或未登入：只存 sessionStorage，關掉分頁就消失。
-// 獨立成檔，讓 groq.ts 不必引入 Supabase client（自我檢查在 Node 裡跑）。
+// 「記住這台裝置」：選填登入時由使用者二選一（公用電腦／個人裝置）。
+//   "1"＝個人裝置：登入狀態存 localStorage，一直保持登入。
+//   其他＝公用電腦或未登入：登入 token 只存 sessionStorage，關掉分頁就消失。
+// 注意：PKCE code-verifier 為一次性暫存，須存於 localStorage 避免 OAuth 重導向時 sessionStorage 遺失導致公用電腦無法登入。
 const REMEMBER_KEY = "hmss_remember_device";
 
 function safeGet(store: () => Storage, key: string): string | null {
@@ -59,12 +59,18 @@ export function consumeStaleEphemeral(): boolean {
 
 const pick = () => (isDeviceRemembered() ? localStorage : sessionStorage);
 
-/** 依「記住這台裝置」決定存哪裡；讀取時兩邊都看，移除兩邊都清。 */
+const isPkceVerifier = (key: string) => key.endsWith("-code-verifier");
+
+/** 依「記住這台裝置」決定存哪裡；PKCE code-verifier 暫存 localStorage（換完 token 即自動刪除），避免跨網域重導向遺失。 */
 export const deviceStorage = {
-  getItem: (key: string) => safeGet(pick, key) ?? safeGet(() => localStorage, key),
+  getItem: (key: string) =>
+    isPkceVerifier(key)
+      ? safeGet(() => localStorage, key) ?? safeGet(() => sessionStorage, key)
+      : safeGet(pick, key) ?? (isDeviceRemembered() ? null : safeGet(() => sessionStorage, key)),
   setItem: (key: string, value: string) => {
     try {
-      pick().setItem(key, value);
+      if (isPkceVerifier(key)) localStorage.setItem(key, value);
+      else pick().setItem(key, value);
     } catch {}
   },
   removeItem: (key: string) => {

@@ -40,21 +40,17 @@ import {
   Copy,
   Check,
   HelpCircle,
-  KeyRound,
   Monitor,
-  Lock,
   Server,
   AlertTriangle,
 } from "lucide-react";
-import ApiKeySetup from "./components/ApiKeySetup";
 import UnlockScreen, { PinForm } from "./components/UnlockScreen";
 import Feedback from "./components/Feedback";
 import FavoritesPage from "./components/FavoritesPage";
 import Tour, { type TourStep } from "./components/Tour";
 import BrandMark from "./components/BrandMark";
 import BrandName from "./components/BrandName";
-import Segment from "./components/Segment";
-import ControlTile, { toneStyle } from "./components/ControlTile";
+import ControlTile from "./components/ControlTile";
 import SettingsCommon from "./components/SettingsCommon";
 import VoiceMicButton from "./components/VoiceMicButton";
 import { isSpeechLabEnabled } from "./lib/speechLab";
@@ -65,18 +61,6 @@ import { installPlatform, JUST_MOVED, MOVED_PLATFORM, type IconStyle } from "./l
 import { isInstallOff, useInstalled } from "./lib/installState";
 import { EMPTY_FOLDERS, mergeFolders, normalizeFolders, type FavoriteFolders } from "./lib/folders";
 import {
-  GROQ_MODEL,
-  GROQ_MODEL_FAST,
-  GroqKeyError,
-  GroqRateLimitError,
-  GUEST_KEY,
-  clearGroqKey,
-  groqChat,
-  groqChatStream,
-  loadGroqKey,
-  saveGroqKey,
-} from "./lib/groq";
-import {
   GMR_PIN_SCREEN,
   GmrPinError,
   clearGmrPin,
@@ -84,11 +68,8 @@ import {
   isGmrPinKept,
   verifyGmrConnection,
   gmrChat,
-  loadAiProvider,
   loadGmrPin,
-  saveAiProvider,
   saveGmrPin,
-  type AiProvider,
 } from "./lib/gmr";
 
 const getDosageColor = (code: string) => {
@@ -206,21 +187,9 @@ const normalizeRoute = (raw: string): string => {
 const TOUR_STEPS: TourStep[] = [
   { target: "search", title: "查藥", body: "打藥名、成分、代碼或症狀。現在先填「頭痛」當例子。" },
   { target: "kg", title: "用症狀找藥", body: "打的是症狀或病名時，按這裡找院內適合的藥。" },
-  { target: "ai", title: "AI 建議", body: "按一下，輸入病人狀況，會建議院內用藥。再按一次回到查藥。" },
-  { target: "settings", title: "設定", body: "登入、收藏、主題、圖示和更新紀錄都在這裡。" },
+  { target: "ai", title: "AI 建議", body: "按一下，輸入病人狀況，會透過院內 GMR 建議院內用藥。再按一次回到查藥。" },
+  { target: "settings", title: "設定", body: "院內 GMR 連線、收藏、主題、圖示和更新紀錄都在這裡。" },
 ];
-
-// 需要登入時的提示文字
-const LOGIN_FOR_FAVORITES = {
-  title: "登入後才能收藏",
-  body: "收藏會存在你的帳號，換電腦也看得到。",
-  dismiss: "先不要",
-};
-const LOGIN_FOR_KEY = {
-  title: "登入後才能設定 AI 金鑰",
-  body: "金鑰會存在你的帳號。沒登入也能用 AI 建議，每小時 3 次。",
-  dismiss: "先不要",
-};
 
 // 兩個模式還沒開始時的介紹：同一套排版（重點色細線、標題、一句說明、範例），只換內容與顏色。
 // 刻意極簡：不用色塊圖示與圓形數字，靠字重、字距與細線分層。
@@ -313,14 +282,15 @@ function GoogleIcon({ className }: { className?: string }) {
   );
 }
 
-// 登入二選一：刻意沒有預設、兩個按鈕一樣大，一定要選「公用電腦」或「個人裝置」才能登入，不會被略過。
+// 登入二選一（選填，僅用於跨裝置同步收藏）。
 function LoginChoice({ onPick }: { onPick: (remember: boolean) => void }) {
   return (
     <div className="w-full">
-      <p className="flex items-center gap-2 px-1 mb-3 text-sm font-bold">
+      <p className="flex items-center gap-2 px-1 mb-1 text-sm font-bold">
         <GoogleIcon className="w-5 h-5 shrink-0" />
-        用 Google 登入
+        Google 帳號同步（選填）
       </p>
+      <p className="px-1 mb-3 text-[11px] opacity-60">不登入就能查藥、收藏與使用院內 GMR AI；登入僅用於跨裝置同步收藏。</p>
       <div className="grid grid-cols-2 gap-2.5">
         <ControlTile kind="pill" icon={<Monitor size={18} />} tone="pink" label="公用電腦" sub="閒置自動登出" onClick={() => onPick(false)} />
         <ControlTile kind="pill" icon={<Smartphone size={18} />} tone="indigo" label="個人裝置" sub="保持登入" onClick={() => onPick(true)} />
@@ -333,9 +303,9 @@ function LoginChoice({ onPick }: { onPick: (remember: boolean) => void }) {
 const HELP_SECTIONS: { title: string; body: string }[] = [
   { title: "查藥", body: "打成分、商品名、中文名或藥品代碼，打開頭幾個字最快。" },
   { title: "用症狀找藥", body: "打症狀或病名，再按「AI 輔助查詢」，會依院內藥品的適應症找藥。" },
-  { title: "AI 建議", body: "按上方的「AI」按鈕，輸入病人狀況。沒登入每小時可以用 3 次。標示「同類替代」或「依 ATC 比對」的不是 AI 原本建議的成分，處方前請自己確認。" },
-  { title: "收藏", body: "登入後點藥品旁的星星，在右上角的設定裡整理。" },
-  { title: "登入", body: "選「公用電腦」的話，關掉分頁或閒置 30 分鐘就會登出。存進帳號的 AI 金鑰，網站管理者看得到。" },
+  { title: "AI 建議", body: "按上方的「AI」按鈕，輸入病人狀況，直接透過院內 GMR 建議院內用藥。標示「同類替代」或「依 ATC 比對」的不是 AI 原本建議的成分，處方前請自己確認。" },
+  { title: "收藏", body: "點藥品旁的星星即可收藏（存於本機），在右上角設定可整理資料夾；選填登入 Google 可跨裝置同步。" },
+  { title: "院內 GMR", body: "院內網路或開啟 Tailscale 自動免密碼連線；院外未開 Tailscale 時可輸入院內存取 PIN。" },
 ];
 
 const SharpStar = ({
@@ -443,42 +413,6 @@ interface FormularyMatch {
   kind: MatchKind;
 }
 
-const retryWithBackoff = async <T = any>(
-  fn: () => Promise<T>,
-  retries = 4,
-  delay = 1000,
-  backoffFactor = 2
-): Promise<T> => {
-  try {
-    return await fn();
-  } catch (error: any) {
-    const isTransientError =
-      error?.status === 429 ||
-      error?.statusCode === 429 ||
-      error?.error?.code === 429 ||
-      error?.status === 503 ||
-      error?.statusCode === 503 ||
-      error?.error?.code === 503 ||
-      (error?.message && (
-        error.message.includes("429") ||
-        error.message.includes("503") ||
-        error.message.toLowerCase().includes("too many requests") ||
-        error.message.toLowerCase().includes("quota") ||
-        error.message.toLowerCase().includes("exhausted") ||
-        error.message.toLowerCase().includes("unavailable") ||
-        error.message.toLowerCase().includes("high demand") ||
-        error.message.toLowerCase().includes("temporary")
-      ));
-
-    if (retries > 0 && isTransientError) {
-      console.warn(`Groq API error (transient). Retrying in ${delay}ms... (${retries} retries left)`);
-      await new Promise((resolve) => setTimeout(resolve, delay));
-      return retryWithBackoff(fn, retries - 1, delay * backoffFactor, backoffFactor);
-    }
-    throw error;
-  }
-};
-
 
 export default function App() {
   const [loading, setLoading] = useState(true);
@@ -515,23 +449,13 @@ const [isSyncing, setIsSyncing] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
   const tourPrevQueryRef = useRef("");
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
-  // 需要登入時跳出的提示（訪客切到 AI、點收藏、點 AI 金鑰）；null＝關閉
-  const [loginPrompt, setLoginPrompt] = useState<{ title: string; body: string; dismiss: string } | null>(null);
-  const [groqApiKey, setGroqApiKey] = useState(loadGroqKey);
-  const [isApiKeySetupOpen, setIsApiKeySetupOpen] = useState(false);
-  const [aiProvider, setAiProvider] = useState<AiProvider>(loadAiProvider);
   const [gmrPin, setGmrPin] = useState(loadGmrPin);
   const [gmrNodeLabel, setGmrNodeLabel] = useState("");
   const [isGmrSetupOpen, setIsGmrSetupOpen] = useState(false);
 
-  const chooseAiProvider = useCallback((next: AiProvider) => {
-    setAiProvider(next);
-    saveAiProvider(next);
-  }, []);
-
   const verifyGmrPin = async (pin: string, keep: boolean) => {
     const { nodeUrl } = await verifyGmrConnection(pin).catch((e) => {
-      throw e instanceof GmrPinError ? e : new Error("連不上院內，請稍後再試或改用 Groq");
+      throw e instanceof GmrPinError ? e : new Error("連不上院內 GMR，請確認院內網路、Tailscale 或存取 PIN");
     });
     saveGmrPin(pin, keep);
     setGmrPin(pin);
@@ -542,10 +466,7 @@ const [isSyncing, setIsSyncing] = useState(false);
     setGmrPin("");
     setGmrNodeLabel("");
   };
-  // Bridge 要 PIN：畫面還沒開放時，只把已經失效的舊 PIN 忘掉
   const askGmrPin = () => (GMR_PIN_SCREEN ? setIsGmrSetupOpen(true) : forgetGmrPin());
-  // 免費額度暫滿時的自動重試倒數秒數（0＝未在等待）
-  const [aiWaitSeconds, setAiWaitSeconds] = useState(0);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(() => (window as any).__installPrompt ?? null);
   const [isInstallGuideOpen, setIsInstallGuideOpen] = useState(false);
   const [isInstallPickerOpen, setIsInstallPickerOpen] = useState(false);
@@ -577,7 +498,6 @@ const [isSyncing, setIsSyncing] = useState(false);
   }, [favoriteFolders]);
 
   const toggleFavorite = (id: string) => {
-    if (!authUser) return setLoginPrompt(LOGIN_FOR_FAVORITES);
     const removing = favorites.includes(id);
     setFavorites((prev) =>
       prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id],
@@ -589,16 +509,14 @@ const [isSyncing, setIsSyncing] = useState(false);
     }
   };
 
-  const isFavorite = (id: string) => !!authUser && favorites.includes(id);
+  const isFavorite = (id: string) => favorites.includes(id);
 
-  // --- Google 登入：收藏與 AI 金鑰綁定帳號 ---
+  // --- Google 登入（選填）：跨裝置同步收藏 ---
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [accountSync, setAccountSync] = useState<"idle" | "syncing" | "synced" | "error">("idle");
   const [accountPullTick, setAccountPullTick] = useState(0);
   const favoritesRef = useRef(favorites);
   favoritesRef.current = favorites;
-  const groqApiKeyRef = useRef(groqApiKey);
-  groqApiKeyRef.current = groqApiKey;
   // 最近一次與雲端一致的收藏（JSON）；null＝尚未完成首次拉取，此時不推送。
   const lastSyncedFavRef = useRef<string | null>(null);
   const foldersRef = useRef(favoriteFolders);
@@ -615,15 +533,7 @@ const [isSyncing, setIsSyncing] = useState(false);
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
 
-  const applyGroqKey = (key: string) => {
-    if (key) saveGroqKey(key);
-    else clearGroqKey();
-    setGroqApiKey(key);
-  };
-
-  // 拉取帳號資料：
-  // - 收藏：這台裝置首次同步時合併本機與雲端，之後以雲端為準。
-  // - AI 金鑰：帳號有金鑰就以帳號為準；帳號沒有而本機有，則把本機金鑰存進帳號。
+  // 拉取帳號資料（收藏與資料夾）：這台裝置首次同步時合併本機與雲端，之後以雲端為準。
   const authUserId = authUser?.id;
   useEffect(() => {
     if (!authUserId) {
@@ -652,15 +562,12 @@ const [isSyncing, setIsSyncing] = useState(false);
           : firstSync
             ? mergeFolders(remoteFolders, foldersRef.current)
             : remoteFolders;
-        const nextKey = remote?.groqApiKey || groqApiKeyRef.current;
 
-        const patch: { favorites?: string[]; groqApiKey?: string } = {};
-        if (JSON.stringify(nextFav) !== JSON.stringify(remote?.favorites ?? null)) patch.favorites = nextFav;
-        if (nextKey && nextKey !== remote?.groqApiKey) patch.groqApiKey = nextKey;
-        if (Object.keys(patch).length > 0) await pushRemoteUserData(authUserId, patch);
+        if (JSON.stringify(nextFav) !== JSON.stringify(remote?.favorites ?? null)) {
+          await pushRemoteUserData(authUserId, { favorites: nextFav });
+        }
         const foldersJson = JSON.stringify(nextFolders);
         if (foldersJson !== JSON.stringify(remoteFolders) && (remoteFolders || nextFolders.folders.length > 0)) {
-          // 資料夾寫入失敗（例如還沒加欄位）不影響收藏同步，只留紀錄
           await pushRemoteFolders(authUserId, nextFolders).catch((e) => console.warn("Folders push failed:", e));
         }
         if (cancelled) return;
@@ -670,7 +577,6 @@ const [isSyncing, setIsSyncing] = useState(false);
         lastSyncedFoldersRef.current = foldersJson;
         setFavorites(nextFav);
         setFavoriteFolders(nextFolders);
-        if (nextKey !== groqApiKeyRef.current) applyGroqKey(nextKey);
         setAccountSync("synced");
       } catch (error) {
         console.error("Account sync failed:", error);
@@ -714,20 +620,6 @@ const [isSyncing, setIsSyncing] = useState(false);
     return () => clearTimeout(timer);
   }, [favoriteFolders, authUserId]);
 
-  // 設定/移除 AI 金鑰：登入中則同步寫回帳號。
-  const updateGroqKey = async (key: string) => {
-    applyGroqKey(key);
-    if (!authUserId) return;
-    setAccountSync("syncing");
-    try {
-      await pushRemoteUserData(authUserId, { groqApiKey: key });
-      setAccountSync("synced");
-    } catch (error) {
-      console.error("API key push failed:", error);
-      setAccountSync("error");
-    }
-  };
-
   const handleGoogleSignIn = async (remember: boolean) => {
     try {
       await signInWithGoogle(remember);
@@ -736,7 +628,7 @@ const [isSyncing, setIsSyncing] = useState(false);
     }
   };
 
-  // 登出：收藏與 AI 金鑰綁定帳號，一併從這台裝置移除（公用電腦不留資料）。
+  // 登出：清除本機帳號同步資料與諮詢紀錄（公用電腦不留資料）。
   const handleSignOut = async (reason?: string) => {
     lastSyncedFavRef.current = null; // 先停止推送，避免清空的收藏被寫回帳號
     lastSyncedFoldersRef.current = null;
@@ -744,11 +636,10 @@ const [isSyncing, setIsSyncing] = useState(false);
     setFavorites([]);
     setFavoriteFolders(EMPTY_FOLDERS);
     setIsFavoritesManagerOpen(false);
-    applyGroqKey("");
     forgetGmrPin();
     setAiHistory([]); // 諮詢內容可能含病人資訊，登出時一併清掉
     setOnlyFavorites(false);
-    setToast({ message: reason || "已登出，收藏、AI 金鑰與諮詢紀錄已從這台裝置移除", type: "info", duration: 6000 });
+    setToast({ message: reason || "已登出，收藏與諮詢紀錄已從這台裝置移除", type: "info", duration: 6000 });
   };
 
   // 公用電腦模式：閒置 30 分鐘自動登出（補「還原分頁」可能把登入狀態帶回來的漏洞）
@@ -1033,19 +924,17 @@ const [isSyncing, setIsSyncing] = useState(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || isTourOpen) return; // 教學自己處理
-      if (loginPrompt) setLoginPrompt(null);
-      else if (isFeedbackOpen) setIsFeedbackOpen(false);
+      if (isFeedbackOpen) setIsFeedbackOpen(false);
       else if (isIconGuideOpen) setIsIconGuideOpen(false);
       else if (isInstallGuideOpen) setIsInstallGuideOpen(false);
       else if (isInstallPickerOpen) setIsInstallPickerOpen(false);
       else if (isHelpOpen) setIsHelpOpen(false);
-      else if (isApiKeySetupOpen) setIsApiKeySetupOpen(false);
       else if (isGmrSetupOpen) setIsGmrSetupOpen(false);
       else setIsSettingsOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isTourOpen, loginPrompt, isFeedbackOpen, isIconGuideOpen, isInstallGuideOpen, isInstallPickerOpen, isHelpOpen, isApiKeySetupOpen, isGmrSetupOpen]);
+  }, [isTourOpen, isFeedbackOpen, isIconGuideOpen, isInstallGuideOpen, isInstallPickerOpen, isHelpOpen, isGmrSetupOpen]);
 
   const [mobileExpanded, setMobileExpanded] = useState(false);
 
@@ -1084,58 +973,6 @@ const [isSyncing, setIsSyncing] = useState(false);
   useEffect(() => {
     document.documentElement.setAttribute("data-mode", isAiMode ? "ai" : "hmss");
   }, [isAiMode]);
-
-  // 使用者自備 Groq 金鑰直連；缺金鑰或金鑰失效時開啟設定引導。
-  // 免費額度暫滿（429）→ 依 Groq 建議秒數倒數後自動重試，最多 2 次；需等太久則直接告知。
-  // 傳入 onText 時改用串流，每收到內容就回呼目前全文。
-  const RATE_LIMIT_MAX_WAIT = 90;
-  // 沒登入又沒自己的金鑰 → 用訪客額度（ai-proxy，每台裝置每小時限次）；登入了就要用自己的金鑰
-  const aiKey = groqApiKey || (authUser ? "" : GUEST_KEY);
-  const callGroq = useCallback(
-    async (body: Record<string, any>, onText?: (full: string) => void): Promise<any> => {
-      for (let attempt = 0; ; attempt++) {
-        try {
-          return onText
-            ? await groqChatStream(aiKey, body, onText)
-            : await groqChat(aiKey, body);
-        } catch (error) {
-          if (error instanceof GroqKeyError) setIsApiKeySetupOpen(true);
-          if (!(error instanceof GroqRateLimitError)) throw error;
-          const wait = error.retryAfter;
-          if (wait > RATE_LIMIT_MAX_WAIT) {
-            const mins = Math.ceil(wait / 60);
-            throw new Error(
-              mins >= 60
-                ? `今日 AI 免費額度已用完，請約 ${Math.ceil(mins / 60)} 小時後再試`
-                : `AI 免費額度暫時用盡，請約 ${mins} 分鐘後再試`,
-            );
-          }
-          if (attempt >= 2) throw new Error("AI 免費額度暫時用盡，請稍後再試");
-          for (let left = wait; left > 0; left--) {
-            setAiWaitSeconds(left);
-            await new Promise((r) => setTimeout(r, 1000));
-          }
-          setAiWaitSeconds(0);
-        }
-      }
-    },
-    [aiKey],
-  );
-
-  // 進入 AI 模式但尚未設定金鑰 → 僅在使用 Groq 引擎時帶出設定引導。
-  useEffect(() => {
-    if (!isAiMode || aiProvider !== "groq" || groqApiKey) return;
-    if (authUser) setIsApiKeySetupOpen(true);
-    // 訪客：每個分頁提醒一次可以登入，不擋著用
-    else if (sessionStorage.getItem("hmss_guest_ai_notice") !== "1") {
-      sessionStorage.setItem("hmss_guest_ai_notice", "1");
-      setLoginPrompt({
-        title: "你現在是訪客",
-        body: "AI 建議可以先用網站提供的額度，每小時可以用 3 次。登入並設定自己的免費 Groq 金鑰，就不受次數限制。",
-        dismiss: "先用訪客額度",
-      });
-    }
-  }, [isAiMode, aiProvider, groqApiKey, authUser]);
 
   // 現行可用且非臨床試驗的院內藥品清單（供 AI 比對與 Grounded RAG 候選檢索共用）
   const activeFormularyMeds = useMemo(
@@ -1656,37 +1493,13 @@ ${query}${chosenDiagnosis ? `\n\n# 醫師選定診斷\n${chosenDiagnosis}` : ""}
 # 病患安全資訊
 ${safetyText}`;
 
-      let latest = "";
-      let lastFlush = 0;
       let fullResponse = "";
-      if (aiProvider === "gmr") {
-        const gmrContext = `# 病患描述\n${query}${chosenDiagnosis ? `\n# 選定診斷\n${chosenDiagnosis}` : ""}${selectedSymptoms.length > 0 ? `\n# 已勾選線索\n${selectedSymptoms.join("、")}` : ""}${followupNote ? `\n# 續問需求\n${followupNote}` : ""}\n# 安全資訊\n${safetyText}`;
-        try {
-          fullResponse = await gmrChat(prompt, gmrContext, gmrPin);
-        } catch (err) {
-          if (err instanceof GmrPinError) askGmrPin();
-          throw err;
-        }
-      } else {
-        fullResponse = await retryWithBackoff<string>(() =>
-          callGroq(
-            {
-              model: GROQ_MODEL,
-              reasoning_effort: "medium",
-              include_reasoning: false,
-              max_completion_tokens: 5000,
-              messages: [{ role: "user", content: prompt }],
-            },
-            (full) => {
-              latest = full;
-              const now = Date.now();
-              if (now - lastFlush > 100) {
-                lastFlush = now;
-                setResponse(latest, "recommending");
-              }
-            },
-          ),
-        );
+      const gmrContext = `# 病患描述\n${query}${chosenDiagnosis ? `\n# 選定診斷\n${chosenDiagnosis}` : ""}${selectedSymptoms.length > 0 ? `\n# 已勾選線索\n${selectedSymptoms.join("、")}` : ""}${followupNote ? `\n# 續問需求\n${followupNote}` : ""}\n# 安全資訊\n${safetyText}`;
+      try {
+        fullResponse = await gmrChat(prompt, gmrContext, gmrPin);
+      } catch (err) {
+        if (err instanceof GmrPinError) askGmrPin();
+        throw err;
       }
       const rec = parseRecommendation(fullResponse);
       if (rec.summary.length === 0 && rec.groups.length === 0 && rec.ddx.length === 0) {
@@ -2386,57 +2199,36 @@ ${safetyText}`;
                   <LoginChoice onPick={handleGoogleSignIn} />
                 )}
 
-                {/* Rix 自己的功能：AI 引擎一大塊（上半開連線或金鑰設定，下半切換），旁邊收藏與藥品資料 */}
+                {/* Rix 自己的功能：院內 GMR、收藏、藥品資料 */}
                 <div className="grid grid-cols-2 gap-2.5">
-                  <div className="tile tile-big row-span-2" style={toneStyle(aiProvider === "gmr" ? "teal" : "pink")}>
-                    <button
-                      disabled={aiProvider === "gmr" && !GMR_PIN_SCREEN}
-                      onClick={() => {
-                        if (aiProvider === "groq" && !authUser) return setLoginPrompt(LOGIN_FOR_KEY);
-                        (aiProvider === "gmr" ? setIsGmrSetupOpen : setIsApiKeySetupOpen)(true);
-                      }}
-                      className="flex items-center gap-2 text-left"
-                    >
-                      <span className="tile-ico">{aiProvider === "gmr" ? <Server size={18} /> : <KeyRound size={18} />}</span>
-                      <span className="tile-text flex-1">
-                        <b>AI 引擎</b>
-                        <small>
-                          {aiProvider === "gmr"
-                            ? gmrNodeLabel || (GMR_PIN_SCREEN && gmrPin ? "已設 PIN" : "自動連線")
-                            : !authUser ? "訪客額度" : groqApiKey ? "金鑰已設定" : "金鑰未設定"}
-                        </small>
-                      </span>
-                      {(aiProvider === "groq" || GMR_PIN_SCREEN) && <ChevronRight size={14} className="shrink-0 opacity-50" />}
-                    </button>
-                    <Segment
-                      label="AI 引擎"
-                      value={aiProvider}
-                      onChange={chooseAiProvider}
-                      options={[
-                        { value: "gmr", label: "院內 GMR", content: "GMR", tone: "teal" },
-                        { value: "groq", label: "Groq", content: "Groq", tone: "pink" },
-                      ]}
-                    />
-                  </div>
-                  {/* 沒登入：加鎖頭，點了跳登入提示（不是點不動，免得以為壞了） */}
                   <ControlTile
                     kind="pill"
-                    icon={authUser ? <SharpStar className={cn("w-[18px] h-[18px]", favorites.length > 0 && "fill-current")} /> : <Lock size={18} />}
+                    icon={<Server size={18} />}
+                    tone="teal"
+                    label="院內 GMR"
+                    sub={gmrNodeLabel || (gmrPin ? "已設 PIN" : "自動連線")}
+                    onClick={() => setIsGmrSetupOpen(true)}
+                  />
+                  <ControlTile
+                    kind="pill"
+                    icon={<SharpStar className={cn("w-[18px] h-[18px]", favorites.length > 0 && "fill-current")} />}
                     tone="gold"
                     label="收藏"
-                    sub={authUser ? `${favorites.length} 項` : "登入後可用"}
-                    onClick={() => (authUser ? (setIsFavoritesManagerOpen(true), setIsSettingsOpen(false)) : setLoginPrompt(LOGIN_FOR_FAVORITES))}
+                    sub={`${favorites.length} 項`}
+                    onClick={() => { setIsFavoritesManagerOpen(true); setIsSettingsOpen(false); }}
                   />
-                  <ControlTile
-                    kind="pill"
-                    icon={isSyncing ? <Loader2 size={18} className="animate-spin" /> : isDataFresh ? <Check size={18} /> : <Database size={18} />}
-                    tone="lime"
-                    label="藥品資料"
-                    sub={importStatus || `${medications.length} 筆`}
-                    title="同步藥品資料"
-                    disabled={isSyncing}
-                    onClick={handleSync}
-                  />
+                  <div className="col-span-2">
+                    <ControlTile
+                      kind="pill"
+                      icon={isSyncing ? <Loader2 size={18} className="animate-spin" /> : isDataFresh ? <Check size={18} /> : <Database size={18} />}
+                      tone="lime"
+                      label="藥品資料"
+                      sub={importStatus || `${medications.length} 筆`}
+                      title="同步藥品資料"
+                      disabled={isSyncing}
+                      onClick={handleSync}
+                    />
+                  </div>
                 </div>
 
                 {/* 四個 app 都相同 */}
@@ -2469,21 +2261,6 @@ ${safetyText}`;
               </div>
             </div>
           </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* 需要登入的提示：訪客切到 AI、點收藏、點 AI 金鑰時跳出；不擋著用，可以按「先不要」 */}
-      <AnimatePresence>
-        {loginPrompt && (
-          <UnlockScreen key="login" mascot={iconStyle === "mascot"} title={loginPrompt.title} note={loginPrompt.body}>
-            <LoginChoice
-              onPick={(remember) => {
-                setLoginPrompt(null);
-                handleGoogleSignIn(remember);
-              }}
-            />
-            <button type="button" className="pin-skip" onClick={() => setLoginPrompt(null)}>{loginPrompt.dismiss}</button>
-          </UnlockScreen>
         )}
       </AnimatePresence>
 
@@ -2829,12 +2606,12 @@ ${safetyText}`;
                                   type="button"
                                   role="switch"
                                   aria-checked={onlyFavorites}
-                                  onClick={() => (authUser ? setOnlyFavorites(!onlyFavorites) : setLoginPrompt(LOGIN_FOR_FAVORITES))}
-                                  className={cn("w-full flex items-center gap-2 p-2 pl-3 rounded-lg border border-[var(--glass-line)] bg-[var(--glass-in)]", !authUser && "opacity-55")}
+                                  onClick={() => setOnlyFavorites(!onlyFavorites)}
+                                  className="w-full flex items-center gap-2 p-2 pl-3 rounded-lg border border-[var(--glass-line)] bg-[var(--glass-in)]"
                                 >
                                   <SharpStar className={cn("w-3 h-3", onlyFavorites ? "fill-amber-500 text-amber-500" : theme === "dark" ? "text-zinc-600" : "text-slate-300")} />
                                   <span className={cn("flex-1 text-left text-xs font-bold", theme === "dark" ? "text-zinc-300" : "text-slate-700")}>
-                                    {authUser ? "僅顯示收藏" : "僅顯示收藏（登入後可用）"}
+                                    僅顯示收藏
                                   </span>
                                   <span className="switch" />
                                 </button>
@@ -3408,7 +3185,7 @@ ${safetyText}`;
                                 setAiQuery(ex);
                                 searchInputRef.current?.focus();
                               }}
-                              note="AI 建議僅供醫療專業人員參考。沒登入每小時可以用 3 次。"
+                              note="透過院內 GMR 提供建議，僅供醫療專業人員參考。"
                             />
                           )}
 
@@ -3481,9 +3258,7 @@ ${safetyText}`;
                                           <div className="flex items-center gap-2 text-sm text-brand-accent/80 px-1 py-2">
                                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
                                             <span className="animate-pulse font-medium">
-                                              {aiWaitSeconds > 0
-                                                ? `免費額度暫滿，${aiWaitSeconds} 秒後自動重試…`
-                                                : "正在拆解臨床問題…"}
+                                              正在分析臨床問題…
                                             </span>
                                           </div>
                                         )}
@@ -4275,11 +4050,6 @@ ${safetyText}`;
                                               {item.ddxResponse ? "↩ 回到鑑別診斷" : "↩ 重新選擇問題"}
                                             </button>
                                           )}
-                                          {hIdx === 0 && isAiLoading && aiWaitSeconds > 0 && (
-                                            <p className="text-[11px] font-bold text-amber-500 px-1">
-                                              免費額度暫滿，{aiWaitSeconds} 秒後自動重試…
-                                            </p>
-                                          )}
                                           {hIdx === 0 && isAiLoading && (
                                             <div
                                               className={cn(
@@ -4706,17 +4476,7 @@ ${safetyText}`;
       </div>
 
 
-      <ApiKeySetup
-        open={isApiKeySetupOpen}
-        theme={theme}
-        currentKey={groqApiKey}
-        onClose={() => setIsApiKeySetupOpen(false)}
-        signedIn={!!authUser}
-        onSave={updateGroqKey}
-        onClear={() => updateGroqKey("")}
-      />
-
-      {/* 院內 GMR 的 PIN：第一次用 AI 被要求時，或從設定的「AI 引擎」打開 */}
+      {/* 院內 GMR 的 PIN：院外未開 Tailscale 被要求時，或從設定的「院內 GMR」打開 */}
       <AnimatePresence>
         {isGmrSetupOpen && (
           <UnlockScreen key="pin" mascot={iconStyle === "mascot"} title={<><BrandName /><small>院內 GMR</small></>}>
@@ -4724,7 +4484,6 @@ ${safetyText}`;
               <div className="flex">
                 <button type="button" className="pin-skip" onClick={() => setIsGmrSetupOpen(false)}>先不要</button>
                 {gmrPin && <button type="button" className="pin-skip" onClick={() => { forgetGmrPin(); setIsGmrSetupOpen(false); }}>清除 PIN</button>}
-                <button type="button" className="pin-skip" onClick={() => { chooseAiProvider("groq"); setIsGmrSetupOpen(false); }}>改用 Groq</button>
               </div>
             </PinForm>
           </UnlockScreen>

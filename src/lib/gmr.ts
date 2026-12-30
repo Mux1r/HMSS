@@ -1,7 +1,4 @@
 // 院內 GMR AI 呼叫（透過 HIS Bridge 叢集：院內直連／Tailscale 免 PIN，院外 Funnel 走 X-OR-PIN）。
-export type AiProvider = "gmr" | "groq";
-
-const PROVIDER_STORAGE = "hmss_ai_provider";
 const PIN_STORAGE = "hmss_his_pin";
 
 export const HIS_CLUSTER_NODES = [
@@ -25,22 +22,8 @@ export class GmrPinError extends Error {
 
 export class GmrConnectError extends Error {}
 
-export function loadAiProvider(): AiProvider {
-  try {
-    const v = localStorage.getItem(PROVIDER_STORAGE);
-    if (v === "groq" || v === "gmr") return v;
-  } catch {}
-  return "gmr";
-}
-
-export function saveAiProvider(provider: AiProvider) {
-  try {
-    localStorage.setItem(PROVIDER_STORAGE, provider);
-  } catch {}
-}
-
-/** 輸入 PIN 的畫面先不出現；之後要用改成 true 就好 */
-export const GMR_PIN_SCREEN = false;
+/** 院外未開 Tailscale 時可輸入院內存取 PIN 連線 GMR（院內或 Tailscale 自動免 PIN） */
+export const GMR_PIN_SCREEN = true;
 
 // PIN：勾了「記住」存 localStorage，沒勾只留到關掉這個分頁。
 export function loadGmrPin(): string {
@@ -89,14 +72,13 @@ export function stripCodeFences(raw: string): string {
 }
 
 function pinErrorFor(status: number, pin: string, serverMsg?: string): GmrPinError {
-  if (!GMR_PIN_SCREEN) return new GmrPinError("院外連不到院內 GMR，請到「設定 → AI 引擎」改用 Groq");
   if (status === 429) {
     return new GmrPinError(serverMsg || "存取密碼錯誤次數過多，請稍後再試", true);
   }
   return new GmrPinError(
     pin.trim()
       ? "PIN 不正確"
-      : "院外使用院內 GMR 需要輸入 PIN",
+      : "院外使用院內 GMR 需要輸入 PIN（院內網路或 Tailscale 免輸入）",
   );
 }
 

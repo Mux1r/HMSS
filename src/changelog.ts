@@ -2,6 +2,14 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "3.36.0",
+    date: "2026-12-30",
+    items: [
+      "移除 Groq 引擎與強制登入限制：AI 建議統一使用院內 GMR，收藏與資料夾不需登入也能直接於本機使用（Google 帳號改為選填跨裝置同步）。",
+      "修正選擇「公用電腦」登入 Google 後因 OAuth PKCE 驗證碼暫存於 sessionStorage 導致無法完成登入的問題。",
+    ],
+  },
+  {
     version: "3.35.1",
     date: "2026-12-30",
     items: ["小修正。"],
