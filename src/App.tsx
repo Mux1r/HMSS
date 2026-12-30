@@ -403,6 +403,7 @@ interface AiHistoryItem {
   selectedSecondary?: string[];
   safety?: SafetyInfo;
   ddxResponse?: string;
+  chosenDiagnosis?: string;
   extraQuestions?: string[];
 }
 
@@ -784,6 +785,15 @@ const [isSyncing, setIsSyncing] = useState(false);
   const [customSymptomInputs, setCustomSymptomInputs] = useState<Record<number, string>>({});
   const [followupInputs, setFollowupInputs] = useState<Record<number, string>>({});
   const [openSafetyFor, setOpenSafetyFor] = useState<Record<number, boolean>>({});
+  const [aiWaitSeconds, setAiWaitSeconds] = useState(0);
+  useEffect(() => {
+    if (!isAiLoading) {
+      setAiWaitSeconds(0);
+      return;
+    }
+    const timer = window.setInterval(() => setAiWaitSeconds((s) => s + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [isAiLoading]);
   const [aiVisibleLimits, setAiVisibleLimits] = useState<
     Record<string, number>
   >({});
@@ -1408,6 +1418,7 @@ const [isSyncing, setIsSyncing] = useState(false);
                 response,
                 phase,
                 ...(opts?.preserveDdx ? { ddxResponse: opts.preserveDdx } : {}),
+                ...(chosenDiagnosis ? { chosenDiagnosis } : {}),
               }
             : it,
         ),
@@ -1578,11 +1589,12 @@ ${safetyText}`;
     const currentRec = parseRecommendation(item.response);
     const preserveDdx =
       currentRec.ddx.length > 0 && currentRec.groups.length === 0 ? item.response : item.ddxResponse;
+    const resolvedDiagnosis = extraOpts?.chosenDiagnosis ?? item.chosenDiagnosis;
     runAdaptiveConsult(timestamp, item.query, {
       selectedSymptoms: item.selectedSecondary || [],
       safety: item.safety,
       forceRecommend: true,
-      chosenDiagnosis: extraOpts?.chosenDiagnosis,
+      chosenDiagnosis: resolvedDiagnosis,
       followupNote: extraOpts?.followupNote,
       preserveDdx,
     });
@@ -1596,7 +1608,8 @@ ${safetyText}`;
     if (!item) return;
     setFollowupInputs((prev) => ({ ...prev, [timestamp]: "" }));
     const nextTimestamp = Date.now();
-    const combinedQuery = `${item.query}（續問：${note}）`;
+    const baseLabel = item.chosenDiagnosis ? `${item.query} → ${item.chosenDiagnosis}` : item.query;
+    const combinedQuery = `${baseLabel}（續問：${note}）`;
     setAiHistory((prev) =>
       [
         {
@@ -1606,6 +1619,7 @@ ${safetyText}`;
           phase: "recommending" as const,
           selectedSecondary: item.selectedSecondary || [],
           safety: item.safety,
+          chosenDiagnosis: item.chosenDiagnosis,
         },
         ...prev,
       ].slice(0, 20),
@@ -1614,6 +1628,7 @@ ${safetyText}`;
       selectedSymptoms: item.selectedSecondary || [],
       safety: item.safety,
       forceRecommend: true,
+      chosenDiagnosis: item.chosenDiagnosis,
       followupNote: note,
     });
   };
@@ -4053,12 +4068,27 @@ ${safetyText}`;
                                           {hIdx === 0 && isAiLoading && (
                                             <div
                                               className={cn(
-                                                "flex items-center gap-3 text-brand-accent font-bold animate-pulse tracking-widest text-[10px] uppercase px-4 py-2.5 rounded-xl border mt-1.5",
+                                                "flex flex-col gap-2 text-brand-accent font-semibold text-xs px-3.5 py-2.5 rounded-xl border mt-1.5",
                                                 theme === "dark"
                                                   ? "bg-white/[0.03] border-white/5"
                                                   : "bg-slate-50 border-slate-100 shadow-sm",
                                               )}
                                             >
+                                              <div className="flex items-center justify-between gap-2">
+                                                <span className="inline-flex items-center gap-1.5">
+                                                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                                                  <span>
+                                                    {aiWaitSeconds >= 6
+                                                      ? "正在向院內 GMR 查詢並比對現行藥庫…"
+                                                      : "正在查詢院內 GMR 並比對藥庫…"}
+                                                  </span>
+                                                </span>
+                                                {aiWaitSeconds >= 2 && (
+                                                  <span className="font-mono text-[11px] opacity-65 tabular-nums shrink-0">
+                                                    {aiWaitSeconds}s
+                                                  </span>
+                                                )}
+                                              </div>
                                               <div
                                                 className={cn(
                                                   "w-full h-1 rounded-full overflow-hidden",
