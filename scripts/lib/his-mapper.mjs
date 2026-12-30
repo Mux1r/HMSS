@@ -583,3 +583,10 @@ export function formatDiffMarkdown(diff, meta) {
   }
   return lines.join('\n');
 }
+
+/** 解析同步用 Supabase 連線環境變數（相容 SERVICE_ROLE_KEY / SUPABASE_SERVICE_ROLE_KEY 與 VITE_SUPABASE_URL） */
+export function resolveSyncCredentials(env = {}) {
+  const supabaseUrl = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim();
+  const serviceRoleKey = (env.SERVICE_ROLE_KEY || env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  return { supabaseUrl, serviceRoleKey };
+}

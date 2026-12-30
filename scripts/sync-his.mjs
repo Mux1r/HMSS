@@ -10,8 +10,8 @@
  *   node scripts/sync-his.mjs --no-mdb                # 略過讀取 temp\local\dg.MDB
  *
  * 環境變數（勿寫死或提交至 Git，可放本機 .env.sync 或系統環境變數）：
- *   SUPABASE_URL
- *   SERVICE_ROLE_KEY
+ *   SUPABASE_URL（或沿用 .env 的 VITE_SUPABASE_URL）
+ *   SERVICE_ROLE_KEY（或 SUPABASE_SERVICE_ROLE_KEY）
  */
 
 import { existsSync } from 'node:fs';
@@ -27,6 +27,7 @@ import {
   computeSyncDiff,
   formatDiffMarkdown,
   learnCodeLookup,
+  resolveSyncCredentials,
 } from './lib/his-mapper.mjs';
 
 const execFileAsync = promisify(execFile);
@@ -192,17 +193,17 @@ async function main() {
   );
 
   // 連接 Supabase（正式模式必需；dry-run 若有設定環境變數也會拉取既有資料做真實 diff）
-  const { SUPABASE_URL, SERVICE_ROLE_KEY } = process.env;
+  const { supabaseUrl, serviceRoleKey } = resolveSyncCredentials(process.env);
   let supabase = null;
   let existingRows = [];
 
-  if (SUPABASE_URL && SERVICE_ROLE_KEY) {
-    supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+  if (supabaseUrl && serviceRoleKey) {
+    supabase = createClient(supabaseUrl, serviceRoleKey);
     console.log('🔄 讀取 Supabase 現有 medications 以進行合併與差異比對...');
     existingRows = await fetchExistingMedications(supabase);
     console.log(`   Supabase 現有 ${existingRows.length} 筆`);
   } else if (!opts.dryRun) {
-    console.error('❌ 正式同步需要環境變數 SUPABASE_URL 與 SERVICE_ROLE_KEY（可設於 .env.sync，切勿提交 Git）');
+    console.error('❌ 正式同步需要環境變數 SUPABASE_URL（或 VITE_SUPABASE_URL）與 SERVICE_ROLE_KEY（或 SUPABASE_SERVICE_ROLE_KEY），可設於 .env.sync，切勿提交 Git');
     console.error('   若只想先離線預覽解析結果，請加上 --dry-run');
     process.exit(1);
   } else {

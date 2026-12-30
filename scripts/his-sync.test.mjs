@@ -14,6 +14,7 @@ import {
   learnCodeLookup,
   mapHisStatus,
   mergeWithExisting,
+  resolveSyncCredentials,
 } from './lib/his-mapper.mjs';
 
 // 1. 狀態與代碼輔助函式
@@ -156,5 +157,20 @@ const diff = computeSyncDiff(
 assert.equal(diff.added.length, 1);
 assert.equal(diff.statusChanged.length, 1);
 assert.equal(diff.needsKgUpdate, true);
+
+// 6. 環境變數名稱相容（SERVICE_ROLE_KEY / SUPABASE_SERVICE_ROLE_KEY 與 VITE_SUPABASE_URL）
+assert.deepEqual(
+  resolveSyncCredentials({ VITE_SUPABASE_URL: 'https://demo.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'svc-1' }),
+  { supabaseUrl: 'https://demo.supabase.co', serviceRoleKey: 'svc-1' },
+);
+assert.deepEqual(
+  resolveSyncCredentials({
+    SUPABASE_URL: 'https://primary.supabase.co',
+    VITE_SUPABASE_URL: 'https://fallback.supabase.co',
+    SERVICE_ROLE_KEY: 'svc-primary',
+    SUPABASE_SERVICE_ROLE_KEY: 'svc-fallback',
+  }),
+  { supabaseUrl: 'https://primary.supabase.co', serviceRoleKey: 'svc-primary' },
+);
 
 console.log('his-sync helpers: all assertions passed ✓');
