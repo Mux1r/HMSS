@@ -44,6 +44,7 @@ import {
   Monitor,
   Lock,
   Server,
+  AlertTriangle,
 } from "lucide-react";
 import ApiKeySetup from "./components/ApiKeySetup";
 import UnlockScreen, { PinForm } from "./components/UnlockScreen";
@@ -154,6 +155,7 @@ const ROUTE_FORM_LETTERS: Record<string, string[]> = {
   針劑: ["I"],
   外用: ["E", "K", "W"],
   眼用: ["O"],
+  耳用: ["S"],
   吸入: ["S"],
   栓劑: ["R", "V"],
   貼片: ["P"],
@@ -183,8 +185,9 @@ const ROUTE_ALIASES: [RegExp, string][] = [
   [/針劑|注射|靜脈|靜注|肌肉?注射|肌注|點滴|輸注|IV|IM|injection/i, "針劑"],
   [/口服|內服|PO|oral|錠|膠囊|糖漿|口含/i, "口服"],
   [/外用|局部|塗抹|凝膠|軟膏|乳膏|藥膏|洗劑|gel|cream|ointment|topical/i, "外用"],
-  [/眼用|眼|耳用|滴眼|點眼/i, "眼用"],
-  [/吸入|噴霧|噴劑|inhal|spray|nebuli/i, "吸入"],
+  [/耳用|耳滴|點耳|滴耳|\botic\b|\bear\b/i, "耳用"],
+  [/眼用|眼|點眼|滴眼|\bophth|\beye\b/i, "眼用"],
+  [/吸入|噴霧|噴劑|鼻噴|鼻用|inhal|spray|nebuli|nasal/i, "吸入"],
   [/栓劑|塞劑|肛門|陰道|直腸|suppos/i, "栓劑"],
   [/貼片|貼劑|穿皮|經皮|patch|transderm/i, "貼片"],
 ];
@@ -373,12 +376,15 @@ import { consumeStaleEphemeral, isDeviceRemembered } from "./lib/device";
 // 開啟時判斷一次：上一位在公用電腦沒登出（關分頁／關瀏覽器）→ 不載入他留下的收藏與 AI 紀錄。
 const STALE_EPHEMERAL = consumeStaleEphemeral();
 import { cn } from "./lib/utils";
-import { MEDICAL_ALIASES, MECHANISM_ATC, isSymptomQuery, mechanismKey } from "./lib/medicalKeywords";
+import { MEDICAL_ALIASES, MECHANISM_ATC, SYMPTOM_INDICATIONS, isSymptomQuery, mechanismKey } from "./lib/medicalKeywords";
 import {
   atcMatches,
   diffMedications,
+  inferMedRoutes,
   ingredientMatches,
+  isClinicalTrialDrug,
   isPediatricContext,
+  normalizeIngredient,
   parseRecommendation,
   type DrugRec,
 } from "./lib/formulary";
@@ -426,10 +432,12 @@ interface AiHistoryItem {
   secondaryProblems?: string[];
   selectedSecondary?: string[];
   safety?: SafetyInfo;
+  ddxResponse?: string;
+  extraQuestions?: string[];
 }
 
 // AI 建議藥物對到的院內品項，與比對依據（見 findFormularyMatches）。
-type MatchKind = "name" | "atc" | "class";
+type MatchKind = "code" | "name" | "atc" | "class" | "other_route";
 interface FormularyMatch {
   med: Medication;
   kind: MatchKind;
@@ -869,9 +877,9 @@ const [isSyncing, setIsSyncing] = useState(false);
     }
     loadAiHistory<AiHistoryItem>().then((stored) => {
       const restored = stored
-        .filter((it) => it.phase !== "decomposing")
+        .filter((it) => it.phase !== "decomposing" && !(it.phase === "recommending" && !it.response.trim()))
         .map((it) =>
-          it.phase === "recommending" ? { ...it, phase: "selecting" as const, response: "" } : it,
+          it.phase === "recommending" ? { ...it, phase: "done" as const } : it,
         );
       // 載入完成前若已有新諮詢，新諮詢在前。
       setAiHistory((prev) => [...prev, ...restored].slice(0, 20));
@@ -881,8 +889,10 @@ const [isSyncing, setIsSyncing] = useState(false);
   useEffect(() => {
     if (aiHistoryLoadedRef.current) saveAiHistory(aiHistory);
   }, [aiHistory]);
-  // 各筆對話的「其他伴隨症狀」自填輸入暫存
+  // 各筆對話的「其他伴隨症狀」自填輸入暫存、續問輸入暫存、安全條件展開狀態
   const [customSymptomInputs, setCustomSymptomInputs] = useState<Record<number, string>>({});
+  const [followupInputs, setFollowupInputs] = useState<Record<number, string>>({});
+  const [openSafetyFor, setOpenSafetyFor] = useState<Record<number, boolean>>({});
   const [aiVisibleLimits, setAiVisibleLimits] = useState<
     Record<string, number>
   >({});
@@ -1127,48 +1137,36 @@ const [isSyncing, setIsSyncing] = useState(false);
     }
   }, [isAiMode, aiProvider, groqApiKey, authUser]);
 
-  // 依成分名與 ATC 碼比對院內藥庫（不使用模糊相似度，避免配到名稱相近的別種藥）。
+  // 現行可用且非臨床試驗的院內藥品清單（供 AI 比對與 Grounded RAG 候選檢索共用）
+  const activeFormularyMeds = useMemo(
+    () => medications.filter((m) => !isMedicationInactive(m) && !isClinicalTrialDrug(m)),
+    [medications],
+  );
+
+  // 依藥品碼、成分名與 ATC 碼比對院內藥庫（不使用模糊相似度，避免配到名稱相近的別種藥）。
   // 每筆結果標示比對依據：
-  //   name  — 成分名確認相同（含同藥異名、鹽類/寫法差異）
-  //   atc   — 僅 ATC 7 碼相同、成分名對不上（多為命名差異，須確認）
-  //   class — 院內無此成分，改列同類（ATC 前 5 碼）品項，屬替代而非原建議
-  // 再依給藥途徑篩劑型、排序、去重，上限 FORMULARY_MATCH_CAP 筆。
+  //   code        — AI 直接從院內候選清單選出的確切藥品碼（經成分/ATC 雙重確認）
+  //   name        — 成分名確認相同（含同藥異名、鹽類/酯類/水合物/複方順序差異）
+  //   other_route — 院內有同成分但無 AI 指定途徑（明確標示其他劑型，而非誤報「院內無此品項」）
+  //   atc         — 僅 ATC 7 碼相同、成分名對不上（多為命名差異，須確認）
+  //   class       — 院內無此成分，改列同類（ATC 前 5 碼）品項，屬替代而非原建議
+  // 再依多特徵給藥途徑推導（ATC + 藥名關鍵字 + 首字母）篩選劑型、排序、去重，上限 FORMULARY_MATCH_CAP 筆。
   const FORMULARY_MATCH_CAP = 8;
   const findFormularyMatches = (
     atcCode: string,
     ingredient: string,
     route: string | undefined,
     allowLiquid: boolean,
+    preferredCode?: string,
   ): FormularyMatch[] => {
     const letterOf = (m: Medication) => (m.code?.charAt(0) || "").toUpperCase();
     const nameHit = (m: Medication) =>
-      ingredientMatches([m.component, m.genericName, m.chineseName, m.brandName], ingredient);
+      ingredientMatches([m.component, m.genericName, m.chineseName, m.brandName, m.bagLabelName], ingredient);
 
-    // 1. 建立候選池（僅從現行啟用藥中推薦，排除已停用／暫停／歷史品項）：
-    //    成分名與 ATC 一致者最優先，其次成分名，再其次 ATC，最後同類。
-    const activeMeds = medications.filter((m) => !isMedicationInactive(m));
+    const activeMeds = activeFormularyMeds;
     const atc = (atcCode || "").trim().toUpperCase();
-    const atcPool = atc.length >= 7 ? activeMeds.filter((m) => atcMatches(m.atcCode, atc)) : [];
-    const namePool = activeMeds.filter(nameHit);
-    const both = atcPool.filter(nameHit);
-    let candidates: Medication[];
-    let kind: MatchKind;
-    if (both.length > 0) {
-      candidates = both;
-      kind = "name";
-    } else if (namePool.length > 0) {
-      candidates = namePool;
-      kind = "name";
-    } else if (atcPool.length > 0) {
-      candidates = atcPool;
-      kind = "atc";
-    } else if (atc.length >= 5) {
-      candidates = activeMeds.filter((m) => atcMatches(m.atcCode, atc.slice(0, 5)));
-      kind = "class";
-    } else {
-      return [];
-    }
-    if (candidates.length === 0) return [];
+    const r = normalizeRoute(route || "");
+    const isSystemic = r === "口服" || r === "針劑";
 
     // 非兒科 → 有非液劑替代時，剔除藥水/糖漿（液劑為唯一選擇時仍保留）。
     const demoteLiquid = (list: Medication[]): Medication[] => {
@@ -1177,8 +1175,31 @@ const [isSyncing, setIsSyncing] = useState(false);
       return nonLiquid.length > 0 ? nonLiquid : list;
     };
 
-    // 去重（依藥品碼）並截斷
-    const finalize = (list: Medication[]): FormularyMatch[] => {
+    const routeRank = (m: Medication, targetRoute: string): number => {
+      const inferred = inferMedRoutes(m);
+      const wantLetters = ROUTE_FORM_LETTERS[targetRoute] || [];
+      const letterIdx = wantLetters.indexOf(letterOf(m));
+      const exactRoute = inferred.includes(targetRoute);
+      if (exactRoute) return letterIdx >= 0 ? letterIdx : 50;
+      if (isSystemic && (inferred.includes("口服") || inferred.includes("針劑"))) return 100 + (letterIdx >= 0 ? letterIdx : 50);
+      return 999;
+    };
+
+    const filterByRoute = (list: Medication[], targetRoute: string): Medication[] => {
+      if (!targetRoute) {
+        return [...list].sort((a, b) => formPrefScore(b.code) - formPrefScore(a.code));
+      }
+      const matched = list.filter((m) => {
+        const inferred = inferMedRoutes(m);
+        if (targetRoute === "口服" || targetRoute === "針劑") {
+          return inferred.includes("口服") || inferred.includes("針劑");
+        }
+        return inferred.includes(targetRoute);
+      });
+      return matched.sort((a, b) => routeRank(a, targetRoute) - routeRank(b, targetRoute));
+    };
+
+    const finalize = (list: Medication[], kind: MatchKind): FormularyMatch[] => {
       const seen = new Set<string>();
       const out: FormularyMatch[] = [];
       for (const m of list) {
@@ -1192,34 +1213,157 @@ const [isSyncing, setIsSyncing] = useState(false);
       return out;
     };
 
-    // 2. 依臨床途徑過濾並排序劑型
-    const r = normalizeRoute(route || "");
-    if (r) {
-      const wantLetters = ROUTE_FORM_LETTERS[r] || [];
-      const isSystemic = r === "口服" || r === "針劑";
-      // 全身性途徑：僅接受全身性劑型；其他途徑：僅接受該途徑劑型。
-      // 避免把全身性疾病錯配到外用劑型（如膽囊炎配到 MetroGel 外用凝膠）。
-      const pool = candidates.filter((m) =>
-        isSystemic
-          ? SYSTEMIC_FORM_LETTERS.has(letterOf(m))
-          : wantLetters.includes(letterOf(m)),
-      );
-      if (pool.length === 0) return []; // 院內無對應途徑品項 → 標示「院內無此品項」
-      // 依 wantLetters 的臨床偏好順序排（口服優先於針劑；同途徑內錠劑/膠囊優先於藥水/糖漿）。
-      const rank = (m: Medication) => {
-        const i = wantLetters.indexOf(letterOf(m));
-        return i === -1 ? 999 : i;
-      };
-      return finalize(demoteLiquid([...pool].sort((a, b) => rank(a) - rank(b))));
+    const atcPool = atc.length >= 7 ? activeMeds.filter((m) => atcMatches(m.atcCode, atc)) : [];
+    const namePool = activeMeds.filter(nameHit);
+    const both = atcPool.filter(nameHit);
+
+    // 0. Grounded RAG 精確藥品碼：須為院內現行非試驗藥，且與成分名或 ATC 至少其一相符（防止幻覺代碼）
+    if (preferredCode) {
+      const pc = preferredCode.trim().toUpperCase();
+      const exactMed = activeMeds.find((m) => (m.code || "").trim().toUpperCase() === pc);
+      if (exactMed && (!ingredient || nameHit(exactMed) || (atc.length >= 5 && atcMatches(exactMed.atcCode, atc)))) {
+        const extras = filterByRoute(namePool, r).filter((m) => m.code !== exactMed.code);
+        return finalize(demoteLiquid([exactMed, ...extras]), "code");
+      }
     }
 
-    // AI 未指定途徑 → 仍依劑型偏好排：全身性(口服/針劑)優先於局部劑型。
-    return finalize(
-      demoteLiquid(
-        [...candidates].sort((a, b) => formPrefScore(b.code) - formPrefScore(a.code)),
-      ),
-    );
+    // 1. 優先順序（每層先過途徑篩選，both 篩空時退回 namePool，不直接丟棄 namePool！）
+    const bothRouted = filterByRoute(both, r);
+    if (bothRouted.length > 0) return finalize(demoteLiquid(bothRouted), "name");
+
+    const nameRouted = filterByRoute(namePool, r);
+    if (nameRouted.length > 0) return finalize(demoteLiquid(nameRouted), "name");
+
+    const atcRouted = filterByRoute(atcPool, r);
+    if (atcRouted.length > 0) return finalize(demoteLiquid(atcRouted), "atc");
+
+    // 院內確實有此成分，但沒有 AI 指定的給藥途徑 → 顯示「院內同成分其他劑型」而非誤報無此品項
+    if (namePool.length > 0) {
+      const sorted = [...namePool].sort((a, b) => formPrefScore(b.code) - formPrefScore(a.code));
+      return finalize(demoteLiquid(sorted), "other_route");
+    }
+
+    if (atc.length >= 5) {
+      const classPool = activeMeds.filter((m) => atcMatches(m.atcCode, atc.slice(0, 5)));
+      const classRouted = filterByRoute(classPool, r);
+      if (classRouted.length > 0) return finalize(demoteLiquid(classRouted), "class");
+    }
+
+    return [];
   };
+
+  // Grounded RAG 本地候選藥檢索：在送進 AI 前，先從院內現行藥庫撈出最相關的 25–35 筆品項供 AI 優先選用。
+  const retrieveFormularyCandidates = useCallback(
+    (queryText: string, maxCount = 30): Medication[] => {
+      const q = (queryText || "").trim();
+      if (!q || activeFormularyMeds.length === 0) return [];
+      const qLower = q.toLowerCase();
+
+      // 常見臨床診斷/症狀 → 相關 ATC 前綴與關鍵字（確保常見門診與值班情境一定能帶出院內主力藥）
+      const CLINICAL_HINTS: [RegExp, string[], string[]][] = [
+        [/鼻竇炎|中耳炎|扁桃腺|咽喉炎|呼吸道感染|牙痛|牙周/i, ["J01CR", "J01DC", "J01FA", "J01MA", "R01AD", "M01A", "N02BE"], ["amoxicillin", "clavulanate", "cefuroxime", "azithromycin", "mometasone"]],
+        [/外耳炎|耳痛|耳滴|耳朵/i, ["S02AA", "S02CA", "J01CR", "M01A", "N02BE"], ["ofloxacin", "ciprofloxacin", "ear", "otic", "耳"]],
+        [/肺炎|cap|下呼吸道|支氣管/i, ["J01CR", "J01DD", "J01FA", "J01MA", "J01AA", "R05C"], ["amoxicillin", "ceftriaxone", "levofloxacin", "moxifloxacin", "azithromycin", "doxycycline"]],
+        [/泌尿道|膀胱炎|腎盂腎炎|uti|頻尿|解尿痛/i, ["J01DB", "J01DD", "J01EE", "J01MA", "J01XE", "G04BD"], ["cefazolin", "cefalexin", "ciprofloxacin", "levofloxacin", "sulfamethoxazole", "fosfomycin"]],
+        [/蜂窩性組織炎|傷口感染|皮膚感染|膿瘍/i, ["J01DB", "J01CF", "J01CR", "J01FF", "J01XA"], ["cefazolin", "cefalexin", "oxacillin", "clindamycin", "vancomycin", "amoxicillin"]],
+        [/過敏性鼻炎|鼻塞|流鼻水|打噴嚏|蕁麻疹|皮膚癢|過敏/i, ["R06AE", "R06AX", "R01AD", "R03DC", "R01BA"], ["cetirizine", "levocetirizine", "fexofenadine", "loratadine", "mometasone", "fluticasone", "montelukast"]],
+        [/氣喘|哮喘|copd|肺阻塞|喘|支氣管痙攣/i, ["R03AC", "R03AK", "R03AL", "R03BA", "R03BB", "H02AB"], ["salbutamol", "budesonide", "formoterol", "tiotropium", "prednisolone", "methylprednisolone"]],
+        [/咳嗽|有痰|化痰|乾咳/i, ["R05CB", "R05DA", "R05DB", "R05FA"], ["acetylcysteine", "ambroxol", "bromhexine", "dextromethorphan", "codeine"]],
+        [/胃食道逆流|gerd|胃潰瘍|胃痛|火燒心|胃酸|消化不良/i, ["A02BC", "A02BA", "A02BX", "A03FA"], ["omeprazole", "esomeprazole", "pantoprazole", "lansoprazole", "famotidine", "sucralfate", "mosapride"]],
+        [/噁心|嘔吐|想吐|頭暈|眩暈|暈眩|梅尼爾|bppv/i, ["A04AA", "A03FA", "N07CA", "R06AA", "R06AE"], ["metoclopramide", "ondansetron", "betahistine", "diphenidol", "meclizine", "cinnarizine", "dimenhydrinate"]],
+        [/腹瀉|拉肚子|腸胃炎/i, ["A07DA", "A07BC", "A07FA", "A03BB"], ["loperamide", "diosmectite", "kaolin", "hyoscine"]],
+        [/便秘|解便困難/i, ["A06AB", "A06AD", "A06AG"], ["sennoside", "magnesium oxide", "lactulose", "bisacodyl"]],
+        [/痛風|高尿酸|尿酸/i, ["M04AA", "M04AB", "M04AC", "M01A", "H02AB"], ["colchicine", "allopurinol", "febuxostat", "benzbromarone", "etoricoxib", "naproxen"]],
+        [/高血壓|血壓高|htn/i, ["C08CA", "C09CA", "C09AA", "C07AB", "C03AA"], ["amlodipine", "valsartan", "losartan", "bisoprolol", "hydrochlorothiazide"]],
+        [/糖尿病|高血糖|血糖高|dm/i, ["A10BA", "A10BH", "A10BK", "A10BJ", "A10BB"], ["metformin", "empagliflozin", "dapagliflozin", "sitagliptin", "linagliptin", "glimepiride"]],
+        [/高血脂|膽固醇|三酸甘油酯/i, ["C10AA", "C10AX", "C10AB"], ["atorvastatin", "rosuvastatin", "pitavastatin", "ezetimibe", "fenofibrate"]],
+        [/發燒|退燒|止痛|頭痛|偏頭痛|肌肉痛|關節痛|疼痛|牙痛/i, ["N02BE", "M01AE", "M01AH", "M01AB", "N02AX", "N02CC"], ["acetaminophen", "ibuprofen", "naproxen", "celecoxib", "etoricoxib", "diclofenac", "tramadol", "sumatriptan"]],
+        [/失眠|睡不著|焦慮/i, ["N05CF", "N05CD", "N05BA", "N06AX"], ["zolpidem", "zopiclone", "eszopiclone", "lorazepam", "alprazolam", "trazodone"]],
+        [/帶狀皰疹|皰疹|水痘|唇皰疹/i, ["J05AB", "N03AX", "N02BE"], ["valacyclovir", "acyclovir", "famciclovir", "pregabalin", "gabapentin"]],
+        [/香港腳|足癬|黴菌|念珠菌|陰道炎/i, ["D01AC", "D01AE", "J02AC", "G01AF"], ["clotrimazole", "ketoconazole", "terbinafine", "fluconazole", "nystatin"]],
+        [/濕疹|皮膚炎|異位性|汗皰疹/i, ["D07AA", "D07AB", "D07AC", "R06AE"], ["hydrocortisone", "betamethasone", "mometasone", "clobetasol", "fluticasone"]],
+        [/結膜炎|乾眼|紅眼|眼睛/i, ["S01AA", "S01AE", "S01GX", "S01XA"], ["levofloxacin", "ofloxacin", "tobramycin", "olopatadine", "hyaluronate"]],
+      ];
+
+      const atcPrefixes = new Set<string>();
+      const terms = new Set<string>();
+
+      // 1. 臨床條件對照
+      for (const [re, prefixes, words] of CLINICAL_HINTS) {
+        if (re.test(q)) {
+          prefixes.forEach((p) => atcPrefixes.add(p));
+          words.forEach((w) => terms.add(w.toLowerCase()));
+        }
+      }
+      // 2. 既有醫療縮寫與症狀適應症表
+      for (const [k, vals] of Object.entries(SYMPTOM_INDICATIONS)) {
+        if (q.includes(k)) vals.forEach((v) => terms.add(v.toLowerCase()));
+      }
+      for (const [k, vals] of Object.entries(MEDICAL_ALIASES)) {
+        if (new RegExp(`\\b${k}\\b`, "i").test(qLower)) vals.forEach((v) => terms.add(v.toLowerCase()));
+      }
+      for (const [k, prefixes] of Object.entries(MECHANISM_ATC)) {
+        if (new RegExp(`\\b${k}\\b`, "i").test(qLower)) prefixes.forEach((p) => atcPrefixes.add(p));
+      }
+      // 3. 切出查詢詞（英文單字 >= 3 字元、中文 2–4 字詞段）
+      for (const part of q.split(/[\s,，。；;、()（）/:：+＋]+/)) {
+        const p = part.trim();
+        if (!p) continue;
+        if (/^[a-z0-9-]+$/i.test(p)) {
+          if (p.length >= 3) terms.add(p.toLowerCase());
+        } else if (p.length >= 2) {
+          terms.add(p.toLowerCase());
+          // 擷取常見 2–3 字中文子詞以命中適應症文字
+          if (p.length > 4) {
+            for (let i = 0; i <= p.length - 2 && terms.size < 40; i++) {
+              const sub2 = p.slice(i, i + 2);
+              if (/^[\u4e00-\u9fff]{2}$/.test(sub2)) terms.add(sub2);
+            }
+          }
+        }
+      }
+
+      const termList = Array.from(terms);
+      const prefixList = Array.from(atcPrefixes);
+
+      const scored: { med: Medication; score: number }[] = [];
+      for (const m of activeFormularyMeds) {
+        let score = 0;
+        const atc = (m.atcCode || "").toUpperCase();
+        for (const p of prefixList) {
+          if (atc.startsWith(p)) score += p.length >= 5 ? 12 : 8;
+        }
+        const ind = (m.indications || "").toLowerCase();
+        const names = [m.genericName, m.component, m.brandName, m.chineseName, m.pharmacologicalClass]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        for (const t of termList) {
+          if (names.includes(t)) score += t.length >= 4 ? 10 : 5;
+          else if (ind.includes(t)) score += t.length >= 3 ? 6 : 3;
+        }
+        if (score > 0) {
+          score += formPrefScore(m.code) / 200; // 同分時優先常用口服/針劑
+          scored.push({ med: m, score });
+        }
+      }
+      scored.sort((a, b) => b.score - a.score);
+
+      // 依成分去重（同一成分最多留 2 種劑型，避免 10 種劑量的同一顆藥塞滿候選清單）
+      const out: Medication[] = [];
+      const ingCount = new Map<string, number>();
+      for (const { med } of scored) {
+        const key = normalizeIngredient(med.genericName || med.component || med.brandName || med.code) || med.code;
+        const c = ingCount.get(key) || 0;
+        if (c >= 2) continue;
+        ingCount.set(key, c + 1);
+        out.push(med);
+        if (out.length >= maxCount) break;
+      }
+      return out;
+    },
+    [activeFormularyMeds],
+  );
 
   const medicationCodeSet = useMemo(
     () => new Set(medications.map((m) => m.code?.trim().toUpperCase()).filter(Boolean)),
@@ -1369,71 +1513,94 @@ const [isSyncing, setIsSyncing] = useState(false);
     initData();
   }, []);
 
-  // 第一階段：拆解病患描述為「主要問題」與「次要問題/症狀」（輕量模型，JSON）
-  const decomposeProblems = async (
-    query: string,
-  ): Promise<{ mainProblems: string[]; secondaryProblems: string[] }> => {
-    const prompt = `你是一位專業臨床藥師。請分析以下病患描述，拆解臨床問題，並回傳純 JSON（絕不要 Markdown 標籤，也不要任何前後說明）。
-規則：
-- "mainProblems"：病患「主動描述」的主要問題/主訴（疾病本身或明確不適），通常 1-3 個，每項簡短（2-12 字）。
-- "secondaryProblems"：描述中尚未提及、但「有或沒有」會改變最可能診斷的伴隨症狀，供勾選確認，用來協助鑑別診斷（不是用來多開藥）。優先列能區分常見病因的症狀與需要轉診的警訊（例如頭痛 → 發燒、頸部僵硬、單側搏動性、畏光）。列 3-8 項，一個症狀一項，每項簡短（2-12 字），不要與 mainProblems 重複。
-- 疾病本身與各症狀必須分開。
-回傳格式：{"mainProblems":["..."],"secondaryProblems":["..."]}
-病患描述：「${query}」`;
-    let text = "{}";
-    if (aiProvider === "gmr") {
-      try {
-        text = await gmrChat(
-          `${prompt}\n嚴格只回傳 JSON 物件，不要 Markdown、不要任何其他文字。`,
-          `病患描述：「${query}」`,
-          gmrPin,
-        );
-      } catch (err) {
-        if (err instanceof GmrPinError) askGmrPin();
-        throw err;
-      }
-    } else {
-      const response = await retryWithBackoff<any>(() =>
-        callGroq({
-          model: GROQ_MODEL_FAST,
-          reasoning_effort: "low",
-          messages: [{ role: "user", content: prompt }],
-          response_format: { type: "json_object" },
-        }),
-      );
-      text = response.choices?.[0]?.message?.content || "{}";
+  // 支援網址參數 ?q=代碼或藥名（供 Synaphis / Vitas 直接跳轉開啟院內藥品詳情）
+  const urlQueryAppliedRef = useRef(false);
+  useEffect(() => {
+    if (urlQueryAppliedRef.current || medications.length === 0) return;
+    const q = new URLSearchParams(window.location.search).get("q")?.trim();
+    if (!q) {
+      urlQueryAppliedRef.current = true;
+      return;
     }
-    const parsed = JSON.parse(text);
-    const clean = (arr: any): string[] =>
-      Array.isArray(arr)
-        ? arr.map((x) => (typeof x === "string" ? x.trim() : "")).filter(Boolean)
-        : [];
-    return {
-      mainProblems: clean(parsed.mainProblems),
-      secondaryProblems: clean(parsed.secondaryProblems),
-    };
-  };
+    urlQueryAppliedRef.current = true;
+    setSearchQuery(q);
+    setIsAiMode(false);
+    const upper = q.toUpperCase();
+    const exactCode = medications.find((m) => (m.code || "").trim().toUpperCase() === upper);
+    if (exactCode) {
+      setSelectedMed(exactCode);
+      setMobileExpanded(true);
+      return;
+    }
+    const lower = q.toLowerCase();
+    const exactName = medications.filter((m) =>
+      [m.brandName, m.genericName, m.chineseName, m.component].some((f) => (f || "").trim().toLowerCase() === lower),
+    );
+    if (exactName.length === 1) {
+      setSelectedMed(exactName[0]);
+      setMobileExpanded(true);
+    }
+  }, [medications]);
 
-  // 第二階段：針對「已確認的問題清單」與病患安全資訊產生用藥建議（串流，NDJSON）
-  const runRecommendation = async (
+  // 單次自適應 AI 臨床建議 + 鑑別診斷（Grounded RAG：預先附上院內相關現行藥品候選清單）
+  const runAdaptiveConsult = async (
     timestamp: number,
     query: string,
-    mainProblems: string[],
-    selectedSecondary: string[],
-    safety: SafetyInfo = EMPTY_SAFETY,
+    opts?: {
+      selectedSymptoms?: string[];
+      safety?: SafetyInfo;
+      forceRecommend?: boolean;
+      chosenDiagnosis?: string;
+      followupNote?: string;
+      preserveDdx?: string;
+    },
   ) => {
+    const selectedSymptoms = opts?.selectedSymptoms || [];
+    const safety = opts?.safety || EMPTY_SAFETY;
+    const forceRecommend = !!opts?.forceRecommend;
+    const chosenDiagnosis = (opts?.chosenDiagnosis || "").trim();
+    const followupNote = (opts?.followupNote || "").trim();
+
     setIsAiLoading(true);
     const setResponse = (response: string, phase: AiPhase) =>
       setAiHistory((prev) =>
-        prev.map((it) => (it.timestamp === timestamp ? { ...it, response, phase } : it)),
+        prev.map((it) =>
+          it.timestamp === timestamp
+            ? {
+                ...it,
+                response,
+                phase,
+                ...(opts?.preserveDdx ? { ddxResponse: opts.preserveDdx } : {}),
+              }
+            : it,
+        ),
       );
     setResponse("", "recommending");
+
     try {
       const safetyText = formatSafety(safety);
+      const ragSearchText = [query, chosenDiagnosis, ...selectedSymptoms, followupNote].filter(Boolean).join(" ");
+      const candidates = retrieveFormularyCandidates(ragSearchText, 30);
+      const candidateLines =
+        candidates.length > 0
+          ? candidates
+              .map((m) => {
+                const routes = inferMedRoutes(m).join("/") || "?";
+                const generic = m.genericName || m.component || "";
+                const name = m.brandName || m.chineseName || "";
+                const atc = m.atcCode || "";
+                return `${m.code} | ${generic} | ${name} | ${routes}${atc ? ` | ${atc}` : ""}`;
+              })
+              .join("\n")
+          : "（無預檢索候選，請依標準學名與 ATC 推薦）";
+
       const cacheKey = [
+        "v2",
         query,
-        [...mainProblems].sort().join("\x01"),
-        [...selectedSecondary].sort().join("\x01"),
+        chosenDiagnosis,
+        followupNote,
+        forceRecommend ? "R" : "A",
+        [...selectedSymptoms].sort().join("\x01"),
         safetyText,
       ].join("\x00");
       const cached = aiRecommendCache.get(cacheKey);
@@ -1441,51 +1608,59 @@ const [isSyncing, setIsSyncing] = useState(false);
         setResponse(cached, "done");
         return;
       }
-      const problemListText =
-        mainProblems.length > 0 ? mainProblems.map((p) => `- ${p}`).join("\n") : `- ${query}`;
-      // 伴隨症狀只用來判斷診斷，不自成一組開藥（使用者勾選的目的是讓診斷更準）
-      const symptomListText =
-        selectedSecondary.length > 0 ? selectedSecondary.map((p) => `- ${p}`).join("\n") : "（無）";
 
-      const prompt = `你是精通臨床藥理的主治醫師。請先結合「主要問題」與「已確認的伴隨症狀」判斷最可能的診斷，再針對主要問題給出用藥建議；系統會用你給的成分學名與 ATC 碼比對院內藥庫。
+      const modeInstruction = forceRecommend
+        ? `# 模式指示\n使用者已確認治療方向或要求直接給用藥建議，請**直接執行模式 A（輸出用藥建議）**，不要再回傳 ddx/question。`
+        : `# 模式自動判定（二選一，絕不混用）
+- **模式 A（直接給用藥建議）**：輸入已含明確診斷、疾病名、檢驗異常或具體治療目標（例如：急性鼻竇炎、CAP、痛風、高血壓、糖尿病、中耳炎、過敏性鼻炎、胃食道逆流、失眠、帶狀皰疹、止痛退燒等），直接輸出 summary + problem + drug + followup！
+- **模式 B（鑑別診斷引導）**：僅當輸入為「未確立診斷的單純主訴/症狀」，且不同病因會導致截然不同的處方（例如：右耳痛三天、頭暈想吐、急性腹痛、胸痛、單側眼紅痛、發燒伴皮疹），先輸出 summary + ddx + redflag + question，協助醫師快速鑑別診斷後再給藥。`;
 
-# 規則
-0. 伴隨症狀是鑑別診斷的線索，不是要各自開藥的問題：用它們判斷最可能的病因、調整藥物選擇、找出需轉診的警訊。不要為伴隨症狀另開一組，也不要為了涵蓋每個症狀而多列藥。
-1. 只為「主要問題」各開一組，不自行新增；problem 名稱可寫成「主要問題（推測：診斷）」。每組只放該問題的藥。同一成分只列一次（reason 可註明兼治哪些問題）；若某問題已被上方用藥涵蓋，該組只給一條 advice 說明。
-2. 可用藥的問題：列「首選」1–3 種、「替代」0–3 種，依臨床指引與實證排序。寧缺勿濫，不要為湊數列次要或冷門成分；優先各級醫院普遍備有的標準成分。
-3. 無特定藥物可治療的問題：不列藥，改給一條臨床建議（生活調整、檢查、轉診）。
-4. name 用通用英文學名，zh 附中文學名。絕不編造藥品碼。
-5. atc 填 WHO ATC 7 碼；只確定前 5 碼就填 5 碼；不確定填空字串，絕不杜撰。
-6. route 擇一：口服、針劑、外用、眼用、吸入、栓劑、貼片。全身性疾病只能口服或針劑，能口服優先口服；重症、無法進食或需快速起效才用針劑；局部病灶才用局部劑型。非兒科不建議口服液劑。
-7. reason 為一段 30–60 字的連貫敘述，融合機轉與選擇理由（指引地位、療效、安全性），必要時點出關鍵注意事項；不要編號或小標題。
-8. 依病患安全資訊避開禁忌（過敏、懷孕、腎肝功能、年齡），並檢查與目前用藥的交互作用及重複用藥，須注意處寫進 reason 或總結。資訊不足時，在總結中列出須確認的項目。
+      const prompt = `你是精通臨床診斷與藥理的主治醫師。系統會將你給的藥物比對院內現行藥庫。
+
+${modeInstruction}
+
+# 院內現行相關藥品參考（優先選用，若選用清單品項請在 drug 中填入對應 code；清單沒有時仍可依臨床指引填標準學名與 ATC，code 留空，絕不編造不存在的 code）
+${candidateLines}
+
+# 模式 A 規則（用藥建議）
+1. 每個主要臨床問題開一組 problem；可同時簡要納入必要的症狀輔助治療，但同一成分只列一次。
+2. 每組列「首選」1–3 種、「替代」0–3 種，依臨床指引與實證排序，優先選用院內參考清單中的標準品項。
+3. 無特定藥物可治療的問題改給 advice（檢查、生活調整、轉診）。
+4. drug 欄位：code（僅限上方清單中確切存在的代碼，否則留空 ""）、name（通用英文學名）、zh（中文學名）、route（擇一：口服、針劑、外用、眼用、耳用、吸入、栓劑、貼片）、atc（WHO ATC 7 碼或前 5 碼，不確定填空）、tier（首選/替代）、reason（30–60 字連貫臨床理由與注意事項）。非兒科不建議口服液劑。
+5. 最後給 3–4 個高臨床價值 followup（短句 6–18 字），例如「若對 Penicillin 過敏怎麼換？」「加上止痛退燒／症狀治療」「腎功能不全怎麼調整？」「兒童劑量與藥水選擇」。
+
+# 模式 B 規則（鑑別診斷引導）
+1. summary：30–60 字點出核心鑑別方向。
+2. ddx：2–4 個最常見且處方差異大的可能診斷（name 寫診斷名，clue 寫 12–28 字關鍵區分特徵）。
+3. redflag：1–3 條需立即警覺或轉診的危險徵象。
+4. question：4–7 個最能拉開上述鑑別診斷的症狀/病史線索（每項 2–12 字，供醫師點選）。
 
 # 輸出格式（嚴格遵守）
-只輸出 NDJSON：每行一個 JSON 物件，不要 Markdown、不要任何其他文字。依序：
-{"type":"summary","text":"最可能的診斷與依據（引用哪些伴隨症狀）、需排除的鑑別診斷或轉診警訊、整體用藥策略，80–150 字"}
-{"type":"problem","name":"問題名稱"}
-{"type":"drug","name":"Amlodipine","zh":"氨氯地平","route":"口服","atc":"C08CA01","tier":"首選","reason":"……"}
-{"type":"advice","text":"臨床建議（僅用於無特定藥物可治療的問題）"}
-每個問題重複一次 problem 行，其後接該問題的 drug 或 advice 行。
+只輸出 NDJSON：每行一個 JSON 物件，不要 Markdown、不要任何其他文字。
+模式 A 範例：
+{"type":"summary","text":"診斷重點、治療策略與關鍵安全提醒（60–120 字）"}
+{"type":"problem","name":"急性細菌性鼻竇炎"}
+{"type":"drug","code":"TAUG","name":"Amoxicillin/Clavulanate","zh":"阿莫西林/克拉維酸","route":"口服","atc":"J01CR02","tier":"首選","reason":"……"}
+{"type":"advice","text":"必要時的非藥物/追蹤建議"}
+{"type":"followup","text":"若對 Penicillin 過敏怎麼換？"}
 
-# 主要問題
-${problemListText}
-
-# 已確認的伴隨症狀（僅供判斷診斷）
-${symptomListText}
-
-# 病患安全資訊
-${safetyText}
+模式 B 範例：
+{"type":"summary","text":"耳痛首要區分外耳道與中耳病灶，處方方向截然不同。"}
+{"type":"ddx","name":"急性外耳炎","clue":"牽拉耳廓或壓耳珠劇痛、耳道紅腫分泌物"}
+{"type":"redflag","text":"乳突紅腫壓痛、顏面神經麻痺或免疫不全併劇痛"}
+{"type":"question","text":"拉耳殼或壓耳珠更痛"}
 
 # 病患描述
-${query}`;
+${query}${chosenDiagnosis ? `\n\n# 醫師選定診斷\n${chosenDiagnosis}` : ""}${selectedSymptoms.length > 0 ? `\n\n# 已勾選伴隨線索\n${selectedSymptoms.map((s) => `- ${s}`).join("\n")}` : ""}${followupNote ? `\n\n# 醫師續問／調整需求\n${followupNote}` : ""}
 
-      // 串流：每 100ms 最多更新一次畫面，避免逐字觸發重繪。
+# 病患安全資訊
+${safetyText}`;
+
       let latest = "";
       let lastFlush = 0;
       let fullResponse = "";
       if (aiProvider === "gmr") {
-        const gmrContext = `# 主要問題\n${problemListText}\n\n# 已確認的伴隨症狀（僅供判斷診斷）\n${symptomListText}\n\n# 病患安全資訊\n${safetyText}\n\n# 病患描述\n${query}`;
+        const gmrContext = `# 病患描述\n${query}${chosenDiagnosis ? `\n# 選定診斷\n${chosenDiagnosis}` : ""}${selectedSymptoms.length > 0 ? `\n# 已勾選線索\n${selectedSymptoms.join("、")}` : ""}${followupNote ? `\n# 續問需求\n${followupNote}` : ""}\n# 安全資訊\n${safetyText}`;
         try {
           fullResponse = await gmrChat(prompt, gmrContext, gmrPin);
         } catch (err) {
@@ -1514,20 +1689,20 @@ ${query}`;
         );
       }
       const rec = parseRecommendation(fullResponse);
-      if (rec.summary.length === 0 && rec.groups.length === 0) {
+      if (rec.summary.length === 0 && rec.groups.length === 0 && rec.ddx.length === 0) {
         throw new Error("AI 回傳格式無法解析，請重試");
       }
       aiRecommendCache.set(cacheKey, fullResponse);
       setResponse(fullResponse, "done");
     } catch (error: any) {
-      console.error("AI recommendation error:", error);
+      console.error("AI consultation error:", error);
       setResponse(`⚠️ 錯誤：${error?.message || "AI 搜尋發生錯誤，請稍後再試。"}`, "done");
     } finally {
       setIsAiLoading(false);
     }
   };
 
-  // 切換次要問題勾選狀態
+  // 切換鑑別線索 / 伴隨症狀勾選狀態
   const toggleSecondaryProblem = (timestamp: number, problem: string) => {
     setAiHistory((prev) =>
       prev.map((it) => {
@@ -1543,46 +1718,91 @@ ${query}`;
     );
   };
 
-  // 新增自填的伴隨症狀（加入清單並預設勾選）
+  // 新增自填的伴隨線索（加入清單並預設勾選）
   const addCustomSymptom = (timestamp: number) => {
     const raw = (customSymptomInputs[timestamp] || "").trim();
     if (!raw) return;
     setAiHistory((prev) =>
       prev.map((it) => {
         if (it.timestamp !== timestamp) return it;
+        const extra = it.extraQuestions || [];
         const secondary = it.secondaryProblems || [];
-        if (secondary.includes(raw)) return it; // 已存在則不重複新增
+        const already = extra.includes(raw) || secondary.includes(raw);
         return {
           ...it,
-          secondaryProblems: [...secondary, raw],
-          selectedSecondary: [...(it.selectedSecondary || []), raw],
+          extraQuestions: already ? extra : [...extra, raw],
+          secondaryProblems: already ? secondary : [...secondary, raw],
+          selectedSecondary: (it.selectedSecondary || []).includes(raw)
+            ? it.selectedSecondary
+            : [...(it.selectedSecondary || []), raw],
         };
       }),
     );
     setCustomSymptomInputs((prev) => ({ ...prev, [timestamp]: "" }));
   };
 
-  // 從建議結果退回問題勾選階段
-  const handleBackToSelecting = (timestamp: number) => {
+  // 從建議結果退回鑑別診斷卡（或舊版問題勾選）
+  const handleBackToDdx = (timestamp: number) => {
     setAiHistory((prev) =>
-      prev.map((it) =>
-        it.timestamp === timestamp ? { ...it, phase: "selecting", response: "" } : it,
-      ),
+      prev.map((it) => {
+        if (it.timestamp !== timestamp) return it;
+        if (it.ddxResponse) {
+          return { ...it, phase: "done", response: it.ddxResponse };
+        }
+        return { ...it, phase: "selecting", response: "" };
+      }),
     );
   };
 
-  // 使用者勾選完畢，按「產生建議」→ 進入第二階段
-  const handleGenerateRecommendation = (timestamp: number) => {
+  // 使用者勾選完線索或點選 DDx / 經驗用藥 → 產生用藥建議
+  const handleGenerateRecommendation = (
+    timestamp: number,
+    extraOpts?: { chosenDiagnosis?: string; followupNote?: string },
+  ) => {
     if (isAiLoading) return;
     const item = aiHistory.find((it) => it.timestamp === timestamp);
     if (!item) return;
-    runRecommendation(
-      timestamp,
-      item.query,
-      item.mainProblems || [],
-      item.selectedSecondary || [],
-      item.safety,
+    const currentRec = parseRecommendation(item.response);
+    const preserveDdx =
+      currentRec.ddx.length > 0 && currentRec.groups.length === 0 ? item.response : item.ddxResponse;
+    runAdaptiveConsult(timestamp, item.query, {
+      selectedSymptoms: item.selectedSecondary || [],
+      safety: item.safety,
+      forceRecommend: true,
+      chosenDiagnosis: extraOpts?.chosenDiagnosis,
+      followupNote: extraOpts?.followupNote,
+      preserveDdx,
+    });
+  };
+
+  // 續問調整：在原有建議上追加條件（過敏/腎功能/症狀治療/改劑型）並立即重新建議
+  const handleFollowupConsult = (timestamp: number, followupText: string) => {
+    const note = followupText.trim();
+    if (!note || isAiLoading) return;
+    const item = aiHistory.find((it) => it.timestamp === timestamp);
+    if (!item) return;
+    setFollowupInputs((prev) => ({ ...prev, [timestamp]: "" }));
+    const nextTimestamp = Date.now();
+    const combinedQuery = `${item.query}（續問：${note}）`;
+    setAiHistory((prev) =>
+      [
+        {
+          query: combinedQuery,
+          response: "",
+          timestamp: nextTimestamp,
+          phase: "recommending" as const,
+          selectedSecondary: item.selectedSecondary || [],
+          safety: item.safety,
+        },
+        ...prev,
+      ].slice(0, 20),
     );
+    runAdaptiveConsult(nextTimestamp, item.query, {
+      selectedSymptoms: item.selectedSecondary || [],
+      safety: item.safety,
+      forceRecommend: true,
+      followupNote: note,
+    });
   };
 
   // 更新某筆諮詢的病患安全資訊
@@ -1602,27 +1822,23 @@ ${query}`;
     });
   };
 
-  // 入口：第一階段拆解問題
+  // 入口：單次自適應 AI 查詢（診斷明確直接給藥，診斷不明先出鑑別診斷引導）
   const handleAiSearch = async (e?: FormEvent, directQuery?: string) => {
     if (e) e.preventDefault();
-    const targetQuery = directQuery !== undefined ? directQuery : aiQuery;
-    if (!targetQuery.trim() || isAiLoading) return;
+    const targetQuery = (directQuery !== undefined ? directQuery : aiQuery).trim();
+    if (!targetQuery || isAiLoading) return;
 
-    setIsAiLoading(true);
-
-    const currentQuery = targetQuery;
     const currentTimestamp = Date.now();
-
     setAiHistory((prev) => {
       const list = prev.filter(
-        (item) => !(item.query === currentQuery && item.response.includes("⚠️ 錯誤：")),
+        (item) => !(item.query === targetQuery && item.response.includes("⚠️ 錯誤：")),
       );
       return [
         {
-          query: currentQuery,
+          query: targetQuery,
           response: "",
           timestamp: currentTimestamp,
-          phase: "decomposing",
+          phase: "recommending" as const,
           mainProblems: [],
           secondaryProblems: [],
           selectedSecondary: [],
@@ -1635,35 +1851,9 @@ ${query}`;
       setAiQuery("");
     }
 
-    // 一律進入勾選階段：確認伴隨症狀並填寫安全資訊後，才產生建議。
-    const toSelecting = (mainProblems: string[], secondaryProblems: string[]) =>
-      setAiHistory((prev) =>
-        prev.map((it) =>
-          it.timestamp === currentTimestamp
-            ? { ...it, phase: "selecting", mainProblems, secondaryProblems, selectedSecondary: [] }
-            : it,
-        ),
-      );
-    try {
-      const { mainProblems, secondaryProblems } = await decomposeProblems(currentQuery);
-      toSelecting(mainProblems, secondaryProblems);
-    } catch (error: any) {
-      console.error("AI decompose error:", error);
-      if (error instanceof SyntaxError) {
-        // 拆解結果格式錯誤 → 略過拆解，直接以原始描述進入勾選階段。
-        toSelecting([], []);
-      } else {
-        setAiHistory((prev) =>
-          prev.map((it) =>
-            it.timestamp === currentTimestamp
-              ? { ...it, phase: "done", response: `⚠️ 錯誤：${error?.message || "AI 分析發生錯誤，請稍後再試。"}` }
-              : it,
-          ),
-        );
-      }
-    } finally {
-      setIsAiLoading(false);
-    }
+    await runAdaptiveConsult(currentTimestamp, targetQuery, {
+      forceRecommend: false,
+    });
   };
 
   const anatomicalSystems = useMemo(() => {
@@ -3211,8 +3401,8 @@ ${query}`;
                               dark={theme === "dark"}
                               ai
                               title="AI 建議"
-                              desc="輸入病人狀況，AI 會建議院內用藥"
-                              examples={["58 歲女性，飯後血糖高", "3 歲男童發燒咳嗽"]}
+                              desc="輸入疾病直接給院內用藥；輸入未定診症狀則先協助鑑別診斷"
+                              examples={["急性細菌性鼻竇炎", "右耳痛三天", "58 歲女性，飯後血糖高"]}
                               onExample={(ex) => {
                                 // 只帶入文字不自動送出，免得一點就用掉次數
                                 setAiQuery(ex);
@@ -3577,7 +3767,13 @@ ${query}`;
                                             const renderDrug = (drug: DrugRec, drugKey: string) => {
                                               const route = normalizeRoute(drug.route);
                                               const displayName = drug.zh ? `${drug.name}（${drug.zh}）` : drug.name;
-                                              const matches = findFormularyMatches(drug.atc, drug.name, drug.route, allowLiquid);
+                                              const matches = findFormularyMatches(
+                                                drug.atc,
+                                                drug.name,
+                                                drug.route,
+                                                allowLiquid,
+                                                drug.code,
+                                              );
 
                                               if (matches.length === 0) {
                                                 return (
@@ -3611,21 +3807,31 @@ ${query}`;
                                                 );
                                               }
 
-                                              // 非成分名確認的比對：標示依據並顯示 AI 原建議，避免誤認為 AI 直接推薦。
+                                              // 非精確代碼/成分名+途徑確認的比對：標示依據並顯示 AI 原建議，避免誤認為直接推薦。
                                               const kind = matches[0].kind;
                                               const classAtc = drug.atc.slice(0, 5);
                                               const reason =
                                                 kind === "class"
                                                   ? `院內無 ${drug.name}，此為同類（ATC ${classAtc}）品項，請確認是否適用。原建議（${drug.name}）的理由：${drug.reason}`
-                                                  : drug.reason;
+                                                  : kind === "other_route"
+                                                    ? `院內有 ${drug.name} 但無「${route || drug.route}」劑型，以下為院內其他劑型請確認是否適用。${drug.reason}`
+                                                    : drug.reason;
+                                              const badgeLabel =
+                                                kind === "class"
+                                                  ? "同類替代"
+                                                  : kind === "other_route"
+                                                    ? "院內同成分其他劑型"
+                                                    : "依 ATC 比對・成分名待確認";
                                               return (
                                                 <div key={drugKey} className="flex flex-col gap-1.5 w-full min-w-0">
-                                                  {kind !== "name" && (
+                                                  {kind !== "name" && kind !== "code" && (
                                                     <div className="flex items-center gap-1.5 flex-wrap px-1 text-xs">
                                                       <span className="font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 shrink-0">
-                                                        {kind === "class" ? "同類替代" : "依 ATC 比對・成分名待確認"}
+                                                        {badgeLabel}
                                                       </span>
-                                                      <span className="opacity-70 break-words">AI 建議：{displayName}</span>
+                                                      <span className="opacity-70 break-words">
+                                                        AI 建議：{displayName}{route ? `（${route}）` : ""}
+                                                      </span>
                                                     </div>
                                                   )}
                                                   {matches.map(({ med }) =>
@@ -3634,6 +3840,277 @@ ${query}`;
                                                 </div>
                                               );
                                             };
+
+                                            // 模式 B：鑑別診斷引導卡（當輸入不足以確立診斷時呈現）
+                                            const isDdxMode = rec.ddx.length > 0 && rec.groups.length === 0;
+                                            const allQuestions = [
+                                              ...rec.questions,
+                                              ...(item.extraQuestions || []).filter((q) => !rec.questions.includes(q)),
+                                            ];
+                                            const safetyCount =
+                                              (item.safety?.flags.length || 0) +
+                                              (item.safety?.allergy.trim() ? 1 : 0) +
+                                              (item.safety?.meds.trim() ? 1 : 0);
+                                            const isSafetyOpen = !!openSafetyFor[item.timestamp];
+
+                                            const renderSafetyCollapsible = (triggerLabel: string) => (
+                                              <div className="space-y-2">
+                                                <button
+                                                  type="button"
+                                                  onClick={() =>
+                                                    setOpenSafetyFor((prev) => ({
+                                                      ...prev,
+                                                      [item.timestamp]: !prev[item.timestamp],
+                                                    }))
+                                                  }
+                                                  className={cn(
+                                                    "inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border",
+                                                    safetyCount > 0
+                                                      ? "bg-rose-500/10 border-rose-500/30 text-rose-500"
+                                                      : theme === "dark"
+                                                        ? "border-white/10 text-zinc-400 hover:text-zinc-200"
+                                                        : "border-slate-200 text-slate-500 hover:text-slate-700",
+                                                  )}
+                                                >
+                                                  <span>{triggerLabel}{safetyCount > 0 ? `（已設 ${safetyCount} 項）` : ""}</span>
+                                                  {isSafetyOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                                                </button>
+                                                {isSafetyOpen && (
+                                                  <div
+                                                    className={cn(
+                                                      "p-3 rounded-xl border space-y-2.5",
+                                                      theme === "dark" ? "bg-white/[0.02] border-white/10" : "bg-slate-50/70 border-slate-200",
+                                                    )}
+                                                  >
+                                                    <div className="flex flex-wrap gap-1.5">
+                                                      {SAFETY_FLAGS.map((flag) => {
+                                                        const on = item.safety?.flags.includes(flag);
+                                                        return (
+                                                          <button
+                                                            key={flag}
+                                                            type="button"
+                                                            onClick={() => toggleSafetyFlag(item.timestamp, flag)}
+                                                            className={cn(
+                                                              "px-2.5 py-1 rounded-lg border text-xs font-bold",
+                                                              on
+                                                                ? "bg-rose-500/10 border-rose-500/40 text-rose-500"
+                                                                : theme === "dark"
+                                                                  ? "bg-white/[0.02] border-white/10 text-zinc-400 hover:bg-white/[0.05]"
+                                                                  : "bg-white border-slate-200 text-slate-500 hover:border-slate-300",
+                                                            )}
+                                                          >
+                                                            {flag}
+                                                          </button>
+                                                        );
+                                                      })}
+                                                    </div>
+                                                    <div className="grid sm:grid-cols-2 gap-2">
+                                                      {(
+                                                        [
+                                                          ["allergy", "過敏史（如：Penicillin、NSAIDs）"],
+                                                          ["meds", "目前用藥（如：Warfarin、Metformin）"],
+                                                        ] as const
+                                                      ).map(([field, placeholder]) => (
+                                                        <input
+                                                          key={field}
+                                                          type="text"
+                                                          value={item.safety?.[field] || ""}
+                                                          onChange={(e) => updateSafety(item.timestamp, { [field]: e.target.value })}
+                                                          placeholder={placeholder}
+                                                          className={cn(
+                                                            "w-full px-3 py-1.5 rounded-lg border text-xs outline-none focus:border-brand-accent/50",
+                                                            theme === "dark"
+                                                              ? "bg-black/20 border-white/10 text-zinc-200 placeholder:text-zinc-500"
+                                                              : "bg-white border-slate-200 text-slate-700 placeholder:text-slate-400",
+                                                          )}
+                                                        />
+                                                      ))}
+                                                    </div>
+                                                    {rec.groups.length > 0 && item.phase === "done" && (
+                                                      <button
+                                                        type="button"
+                                                        disabled={isAiLoading}
+                                                        onClick={() => handleGenerateRecommendation(item.timestamp)}
+                                                        className="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-accent text-white hover:opacity-90 disabled:opacity-40"
+                                                      >
+                                                        套用安全條件重新建議
+                                                      </button>
+                                                    )}
+                                                  </div>
+                                                )}
+                                              </div>
+                                            );
+
+                                            if (isDdxMode) {
+                                              return (
+                                                <div className="space-y-4">
+                                                  {rec.summary.length > 0 && (
+                                                    <div
+                                                      className={cn(
+                                                        "p-3.5 rounded-xl border text-sm leading-relaxed",
+                                                        theme === "dark"
+                                                          ? "bg-gradient-to-br from-blue-500/10 via-purple-500/10 to-orange-500/5 border-white/10 text-zinc-200"
+                                                          : "bg-gradient-to-br from-blue-50 via-purple-50/50 to-orange-50/40 border-slate-200/80 text-slate-700",
+                                                      )}
+                                                    >
+                                                      {rec.summary.join("\n")}
+                                                    </div>
+                                                  )}
+
+                                                  {rec.redFlags.length > 0 && (
+                                                    <div
+                                                      className={cn(
+                                                        "p-3 rounded-xl border flex items-start gap-2.5 text-xs md:text-[13px] leading-relaxed",
+                                                        theme === "dark"
+                                                          ? "bg-rose-500/10 border-rose-500/30 text-rose-200"
+                                                          : "bg-rose-50 border-rose-200 text-rose-800",
+                                                      )}
+                                                    >
+                                                      <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                                                      <div className="space-y-0.5">
+                                                        <div className="font-bold text-rose-500">警訊（Red Flags）</div>
+                                                        {rec.redFlags.map((rf, i) => (
+                                                          <div key={i}>• {rf}</div>
+                                                        ))}
+                                                      </div>
+                                                    </div>
+                                                  )}
+
+                                                  {/* 鑑別診斷選項：點一下直接針對該診斷給藥 */}
+                                                  <div className="space-y-2">
+                                                    <div className="text-xs font-bold uppercase tracking-wider text-brand-accent px-0.5">
+                                                      可能鑑別診斷（點選直接看該診斷用藥）
+                                                    </div>
+                                                    <div className="grid sm:grid-cols-2 gap-2">
+                                                      {rec.ddx.map((d) => (
+                                                        <button
+                                                          key={d.name}
+                                                          type="button"
+                                                          disabled={isAiLoading}
+                                                          onClick={() =>
+                                                            handleGenerateRecommendation(item.timestamp, {
+                                                              chosenDiagnosis: d.name,
+                                                            })
+                                                          }
+                                                          className={cn(
+                                                            "group flex items-start justify-between gap-2 p-3 rounded-xl border text-left transition-colors disabled:opacity-50",
+                                                            theme === "dark"
+                                                              ? "bg-white/[0.03] border-white/10 hover:border-brand-accent/60 hover:bg-brand-accent/10"
+                                                              : "bg-white border-slate-200 hover:border-brand-accent/60 hover:bg-brand-accent/[0.04] shadow-sm",
+                                                          )}
+                                                        >
+                                                          <div className="min-w-0 space-y-0.5">
+                                                            <div className="font-bold text-sm text-brand-accent">{d.name}</div>
+                                                            {d.clue && (
+                                                              <div className={cn("text-xs leading-snug", theme === "dark" ? "text-zinc-400" : "text-slate-600")}>
+                                                                {d.clue}
+                                                              </div>
+                                                            )}
+                                                          </div>
+                                                          <ArrowRight className="w-4 h-4 shrink-0 mt-0.5 text-brand-accent opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                                                        </button>
+                                                      ))}
+                                                    </div>
+                                                  </div>
+
+                                                  {/* 勾選鑑別線索 */}
+                                                  {allQuestions.length > 0 && (
+                                                    <div className="space-y-2">
+                                                      <div className="text-xs font-bold uppercase tracking-wider text-slate-400 px-0.5">
+                                                        或勾選符合的臨床線索，交由 AI 綜合判斷
+                                                      </div>
+                                                      <div className="flex flex-wrap gap-1.5">
+                                                        {allQuestions.map((qText) => {
+                                                          const checked = item.selectedSecondary?.includes(qText);
+                                                          return (
+                                                            <button
+                                                              key={qText}
+                                                              type="button"
+                                                              onClick={() => toggleSecondaryProblem(item.timestamp, qText)}
+                                                              className={cn(
+                                                                "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs md:text-[13px] transition-colors",
+                                                                checked
+                                                                  ? "bg-brand-accent/15 border-brand-accent/50 text-brand-accent font-bold"
+                                                                  : theme === "dark"
+                                                                    ? "bg-white/[0.02] border-white/10 text-zinc-300 hover:bg-white/[0.06]"
+                                                                    : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-white",
+                                                              )}
+                                                            >
+                                                              {checked && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
+                                                              <span>{qText}</span>
+                                                            </button>
+                                                          );
+                                                        })}
+                                                      </div>
+                                                      <div className="flex items-center gap-2">
+                                                        <input
+                                                          type="text"
+                                                          value={customSymptomInputs[item.timestamp] || ""}
+                                                          onChange={(e) =>
+                                                            setCustomSymptomInputs((prev) => ({
+                                                              ...prev,
+                                                              [item.timestamp]: e.target.value,
+                                                            }))
+                                                          }
+                                                          onKeyDown={(e) => {
+                                                            if (e.key === "Enter") {
+                                                              e.preventDefault();
+                                                              addCustomSymptom(item.timestamp);
+                                                            }
+                                                          }}
+                                                          placeholder="補充其他症狀、理學發現或病史…"
+                                                          className={cn(
+                                                            "flex-1 min-w-0 px-3 py-1.5 rounded-lg border text-xs md:text-sm outline-none focus:border-brand-accent/50",
+                                                            theme === "dark"
+                                                              ? "bg-black/20 border-white/10 text-zinc-200 placeholder:text-zinc-500"
+                                                              : "bg-white border-slate-200 text-slate-700 placeholder:text-slate-400",
+                                                          )}
+                                                        />
+                                                        <button
+                                                          type="button"
+                                                          onClick={() => addCustomSymptom(item.timestamp)}
+                                                          disabled={!(customSymptomInputs[item.timestamp] || "").trim()}
+                                                          className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold border border-brand-accent/30 text-brand-accent hover:bg-brand-accent/10 disabled:opacity-40"
+                                                        >
+                                                          加入
+                                                        </button>
+                                                      </div>
+                                                    </div>
+                                                  )}
+
+                                                  {renderSafetyCollapsible("病患安全資訊（過敏／肝腎／懷孕／兒童）")}
+
+                                                  <div className="flex flex-col sm:flex-row gap-2">
+                                                    <button
+                                                      type="button"
+                                                      onClick={() => handleGenerateRecommendation(item.timestamp)}
+                                                      disabled={isAiLoading}
+                                                      className="flex-1 py-2.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-1.5 bg-gradient-to-r from-blue-500 via-purple-500 to-orange-500 text-white shadow-lg hover:opacity-90 disabled:opacity-50"
+                                                    >
+                                                      <Sparkles className="w-3.5 h-3.5" />
+                                                      依勾選條件判斷並建議用藥
+                                                    </button>
+                                                    <button
+                                                      type="button"
+                                                      onClick={() =>
+                                                        handleGenerateRecommendation(item.timestamp, {
+                                                          followupNote: "診斷尚未完全確認，請先提供經驗性或症狀緩解用藥與需追蹤事項",
+                                                        })
+                                                      }
+                                                      disabled={isAiLoading}
+                                                      className={cn(
+                                                        "sm:w-auto py-2.5 px-4 rounded-xl font-bold text-xs md:text-sm border disabled:opacity-50",
+                                                        theme === "dark"
+                                                          ? "border-white/15 text-zinc-300 hover:bg-white/5"
+                                                          : "border-slate-300 text-slate-600 hover:bg-slate-50",
+                                                      )}
+                                                    >
+                                                      先給經驗／症狀用藥
+                                                    </button>
+                                                  </div>
+                                                </div>
+                                              );
+                                            }
 
                                             const groupsSection = rec.groups.map((group, gIdx) => {
                                               const limitKey = `${item.timestamp}-${gIdx}`;
@@ -3705,6 +4182,73 @@ ${query}`;
                                                   </div>
                                                 )}
                                                 {groupsSection}
+
+                                                {/* 續問與條件微調區（完成建議後出現，不阻擋首輪查詢） */}
+                                                {item.phase === "done" && rec.groups.length > 0 && (
+                                                  <div
+                                                    className={cn(
+                                                      "pt-3 border-t space-y-3",
+                                                      theme === "dark" ? "border-white/10" : "border-slate-200/80",
+                                                    )}
+                                                  >
+                                                    {rec.followups.length > 0 && (
+                                                      <div className="flex flex-wrap gap-1.5">
+                                                        {rec.followups.map((fText) => (
+                                                          <button
+                                                            key={fText}
+                                                            type="button"
+                                                            disabled={isAiLoading}
+                                                            onClick={() => handleFollowupConsult(item.timestamp, fText)}
+                                                            className={cn(
+                                                              "px-3 py-1.5 rounded-full border text-xs font-medium transition-colors disabled:opacity-40",
+                                                              theme === "dark"
+                                                                ? "bg-white/[0.03] border-white/10 text-zinc-300 hover:border-brand-accent/60 hover:text-brand-accent"
+                                                                : "bg-slate-50 border-slate-200 text-slate-600 hover:border-brand-accent/60 hover:text-brand-accent",
+                                                            )}
+                                                          >
+                                                            + {fText}
+                                                          </button>
+                                                        ))}
+                                                      </div>
+                                                    )}
+
+                                                    {renderSafetyCollapsible("補充過敏／肝腎／懷孕／兒童條件")}
+
+                                                    <div className="flex items-center gap-2">
+                                                      <input
+                                                        type="text"
+                                                        value={followupInputs[item.timestamp] || ""}
+                                                        onChange={(e) =>
+                                                          setFollowupInputs((prev) => ({
+                                                            ...prev,
+                                                            [item.timestamp]: e.target.value,
+                                                          }))
+                                                        }
+                                                        onKeyDown={(e) => {
+                                                          if (e.key === "Enter") {
+                                                            e.preventDefault();
+                                                            handleFollowupConsult(item.timestamp, followupInputs[item.timestamp] || "");
+                                                          }
+                                                        }}
+                                                        placeholder="續問或調整（如：改針劑、Penicillin 過敏、加止痛退燒）…"
+                                                        className={cn(
+                                                          "flex-1 min-w-0 px-3 py-2 rounded-xl border text-xs md:text-sm outline-none focus:border-brand-accent/50",
+                                                          theme === "dark"
+                                                            ? "bg-white/[0.02] border-white/10 text-zinc-200 placeholder:text-zinc-500"
+                                                            : "bg-white border-slate-200 text-slate-700 placeholder:text-slate-400",
+                                                        )}
+                                                      />
+                                                      <button
+                                                        type="button"
+                                                        disabled={isAiLoading || !(followupInputs[item.timestamp] || "").trim()}
+                                                        onClick={() => handleFollowupConsult(item.timestamp, followupInputs[item.timestamp] || "")}
+                                                        className="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-brand-accent/15 border border-brand-accent/30 text-brand-accent hover:bg-brand-accent/25 disabled:opacity-40"
+                                                      >
+                                                        續問
+                                                      </button>
+                                                    </div>
+                                                  </div>
+                                                )}
                                               </div>
                                             );
                                           })()}
@@ -3717,9 +4261,9 @@ ${query}`;
                                               重試
                                             </button>
                                           )}
-                                          {item.phase === "done" && !item.response.startsWith("⚠️ 錯誤：") && (item.mainProblems?.length ?? 0) > 0 && (
+                                          {item.phase === "done" && !item.response.startsWith("⚠️ 錯誤：") && (item.ddxResponse || (item.mainProblems?.length ?? 0) > 0) && (
                                             <button
-                                              onClick={() => handleBackToSelecting(item.timestamp)}
+                                              onClick={() => handleBackToDdx(item.timestamp)}
                                               disabled={isAiLoading}
                                               className={cn(
                                                 "w-full py-2 rounded-xl font-bold text-xs border disabled:opacity-50",
@@ -3728,7 +4272,7 @@ ${query}`;
                                                   : "border-slate-200 text-slate-400 hover:bg-slate-50",
                                               )}
                                             >
-                                              ↩ 重新選擇問題
+                                              {item.ddxResponse ? "↩ 回到鑑別診斷" : "↩ 重新選擇問題"}
                                             </button>
                                           )}
                                           {hIdx === 0 && isAiLoading && aiWaitSeconds > 0 && (
