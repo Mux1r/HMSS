@@ -2,6 +2,13 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "3.38.3",
+    date: "2026-12-31",
+    items: [
+      "健保手術代碼全面改以院內 HIS 官方主檔名稱為準（徹底消除 PDF 跨行註解造成的殘字），補入常用床邊處置（如 47014 留置導尿/on FOLEY、47017 胃管插入/on NG）並調高語意搜尋門檻減少雜訊。",
+    ],
+  },
+  {
     version: "3.38.2",
     date: "2026-12-31",
     items: [
