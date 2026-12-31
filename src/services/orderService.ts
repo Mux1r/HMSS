@@ -1,3 +1,5 @@
+import { supabase } from "../lib/supabase";
+
 export interface OrderCode {
   code: string;
   name: string;
@@ -68,4 +70,22 @@ export function searchOrdersLocal(items: OrderCode[], query: string, group: stri
 
   scored.sort((a, b) => b.score - a.score || a.item.code.localeCompare(b.item.code));
   return scored.map((s) => s.item);
+}
+
+/** 按需呼叫 Supabase order-search Edge Function（qwen3-embedding-8b 1536d HNSW） */
+export async function searchOrdersSemantic(query: string): Promise<Record<string, number>> {
+  const q = query.trim().slice(0, 200);
+  if (q.length < 2) return {};
+  const { data, error } = await supabase.functions.invoke("order-search", { body: { q } });
+  if (error) throw new Error(error.message || "AI 語意查詢失敗");
+  const out: Record<string, number> = {};
+  const hits = Array.isArray((data as { hits?: unknown })?.hits)
+    ? ((data as { hits: { code?: string; score?: number }[] }).hits)
+    : Array.isArray(data)
+      ? (data as { code?: string; score?: number }[])
+      : [];
+  for (const row of hits) {
+    if (row?.code && typeof row.score === "number") out[row.code.toUpperCase()] = row.score;
+  }
+  return out;
 }

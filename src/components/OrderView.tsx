@@ -1,6 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
-import { ClipboardList, Copy, Loader2, X } from "lucide-react";
-import { loadOrderCodes, searchOrdersLocal, type OrderCode } from "../services/orderService";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronRight, ClipboardList, Copy, Loader2, Search, Sparkles, X } from "lucide-react";
+import {
+  loadOrderCodes,
+  searchOrdersLocal,
+  searchOrdersSemantic,
+  type OrderCode,
+} from "../services/orderService";
 import { cn } from "../lib/utils";
 
 interface Props {
@@ -26,6 +31,12 @@ export default function OrderView({ theme, onCopyCode }: Props) {
   const [group, setGroup] = useState("全部醫囑");
   const [displayLimit, setDisplayLimit] = useState(100);
 
+  // 輕量 1536d 向量語意查詢（按需觸發）
+  const [semanticHits, setSemanticHits] = useState<Record<string, number> | null>(null);
+  const [isSemanticLoading, setIsSemanticLoading] = useState(false);
+  const [semanticErr, setSemanticErr] = useState<string | null>(null);
+  const semanticCacheRef = useRef<Record<string, Record<string, number>>>({});
+
   useEffect(() => {
     let cancelled = false;
     loadOrderCodes()
@@ -38,15 +49,60 @@ export default function OrderView({ theme, onCopyCode }: Props) {
   }, []);
 
   useEffect(() => {
+    setSemanticHits(null);
+    setSemanticErr(null);
     setDisplayLimit(100);
   }, [query, group]);
+
+  const byCode = useMemo(() => new Map(items.map((it) => [it.code.toUpperCase(), it])), [items]);
 
   const groups = useMemo(() => {
     const has = new Set(items.map((it) => it.group));
     return GROUPS.filter((g) => g === "全部醫囑" || has.has(g));
   }, [items]);
 
-  const results = useMemo(() => searchOrdersLocal(items, query, group), [items, query, group]);
+  const localResults = useMemo(() => searchOrdersLocal(items, query, group), [items, query, group]);
+
+  const results = useMemo(() => {
+    if (!semanticHits) return localResults;
+    const pool = group === "全部醫囑" ? items : items.filter((it) => it.group === group);
+    const poolSet = new Set(pool.map((p) => p.code.toUpperCase()));
+    const merged = new Map<string, { item: OrderCode; score: number }>();
+    localResults.forEach((it, idx) => {
+      merged.set(it.code.toUpperCase(), { item: it, score: 1.5 - idx * 0.01 });
+    });
+    for (const [code, sScore] of Object.entries(semanticHits) as [string, number][]) {
+      if (!poolSet.has(code)) continue;
+      const it = byCode.get(code);
+      if (!it) continue;
+      const prev = merged.get(code);
+      if (prev) prev.score += sScore + 0.4;
+      else merged.set(code, { item: it, score: sScore });
+    }
+    return Array.from(merged.values())
+      .sort((a, b) => b.score - a.score)
+      .map((x) => x.item);
+  }, [localResults, semanticHits, items, group, byCode]);
+
+  const triggerSemantic = async () => {
+    const q = query.trim();
+    if (q.length < 2 || isSemanticLoading) return;
+    if (semanticCacheRef.current[q]) {
+      setSemanticHits(semanticCacheRef.current[q]);
+      return;
+    }
+    setIsSemanticLoading(true);
+    setSemanticErr(null);
+    try {
+      const hits = await searchOrdersSemantic(q);
+      semanticCacheRef.current[q] = hits;
+      setSemanticHits(hits);
+    } catch (e: any) {
+      setSemanticErr(e?.message || "語意查詢失敗");
+    } finally {
+      setIsSemanticLoading(false);
+    }
+  };
 
   const muted = dark ? "text-zinc-400" : "text-slate-500";
   const borderSub = dark ? "border-white/10" : "border-slate-200";
@@ -118,6 +174,36 @@ export default function OrderView({ theme, onCopyCode }: Props) {
             {loadErr}
           </div>
         )}
+
+        {/* 語意向量查詢按鈕（當輸入 >= 2 字時顯示） */}
+        {!loading && query.trim().length >= 2 && (
+          <button
+            type="button"
+            onClick={triggerSemantic}
+            disabled={isSemanticLoading}
+            className={cn(
+              "w-full flex items-center gap-3 p-3 rounded-[24px] border bg-[var(--sheet)] text-left transition-colors",
+              semanticHits ? "border-emerald-500/40" : "border-sky-500/40 hover:border-sky-500",
+            )}
+          >
+            <span className="relative w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-sky-500/10 text-sky-500">
+              {isSemanticLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+              <Sparkles className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 text-amber-400 fill-amber-300" />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-xs font-bold truncate">
+                {semanticHits
+                  ? `已合併 AI 語意查詢「${query.trim()}」結果`
+                  : `AI 語意查詢「${query.trim()}」`}
+              </span>
+              <span className={cn("block text-[11px] truncate", muted)}>
+                {semanticErr || "用 1536 維語意向量補強口語描述、縮寫或冷門醫囑"}
+              </span>
+            </span>
+            <ChevronRight className="w-4 h-4 shrink-0 opacity-60" />
+          </button>
+        )}
+
         {!loading && (
           <div className={cn("flex items-center justify-between px-1 text-[11px]", muted)}>
             <span>共 {results.length.toLocaleString()} 筆（點擊即可複製代碼）</span>

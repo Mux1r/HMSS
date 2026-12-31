@@ -2,6 +2,13 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "3.39.1",
+    date: "2026-12-31",
+    items: [
+      "「醫囑代碼」新增 AI 語意查詢（qwen3-embedding-8b 1536 維 HNSW 向量索引），口語描述、縮寫或冷門醫囑也能一鍵補強搜尋。",
+    ],
+  },
+  {
     version: "3.39.0",
     date: "2026-12-31",
     items: [
