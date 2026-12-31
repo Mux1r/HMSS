@@ -25,10 +25,9 @@ interface Props {
 
 const PRIORITY_DEPTS = [
   "全部科別",
-  "耳鼻喉科（含口腔／處置）",
+  "耳鼻喉科（含口腔）",
   "耳鼻喉科",
   "耳鼻喉科／口腔",
-  "耳鼻喉科／處置",
   "一般外科／內分泌",
   "消化／一般外科",
   "骨科／頭頸骨",
@@ -43,7 +42,6 @@ const PRIORITY_DEPTS = [
   "消化／大腸直腸",
   "一般外科",
   "乳房／一般外科",
-  "處置／內視鏡",
 ];
 
 export default function SurgeryView({ theme, onCopyCode }: Props) {
@@ -89,7 +87,7 @@ export default function SurgeryView({ theme, onCopyCode }: Props) {
   const depts = useMemo(() => {
     const existing = new Set<string>(items.map((it) => it.dept));
     const ordered = PRIORITY_DEPTS.filter(
-      (d) => d === "全部科別" || d === "耳鼻喉科（含口腔／處置）" || existing.has(d),
+      (d) => d === "全部科別" || d === "耳鼻喉科（含口腔）" || existing.has(d),
     );
     for (const d of existing) {
       if (!ordered.includes(d)) ordered.push(d);
@@ -104,7 +102,7 @@ export default function SurgeryView({ theme, onCopyCode }: Props) {
     const pool =
       dept === "全部科別"
         ? items
-        : dept === "耳鼻喉科（含口腔／處置）"
+        : dept === "耳鼻喉科（含口腔）"
           ? items.filter((it) => it.dept.startsWith("耳鼻喉科") || it.entCount > 0)
           : items.filter((it) => it.dept === dept);
     const poolSet = new Set(pool.map((p) => p.code.toUpperCase()));

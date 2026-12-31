@@ -94,7 +94,7 @@ export function searchSurgeryLocal(
   const pool =
     dept === "全部科別"
       ? items
-      : dept === "耳鼻喉科（含口腔／處置）"
+      : dept === "耳鼻喉科（含口腔）"
         ? items.filter((it) => it.dept.startsWith("耳鼻喉科") || it.entCount > 0)
         : items.filter((it) => it.dept === dept);
 

@@ -54,6 +54,7 @@ import ControlTile from "./components/ControlTile";
 import SettingsCommon from "./components/SettingsCommon";
 import VoiceMicButton from "./components/VoiceMicButton";
 import SurgeryView from "./components/SurgeryView";
+import OrderView from "./components/OrderView";
 import { isSpeechLabEnabled } from "./lib/speechLab";
 import { CHANGELOG } from "./changelog";
 import HomeIconGuide from "./components/HomeIconGuide";
@@ -449,7 +450,7 @@ const [isSyncing, setIsSyncing] = useState(false);
   const [isFavoritesManagerOpen, setIsFavoritesManagerOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isModeMenuOpen, setIsModeMenuOpen] = useState(false); // top bar 左邊的功能下拉
-  const [appMode, setAppMode] = useState<"meds" | "surgery">("meds");
+  const [appMode, setAppMode] = useState<"meds" | "orders" | "surgery">("meds");
   const [showAllUpdates, setShowAllUpdates] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
   const tourPrevQueryRef = useRef("");
@@ -2430,7 +2431,7 @@ ${safetyText}`;
                     theme === "dark" ? "text-zinc-200" : "text-slate-700",
                   )}
                 >
-                  {appMode === "surgery" ? "健保手術代碼" : "藥品查詢"}
+                  {appMode === "surgery" ? "健保手術代碼" : appMode === "orders" ? "醫囑代碼" : "藥品查詢"}
                   <ChevronDown className="w-3.5 h-3.5 shrink-0" />
                 </button>
                 <AnimatePresence>
@@ -2457,6 +2458,21 @@ ${safetyText}`;
                         </button>
                         <button
                           role="menuitem"
+                          aria-current={appMode === "orders" ? "page" : undefined}
+                          onClick={() => {
+                            setIsModeMenuOpen(false);
+                            setAppMode("orders");
+                            setIsAiMode(false);
+                            setSelectedMed(null);
+                          }}
+                          className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-full text-[13px] text-left font-medium", theme === "dark" ? "text-white hover:bg-white/5" : "text-slate-900 hover:bg-black/[0.04]")}
+                        >
+                          <ClipboardList className="w-4 h-4 shrink-0 text-sky-500" />
+                          <span className="flex-1">醫囑代碼</span>
+                          {appMode === "orders" && <Check className="w-3.5 h-3.5 shrink-0 text-sky-500" />}
+                        </button>
+                        <button
+                          role="menuitem"
                           aria-current={appMode === "surgery" ? "page" : undefined}
                           onClick={() => {
                             setIsModeMenuOpen(false);
@@ -2471,7 +2487,7 @@ ${safetyText}`;
                           {appMode === "surgery" && <Check className="w-3.5 h-3.5 shrink-0 text-rose-500" />}
                         </button>
                         {/* 先放標籤，功能還沒做 */}
-                        {([["醫囑代碼", ClipboardList, "text-sky-500"], ["自費材料", Package, "text-amber-500"]] as const).map(([label, Icon, tone]) => (
+                        {([["自費材料", Package, "text-amber-500"]] as const).map(([label, Icon, tone]) => (
                           <button key={label} role="menuitem" disabled className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] text-[13px] text-left cursor-default", muted)}>
                             <Icon className={cn("w-4 h-4 shrink-0 opacity-60", tone)} />
                             <span className="flex-1">{label}</span>
@@ -2524,7 +2540,11 @@ ${safetyText}`;
       <div aria-hidden="true" className="page-fade absolute inset-x-0 top-0 h-[calc(0.5rem+env(safe-area-inset-top))] z-30" />
       {/* 往上墊到 top bar 後面，清單才會從玻璃底下捲過 */}
       <div className="flex flex-1 overflow-hidden relative -mt-[var(--bar)]">
-        {appMode === "surgery" && !inFavorites ? (
+        {appMode === "orders" && !inFavorites ? (
+          <div className="flex-1 flex flex-col overflow-hidden relative">
+            <OrderView theme={theme} onCopyCode={(code) => handleCopyCode(code)} />
+          </div>
+        ) : appMode === "surgery" && !inFavorites ? (
           <div className="flex-1 flex flex-col overflow-hidden relative">
             <SurgeryView theme={theme} onCopyCode={(code) => handleCopyCode(code)} />
           </div>

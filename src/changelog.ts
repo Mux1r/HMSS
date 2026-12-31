@@ -2,6 +2,14 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "3.39.0",
+    date: "2026-12-31",
+    items: [
+      "正式開通「醫囑代碼」查詢頁，直接同步院內 HIS 主檔（涵蓋 0000xxx 病房醫囑如 Change 導尿管／Change NG／Change 氣切管、治療與床邊處置及檢驗影像代碼），採極簡介面點擊即複製。",
+      "將「健保手術代碼」淨化為純手術（62001–88999 與院內自費手術碼），與床邊處置徹底分流。",
+    ],
+  },
+  {
     version: "3.38.4",
     date: "2026-12-31",
     items: [
