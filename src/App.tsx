@@ -1428,7 +1428,56 @@ const [isSyncing, setIsSyncing] = useState(false);
     try {
       const safetyText = formatSafety(safety);
       const ragSearchText = [query, chosenDiagnosis, ...selectedSymptoms, followupNote].filter(Boolean).join(" ");
-      const candidates = retrieveFormularyCandidates(ragSearchText, 30);
+      const localCandidates = retrieveFormularyCandidates(ragSearchText, 24);
+
+      // 接通藥物知識圖譜（kg-search）：補捉 22 條本地規則以外的症狀／病名，逾時 2.5 秒自動退回純本地候選
+      let kgHits: Record<string, number> = {};
+      const kgQuery = ragSearchText.slice(0, 180).trim();
+      if (kgQuery.length >= 2) {
+        try {
+          const cachedKg = kgCacheRef.current[kgQuery];
+          if (cachedKg) {
+            kgHits = cachedKg.hits;
+          } else {
+            const res = await Promise.race([
+              searchKg(kgQuery),
+              new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+            ]);
+            if (res) {
+              kgCacheRef.current[kgQuery] = res;
+              kgHits = res.hits;
+            }
+          }
+        } catch {
+          // 知識圖暫時不可用時靜默退回本地候選
+        }
+      }
+
+      // 合併本地候選與圖譜命中：兩邊都中排最前，再依分數與常用劑型排序，同成分最多留 2 劑型
+      const activeByCode = new Map<string, Medication>(activeFormularyMeds.map((m) => [m.code.trim().toUpperCase(), m]));
+      const mergedScore = new Map<string, { med: Medication; score: number }>();
+      localCandidates.forEach((m, idx) => {
+        const k = m.code.trim().toUpperCase();
+        mergedScore.set(k, { med: m, score: 1.0 - idx * 0.015 });
+      });
+      for (const [code, kgScore] of Object.entries(kgHits)) {
+        const m = activeByCode.get(code);
+        if (!m) continue;
+        const prev = mergedScore.get(code);
+        if (prev) prev.score += kgScore + 0.35; // 雙重命中加分
+        else mergedScore.set(code, { med: m, score: kgScore + formPrefScore(m.code) / 2000 });
+      }
+      const candidates: Medication[] = [];
+      const ingCount = new Map<string, number>();
+      for (const { med } of Array.from(mergedScore.values()).sort((a, b) => b.score - a.score)) {
+        const ingKey = normalizeIngredient(med.genericName || med.component || med.brandName || med.code) || med.code;
+        const c = ingCount.get(ingKey) || 0;
+        if (c >= 2) continue;
+        ingCount.set(ingKey, c + 1);
+        candidates.push(med);
+        if (candidates.length >= 35) break;
+      }
+
       const candidateLines =
         candidates.length > 0
           ? candidates

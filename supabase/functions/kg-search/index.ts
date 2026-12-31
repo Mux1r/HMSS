@@ -2,8 +2,9 @@
 // OpenRouter 金鑰只存在 Supabase secrets（OPENROUTER_API_KEY），不進前端。
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-// 必須與 helper kg/embed.py 建庫時用的模型相同，否則向量無法比對。
+// 必須與 helper kg/embed.py 建庫時用的模型與 MRL 維度相同，否則向量無法比對。
 const EMBED_MODEL = "qwen/qwen3-embedding-8b";
+const EMBED_DIM = 1536;
 const MAX_QUERY = 200;
 
 const CORS = {
@@ -39,9 +40,11 @@ Deno.serve(async (req) => {
   const vec: number[] | undefined = (await res.json())?.data?.[0]?.embedding;
   if (!vec?.length) return json({ error: "embedding 回傳空值" }, 502);
 
-  const norm = Math.sqrt(vec.reduce((s, x) => s + x * x, 0)) || 1;
+  // MRL 截斷至 1536 維並重新做 L2 正規化（對應 kg_nodes.embedding vector(1536) + HNSW）
+  const sliced = vec.length > EMBED_DIM ? vec.slice(0, EMBED_DIM) : vec;
+  const norm = Math.sqrt(sliced.reduce((s, x) => s + x * x, 0)) || 1;
   const { data, error } = await supabase.rpc("kg_search", {
-    query_embedding: JSON.stringify(vec.map((x) => x / norm)),
+    query_embedding: JSON.stringify(sliced.map((x) => x / norm)),
     query_text: q,
     match_count: 12,
   });
