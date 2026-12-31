@@ -424,6 +424,8 @@ export default function App() {
   const [displayLimit, setDisplayLimit] = useState(100);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const aiInputRef = useRef<HTMLInputElement>(null);
+  const [aiNewTopic, setAiNewTopic] = useState(false);
   const [selectedSystem, setSelectedSystem] = useState("全部系統");
   const [selectedClass, setSelectedClass] = useState("全部藥理");
   const [selectedDosageForms, setSelectedDosageForms] = useState<string[]>([]);
@@ -1455,19 +1457,20 @@ const [isSyncing, setIsSyncing] = useState(false);
         }
       }
 
-      // 合併本地候選與圖譜命中：兩邊都中排最前，再依分數與常用劑型排序，同成分最多留 2 劑型
+      // 合併本地候選與圖譜命中：兩邊都中排最前，同分優先院內健保給付品項，同成分最多留 2 劑型（擴至 40 筆）
       const activeByCode = new Map<string, Medication>(activeFormularyMeds.map((m) => [m.code.trim().toUpperCase(), m]));
+      const nhiBonus = (m: Medication) => (m.priceNhi && m.priceNhi > 0 ? 0.12 : 0);
       const mergedScore = new Map<string, { med: Medication; score: number }>();
       localCandidates.forEach((m, idx) => {
         const k = m.code.trim().toUpperCase();
-        mergedScore.set(k, { med: m, score: 1.0 - idx * 0.015 });
+        mergedScore.set(k, { med: m, score: 1.0 - idx * 0.015 + nhiBonus(m) });
       });
       for (const [code, kgScore] of Object.entries(kgHits)) {
         const m = activeByCode.get(code);
         if (!m) continue;
         const prev = mergedScore.get(code);
         if (prev) prev.score += kgScore + 0.35; // 雙重命中加分
-        else mergedScore.set(code, { med: m, score: kgScore + formPrefScore(m.code) / 2000 });
+        else mergedScore.set(code, { med: m, score: kgScore + nhiBonus(m) + formPrefScore(m.code) / 2000 });
       }
       const candidates: Medication[] = [];
       const ingCount = new Map<string, number>();
@@ -1477,7 +1480,7 @@ const [isSyncing, setIsSyncing] = useState(false);
         if (c >= 2) continue;
         ingCount.set(ingKey, c + 1);
         candidates.push(med);
-        if (candidates.length >= 35) break;
+        if (candidates.length >= 40) break;
       }
 
       const candidateLines =
@@ -1488,13 +1491,19 @@ const [isSyncing, setIsSyncing] = useState(false);
                 const generic = m.genericName || m.component || "";
                 const name = m.brandName || m.chineseName || "";
                 const atc = m.atcCode || "";
-                return `${m.code} | ${generic} | ${name} | ${routes}${atc ? ` | ${atc}` : ""}`;
+                const payTag =
+                  m.priceNhi && m.priceNhi > 0
+                    ? "健保"
+                    : m.priceRegular && m.priceRegular > 0
+                      ? `純自費($${Math.round(m.priceRegular)})`
+                      : "未標價";
+                return `${m.code} | ${generic} | ${name} | ${routes}${atc ? ` | ${atc}` : ""} | ${payTag}`;
               })
               .join("\n")
           : "（無預檢索候選，請依標準學名與 ATC 推薦）";
 
       const cacheKey = [
-        "v2",
+        "v3",
         query,
         chosenDiagnosis,
         followupNote,
@@ -1523,10 +1532,11 @@ ${candidateLines}
 
 # 模式 A 規則（用藥建議）
 1. 每個主要臨床問題開一組 problem；可同時簡要納入必要的症狀輔助治療，但同一成分只列一次。
-2. 每組列「首選」1–3 種、「替代」0–3 種，依臨床指引與實證排序，優先選用院內參考清單中的標準品項。
-3. 無特定藥物可治療的問題改給 advice（檢查、生活調整、轉診）。
-4. drug 欄位：code（僅限上方清單中確切存在的代碼，否則留空 ""）、name（通用英文學名）、zh（中文學名）、route（擇一：口服、針劑、外用、眼用、耳用、吸入、栓劑、貼片）、atc（WHO ATC 7 碼或前 5 碼，不確定填空）、tier（首選/替代）、reason（30–60 字連貫臨床理由與注意事項）。非兒科不建議口服液劑。
-5. 最後給 3–4 個高臨床價值 followup（短句 6–18 字），例如「若對 Penicillin 過敏怎麼換？」「加上止痛退燒／症狀治療」「腎功能不全怎麼調整？」「兒童劑量與藥水選擇」。
+2. 每組列「首選」2–4 種、「替代」1–3 種（給予更完整的臨床選擇，涵蓋不同機轉或輔助症狀藥），依臨床指引與實證排序。
+3. **台灣健保給付優先原則**：優先選用上方清單中標示「健保」的院內藥品，以不需自費為原則；若該藥在台灣健保有給付條件限制（例如 PPI 須胃鏡證實消化性潰瘍或逆流性食道炎、抗病毒藥／高階抗生素／標靶／特定鼻噴劑限適應症或事前審查），或院內為「純自費」品項，**務必在 nhi 欄位簡明註記健保給付條件與自費提醒**。
+4. 無特定藥物可治療的問題改給 advice（檢查、生活調整、轉診）。
+5. drug 欄位：code（僅限上方清單中確切存在的代碼，否則留空 ""）、name（通用英文學名）、zh（中文學名）、route（擇一：口服、針劑、外用、眼用、耳用、吸入、栓劑、貼片）、atc（WHO ATC 7 碼或前 5 碼，不確定填空）、tier（首選/替代）、nhi（簡短標註健保／自費狀態與給付條件，如「健保」「健保（限胃鏡證實潰瘍/GERD）」「自費（健保限特定條件，未符合須自費）」）、reason（35–70 字連貫臨床理由與注意事項）。非兒科不建議口服液劑。
+6. 最後給 3–4 個高臨床價值 followup（短句 6–18 字），例如「若對 Penicillin 過敏怎麼換？」「加上止痛退燒／症狀治療」「腎功能不全怎麼調整？」「有自費但效果更好的選擇嗎？」。
 
 # 模式 B 規則（鑑別診斷引導）
 1. summary：30–60 字點出核心鑑別方向。
@@ -1539,7 +1549,7 @@ ${candidateLines}
 模式 A 範例：
 {"type":"summary","text":"診斷重點、治療策略與關鍵安全提醒（60–120 字）"}
 {"type":"problem","name":"急性細菌性鼻竇炎"}
-{"type":"drug","code":"TAUG","name":"Amoxicillin/Clavulanate","zh":"阿莫西林/克拉維酸","route":"口服","atc":"J01CR02","tier":"首選","reason":"……"}
+{"type":"drug","code":"TAUG","name":"Amoxicillin/Clavulanate","zh":"阿莫西林/克拉維酸","route":"口服","atc":"J01CR02","tier":"首選","nhi":"健保","reason":"……"}
 {"type":"advice","text":"必要時的非藥物/追蹤建議"}
 {"type":"followup","text":"若對 Penicillin 過敏怎麼換？"}
 
@@ -1729,6 +1739,7 @@ ${safetyText}`;
     if (directQuery === undefined) {
       setAiQuery("");
     }
+    setAiNewTopic(false);
 
     await runAdaptiveConsult(currentTimestamp, targetQuery, {
       forceRecommend: false,
@@ -2513,11 +2524,12 @@ ${safetyText}`;
       <div aria-hidden="true" className="page-fade absolute inset-x-0 top-0 h-[calc(0.5rem+env(safe-area-inset-top))] z-30" />
       {/* 往上墊到 top bar 後面，清單才會從玻璃底下捲過 */}
       <div className="flex flex-1 overflow-hidden relative -mt-[var(--bar)]">
-        {appMode === "surgery" && !inFavorites && (
-          <div className="absolute inset-0 z-50 flex flex-col bg-[var(--bg)]">
+        {appMode === "surgery" && !inFavorites ? (
+          <div className="flex-1 flex flex-col overflow-hidden relative">
             <SurgeryView theme={theme} onCopyCode={(code) => handleCopyCode(code)} />
           </div>
-        )}
+        ) : (
+        <>
         {/* Main Area */}
         <main className="flex-1 flex flex-col bg-transparent overflow-hidden relative">
           {/* 收藏頁：蓋在主畫面區上，右側詳情欄照常顯示；點藥或返回都不會離開 */}
@@ -2535,7 +2547,8 @@ ${safetyText}`;
               />
             )}
           </AnimatePresence>
-                {/* 共用搜尋列：兩個模式位置不變，只換顏色、提示字和右邊的按鈕 */}
+                {/* 藥品搜尋列（AI 模式改為下方聊天輸入列，故此處僅於藥品查詢顯示） */}
+                {!isAiMode && (
                 <div className="absolute top-[var(--bar)] inset-x-0 z-40 px-2 md:px-4 pt-2 pointer-events-none">
                   <div className="flex items-center gap-3 pointer-events-auto">
                     {/* Global Search */}
@@ -2968,6 +2981,7 @@ ${safetyText}`;
                     )}
                   </div>
                 </div>
+                )}
               {/* 查藥畫面一直都在；AI 建議打開時蓋在上面並淡掉，字才不會疊在一起，關掉就回到原來的位置 */}
               <div inert={isAiMode} className={cn("flex-1 flex flex-col overflow-hidden transition-opacity duration-200", isAiMode && "opacity-15")}>
 
@@ -3246,7 +3260,7 @@ ${safetyText}`;
             {isAiMode && (
               <motion.div {...anim.drop}
                 key="ai-mode"
-                className="absolute inset-x-0 top-[calc(var(--bar)+0.25rem)] bottom-0 z-30 flex flex-col overflow-hidden pt-[68px] md:pt-[76px] glass-modal rounded-t-3xl border-x-0 border-b-0"
+                className="absolute inset-x-0 top-[calc(var(--bar)+0.25rem)] bottom-0 z-30 flex flex-col overflow-hidden pt-2 md:pt-3 glass-modal rounded-t-3xl border-x-0 border-b-0"
               >
                 <div className="max-w-4xl mx-auto w-full flex flex-col h-full gap-6">
                   <div className="flex-1 min-h-0 flex flex-col relative">
@@ -3270,7 +3284,7 @@ ${safetyText}`;
                               onExample={(ex) => {
                                 // 只帶入文字不自動送出，免得一點就用掉次數
                                 setAiQuery(ex);
-                                searchInputRef.current?.focus();
+                                aiInputRef.current?.focus();
                               }}
                               note="透過院內 GMR 提供建議，僅供醫療專業人員參考。"
                             />
@@ -3534,10 +3548,14 @@ ${safetyText}`;
                                               reason: string,
                                               tier: DrugRec["tier"],
                                               itemKey: string,
+                                              nhiNote?: string,
                                             ) => {
                                               const code = med.code;
                                               const name = med.component || med.brandName || med.genericName;
                                               const isExpanded = !!aiExpandedMeds[itemKey];
+                                              const isSelfPayOnly = !(med.priceNhi && med.priceNhi > 0) && !!(med.priceRegular && med.priceRegular > 0);
+                                              const isNhiCovered = !!(med.priceNhi && med.priceNhi > 0);
+                                              const showNhiCondition = !!(nhiNote && nhiNote !== "健保");
                                               return (
                                                 <div
                                                   key={itemKey}
@@ -3587,6 +3605,15 @@ ${safetyText}`;
                                                         {name}
                                                       </span>
                                                       {tierBadge(tier)}
+                                                      {isSelfPayOnly ? (
+                                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500 shrink-0">
+                                                          自費{med.priceRegular ? ` $${Math.round(med.priceRegular)}` : ""}
+                                                        </span>
+                                                      ) : isNhiCovered ? (
+                                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-500 shrink-0">
+                                                          健保
+                                                        </span>
+                                                      ) : null}
                                                     </div>
                                                     <button
                                                       type="button"
@@ -3612,6 +3639,22 @@ ${safetyText}`;
                                                       <ChevronDown className="w-3.5 h-3.5 shrink-0 text-zinc-400 group-hover:text-zinc-600" />
                                                     </button>
                                                   </div>
+                                                  {showNhiCondition && (
+                                                    <div
+                                                      className={cn(
+                                                        "mt-2 px-2.5 py-1 rounded-lg text-[11px] leading-snug border",
+                                                        isSelfPayOnly || /自費/.test(nhiNote || "")
+                                                          ? theme === "dark"
+                                                            ? "bg-amber-500/10 border-amber-500/25 text-amber-300"
+                                                            : "bg-amber-50 border-amber-200 text-amber-800"
+                                                          : theme === "dark"
+                                                            ? "bg-sky-500/10 border-sky-500/25 text-sky-300"
+                                                            : "bg-sky-50 border-sky-200 text-sky-800",
+                                                      )}
+                                                    >
+                                                      健保規範：{nhiNote}
+                                                    </div>
+                                                  )}
                                                   <AnimatePresence initial={false}>
                                                     {reason && isExpanded && (
                                                       <motion.div {...anim.fold}>
@@ -3697,7 +3740,7 @@ ${safetyText}`;
                                                     </div>
                                                   )}
                                                   {matches.map(({ med }) =>
-                                                    renderMedCard(med, reason, drug.tier, `${drugKey}-${med.code}`),
+                                                    renderMedCard(med, reason, drug.tier, `${drugKey}-${med.code}`, drug.nhi),
                                                   )}
                                                 </div>
                                               );
@@ -3976,7 +4019,7 @@ ${safetyText}`;
 
                                             const groupsSection = rec.groups.map((group, gIdx) => {
                                               const limitKey = `${item.timestamp}-${gIdx}`;
-                                              const limit = aiVisibleLimits[limitKey] || 3;
+                                              const limit = aiVisibleLimits[limitKey] || 5;
                                               const visibleDrugs = group.drugs.slice(0, limit);
                                               const hiddenCount = group.drugs.length - visibleDrugs.length;
                                               return (
@@ -4192,6 +4235,111 @@ ${safetyText}`;
                             )}
                           </div>
                         </div>
+
+                        {/* AI 模式底部聊天輸入列：像一般 AI 聊天介面，預設直接續問最新個案，可一鍵切回新諮詢 */}
+                        {(() => {
+                          const latest = aiHistory[0];
+                          const canFollowup =
+                            !aiNewTopic &&
+                            !!latest &&
+                            latest.phase === "done" &&
+                            !latest.response.startsWith("⚠️ 錯誤：");
+                          const submitBottomAi = (e: FormEvent) => {
+                            e.preventDefault();
+                            const text = aiQuery.trim();
+                            if (!text || isAiLoading) return;
+                            if (canFollowup && latest) {
+                              setAiQuery("");
+                              handleFollowupConsult(latest.timestamp, text);
+                            } else {
+                              handleAiSearch(undefined, text);
+                              setAiQuery("");
+                            }
+                          };
+                          return (
+                            <div
+                              className={cn(
+                                "shrink-0 border-t px-2 md:px-4 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-md",
+                                theme === "dark" ? "border-white/10 bg-black/25" : "border-slate-200/80 bg-white/80",
+                              )}
+                            >
+                              {latest && latest.phase === "done" && !latest.response.startsWith("⚠️ 錯誤：") && (
+                                <div className="flex items-center justify-between gap-2 mb-1.5 px-1">
+                                  <span className={cn("text-[11px] truncate", theme === "dark" ? "text-zinc-400" : "text-slate-500")}>
+                                    {canFollowup
+                                      ? `續問模式：接續「${(latest.chosenDiagnosis || latest.query).slice(0, 22)}」`
+                                      : "新諮詢模式：開始新的病患評估"}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => setAiNewTopic((v) => !v)}
+                                    className={cn(
+                                      "text-[11px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 transition-colors",
+                                      canFollowup
+                                        ? theme === "dark"
+                                          ? "border-white/15 text-zinc-300 hover:border-brand-accent hover:text-brand-accent"
+                                          : "border-slate-300 text-slate-600 hover:border-brand-accent hover:text-brand-accent"
+                                        : "border-brand-accent/40 bg-brand-accent/10 text-brand-accent",
+                                    )}
+                                  >
+                                    {canFollowup ? "+ 新諮詢" : "↩ 改為續問"}
+                                  </button>
+                                </div>
+                              )}
+                              <form onSubmit={submitBottomAi} className="flex items-center gap-2">
+                                <div className="relative flex-1 rounded-full border border-brand-accent/40 focus-within:border-brand-accent transition-colors field [--field:var(--glass-pop)]">
+                                  <Sparkles className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-purple-400" />
+                                  <input
+                                    ref={aiInputRef}
+                                    type="text"
+                                    enterKeyHint="send"
+                                    data-autosave="live"
+                                    value={aiQuery}
+                                    onChange={(e) => setAiQuery(e.target.value)}
+                                    placeholder={
+                                      canFollowup
+                                        ? "直接續問（如：改針劑、Penicillin 過敏、加止痛、問健保條件…）"
+                                        : "輸入診斷或症狀（例如：急性細菌性鼻竇炎、右耳痛三天）"
+                                    }
+                                    className={cn(
+                                      "w-full rounded-full pl-10 pr-20 py-2.5 text-sm focus:outline-none font-medium",
+                                      theme === "dark"
+                                        ? "text-white placeholder:text-zinc-500"
+                                        : "text-slate-800 placeholder:text-slate-400",
+                                    )}
+                                  />
+                                  <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+                                    {aiQuery && (
+                                      <button
+                                        type="button"
+                                        aria-label="清除"
+                                        onClick={() => setAiQuery("")}
+                                        className="p-1.5 text-zinc-500 hover:text-white"
+                                      >
+                                        <X className="w-3.5 h-3.5" />
+                                      </button>
+                                    )}
+                                    <VoiceMicButton
+                                      dark={theme === "dark"}
+                                      onTranscript={(text) => {
+                                        setAiQuery((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+                                        aiInputRef.current?.focus();
+                                      }}
+                                    />
+                                  </div>
+                                </div>
+                                <button
+                                  type="submit"
+                                  disabled={isAiLoading || !aiQuery.trim()}
+                                  aria-label="送出"
+                                  className="btn-main h-[42px] w-[42px] shrink-0 rounded-full grid place-items-center disabled:opacity-45 disabled:cursor-not-allowed"
+                                >
+                                  {isAiLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
+                                </button>
+                              </form>
+                            </div>
+                          );
+                        })()}
                       </div>
                     </div>
                   </div>
@@ -4575,6 +4723,8 @@ ${safetyText}`;
               </motion.div>
             )}
           </AnimatePresence>
+        </>
+        )}
       </div>
 
 

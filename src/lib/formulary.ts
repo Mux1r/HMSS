@@ -249,6 +249,7 @@ export interface DrugRec {
   atc: string;
   tier: DrugTier;
   reason: string;
+  nhi?: string;
 }
 
 export interface DdxItem {
@@ -357,6 +358,7 @@ export function parseRecommendation(text: string): Recommendation {
           atc: looksLikeAtc(atc) && atc.length >= 5 ? atc : "",
           tier: str(obj.tier) === "替代" ? "替代" : "首選",
           reason: str(obj.reason),
+          nhi: str(obj.nhi) || undefined,
         });
         break;
       }
