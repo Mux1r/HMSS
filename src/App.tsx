@@ -55,6 +55,7 @@ import SettingsCommon from "./components/SettingsCommon";
 import VoiceMicButton from "./components/VoiceMicButton";
 import SurgeryView from "./components/SurgeryView";
 import OrderView from "./components/OrderView";
+import SelfPayView from "./components/SelfPayView";
 import { isSpeechLabEnabled } from "./lib/speechLab";
 import { CHANGELOG } from "./changelog";
 import HomeIconGuide from "./components/HomeIconGuide";
@@ -450,7 +451,7 @@ const [isSyncing, setIsSyncing] = useState(false);
   const [isFavoritesManagerOpen, setIsFavoritesManagerOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isModeMenuOpen, setIsModeMenuOpen] = useState(false); // top bar 左邊的功能下拉
-  const [appMode, setAppMode] = useState<"meds" | "orders" | "surgery">("meds");
+  const [appMode, setAppMode] = useState<"meds" | "orders" | "surgery" | "selfpay">("meds");
   const [showAllUpdates, setShowAllUpdates] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
   const tourPrevQueryRef = useRef("");
@@ -2431,7 +2432,13 @@ ${safetyText}`;
                     theme === "dark" ? "text-zinc-200" : "text-slate-700",
                   )}
                 >
-                  {appMode === "surgery" ? "健保手術代碼" : appMode === "orders" ? "醫囑代碼" : "藥品查詢"}
+                  {appMode === "surgery"
+                    ? "健保手術代碼"
+                    : appMode === "orders"
+                      ? "醫囑代碼"
+                      : appMode === "selfpay"
+                        ? "自費材料"
+                        : "藥品查詢"}
                   <ChevronDown className="w-3.5 h-3.5 shrink-0" />
                 </button>
                 <AnimatePresence>
@@ -2486,14 +2493,21 @@ ${safetyText}`;
                           <span className="flex-1">健保手術代碼</span>
                           {appMode === "surgery" && <Check className="w-3.5 h-3.5 shrink-0 text-rose-500" />}
                         </button>
-                        {/* 先放標籤，功能還沒做 */}
-                        {([["自費材料", Package, "text-amber-500"]] as const).map(([label, Icon, tone]) => (
-                          <button key={label} role="menuitem" disabled className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] text-[13px] text-left cursor-default", muted)}>
-                            <Icon className={cn("w-4 h-4 shrink-0 opacity-60", tone)} />
-                            <span className="flex-1">{label}</span>
-                            <span className="text-[11px] opacity-70">準備中</span>
-                          </button>
-                        ))}
+                        <button
+                          role="menuitem"
+                          aria-current={appMode === "selfpay" ? "page" : undefined}
+                          onClick={() => {
+                            setIsModeMenuOpen(false);
+                            setAppMode("selfpay");
+                            setIsAiMode(false);
+                            setSelectedMed(null);
+                          }}
+                          className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-full text-[13px] text-left font-medium", theme === "dark" ? "text-white hover:bg-white/5" : "text-slate-900 hover:bg-black/[0.04]")}
+                        >
+                          <Package className="w-4 h-4 shrink-0 text-amber-500" />
+                          <span className="flex-1">自費材料</span>
+                          {appMode === "selfpay" && <Check className="w-3.5 h-3.5 shrink-0 text-amber-500" />}
+                        </button>
                       </motion.div>
                     </>
                   )}
@@ -2547,6 +2561,10 @@ ${safetyText}`;
         ) : appMode === "surgery" && !inFavorites ? (
           <div className="flex-1 flex flex-col overflow-hidden relative">
             <SurgeryView theme={theme} onCopyCode={(code) => handleCopyCode(code)} />
+          </div>
+        ) : appMode === "selfpay" && !inFavorites ? (
+          <div className="flex-1 flex flex-col overflow-hidden relative">
+            <SelfPayView theme={theme} onCopyCode={(code) => handleCopyCode(code)} />
           </div>
         ) : (
         <>

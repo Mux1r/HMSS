@@ -2,6 +2,13 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "4.1.0",
+    date: "2026-12-31",
+    items: [
+      "正式開通「自費材料」查詢頁：完整同步院內 HIS 自費特材主檔（品名、代碼、自費價、功能群組、廠牌型號規格、自費理由與健保給付條件），並支援 1536 維 AI 語意查詢。",
+    ],
+  },
+  {
     version: "4.0.0",
     date: "2026-12-31",
     items: [
