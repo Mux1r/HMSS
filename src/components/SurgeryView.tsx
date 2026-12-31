@@ -8,7 +8,6 @@ import {
   X,
   ChevronRight,
   Layers,
-  FileText,
 } from "lucide-react";
 import {
   loadSurgeryCatalog,
@@ -197,11 +196,6 @@ export default function SurgeryView({ theme, onCopyCode }: Props) {
           {it.zh}
         </h2>
         {it.en && <p className={cn("text-sm mt-1 leading-relaxed", muted)}>{it.en}</p>}
-        {it.hisName && (
-          <p className="text-xs mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-accent/10 text-brand-accent font-medium">
-            院內 HIS 名稱：{it.hisName}
-          </p>
-        )}
       </div>
 
       <div className={cn("divide-y text-xs", dark ? "divide-white/[0.07]" : "divide-slate-100")}>
@@ -211,82 +205,7 @@ export default function SurgeryView({ theme, onCopyCode }: Props) {
             {it.dept} · {it.section}
           </span>
         </div>
-        {it.abbr.length > 0 && (
-          <div className="flex gap-3 py-2.5">
-            <span className={cn("w-16 shrink-0", muted)}>常用縮寫</span>
-            <div className="flex flex-wrap gap-1.5">
-              {it.abbr.map((a) => (
-                <button
-                  key={a}
-                  onClick={() => setQuery(a)}
-                  className={cn(
-                    "px-2 py-0.5 rounded-md font-mono font-semibold text-[11px] border",
-                    dark ? "border-white/15 bg-white/5 text-zinc-200" : "border-slate-200 bg-slate-50 text-slate-700",
-                  )}
-                >
-                  {a}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {it.colloquial.length > 0 && (
-          <div className="flex gap-3 py-2.5">
-            <span className={cn("w-16 shrink-0", muted)}>俗稱別名</span>
-            <div className="flex flex-wrap gap-1.5">
-              {it.colloquial.map((c) => (
-                <button
-                  key={c}
-                  onClick={() => setQuery(c)}
-                  className={cn(
-                    "px-2 py-0.5 rounded-md text-[11px] border",
-                    dark ? "border-white/10 text-zinc-300" : "border-slate-200 text-slate-600",
-                  )}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {it.entCount > 0 && (
-          <div className="flex gap-3 py-2.5">
-            <span className={cn("w-16 shrink-0", muted)}>ENT 實戰</span>
-            <span className={dark ? "text-zinc-200" : "text-slate-700"}>
-              近三個月科內開立 <b className="text-brand-accent">{it.entCount}</b> 次
-            </span>
-          </div>
-        )}
-        {it.realProcs.length > 0 && (
-          <div className="flex gap-3 py-2.5">
-            <span className={cn("w-16 shrink-0", muted)}>排程寫法</span>
-            <div className="space-y-1">
-              {it.realProcs.map((rp) => (
-                <p key={rp} className={cn("font-mono text-[11px]", dark ? "text-zinc-300" : "text-slate-600")}>
-                  · {rp}
-                </p>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
-
-      {it.note && (
-        <div
-          className={cn(
-            "rounded-2xl border p-3.5 text-xs leading-relaxed",
-            dark
-              ? "border-amber-500/25 bg-amber-500/[0.06] text-amber-200/90"
-              : "border-amber-300/70 bg-amber-50 text-amber-900",
-          )}
-        >
-          <p className="font-bold flex items-center gap-1.5 mb-1">
-            <FileText className="w-3.5 h-3.5 shrink-0" />
-            健保申報規範／備註
-          </p>
-          <p>{it.note}</p>
-        </div>
-      )}
 
       {siblings.length > 0 && (
         <div className={cn("border-t pt-4", borderSub)}>
@@ -457,7 +376,6 @@ export default function SurgeryView({ theme, onCopyCode }: Props) {
                         );
                       })}
                     </div>
-                    <p className={cn("text-[11px]", muted)}>{b.note}</p>
                   </div>
                 ))}
               </div>
@@ -467,14 +385,11 @@ export default function SurgeryView({ theme, onCopyCode }: Props) {
           {/* 結果計數 */}
           {!loading && (
             <div className={cn("flex items-center justify-between px-1 text-[11px]", muted)}>
-              <span>
-                共 {results.length.toLocaleString()} 筆
-                {query.trim() ? "" : dept.startsWith("耳鼻喉科") ? "（依近三個月 ENT 開立頻次排序）" : ""}
-              </span>
+              <span>共 {results.length.toLocaleString()} 筆</span>
             </div>
           )}
 
-          {/* 手術碼清單 */}
+          {/* 手術碼清單（精簡版：僅代碼、名稱、點數、科別；縮寫／俗稱／頻次純做搜尋輔助不佔畫面） */}
           <div className="space-y-1.5">
             {results.slice(0, displayLimit).map((it) => {
               const isSel = selected?.code === it.code;
@@ -483,7 +398,7 @@ export default function SurgeryView({ theme, onCopyCode }: Props) {
                   key={it.code}
                   onClick={() => setSelected(it)}
                   className={cn(
-                    "p-3 rounded-2xl border cursor-pointer transition-colors flex items-start gap-3",
+                    "px-3 py-2.5 rounded-2xl border cursor-pointer transition-colors flex items-center gap-3",
                     isSel
                       ? "border-rose-500 bg-rose-500/[0.08]"
                       : cn(borderSub, cardBg),
@@ -497,7 +412,7 @@ export default function SurgeryView({ theme, onCopyCode }: Props) {
                     }}
                     title="複製代碼"
                     className={cn(
-                      "px-2 py-1 rounded-lg border font-mono font-black text-xs tracking-wider shrink-0 mt-0.5",
+                      "px-2 py-1 rounded-lg border font-mono font-black text-xs tracking-wider shrink-0",
                       it.kind === "院內自費"
                         ? "bg-amber-500/10 border-amber-500/30 text-amber-500"
                         : "bg-rose-500/10 border-rose-500/30 text-rose-500",
@@ -516,30 +431,9 @@ export default function SurgeryView({ theme, onCopyCode }: Props) {
                         </span>
                       )}
                     </div>
-                    {it.en && <p className={cn("text-xs truncate mt-0.5", muted)}>{it.en}</p>}
-                    <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                      {it.hisName && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-brand-accent/10 text-brand-accent font-medium">
-                          院內：{it.hisName}
-                        </span>
-                      )}
-                      {it.abbr.slice(0, 3).map((a) => (
-                        <span
-                          key={a}
-                          className={cn(
-                            "text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded",
-                            dark ? "bg-white/10 text-zinc-200" : "bg-slate-100 text-slate-700",
-                          )}
-                        >
-                          {a}
-                        </span>
-                      ))}
-                      {it.entCount > 0 && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-400 font-medium">
-                          ENT 3月 {it.entCount}次
-                        </span>
-                      )}
-                      <span className={cn("text-[10px] ml-auto", muted)}>{it.dept}</span>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      {it.en && <p className={cn("text-[11px] truncate flex-1", muted)}>{it.en}</p>}
+                      <span className={cn("text-[10px] shrink-0 ml-auto", muted)}>{it.dept}</span>
                     </div>
                   </div>
                 </div>

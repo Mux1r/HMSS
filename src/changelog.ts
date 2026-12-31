@@ -2,6 +2,14 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "3.38.4",
+    date: "2026-12-31",
+    items: [
+      "精簡「健保手術代碼」卡片與詳情畫面，僅保留代碼、名稱、點數與科別（移除頻次、別稱與註釋雜訊，純留作背景搜尋輔助）。",
+      "補齊「換導尿管／Change Foley」（47014）、「換鼻胃管／Change NG」（47017）與「中央靜脈導管／on CVC」（47015）搜尋對應。",
+    ],
+  },
+  {
     version: "3.38.3",
     date: "2026-12-31",
     items: [
