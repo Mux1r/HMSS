@@ -105,15 +105,17 @@ export default function OrderView({ theme, onCopyCode }: Props) {
   };
 
   const muted = dark ? "text-zinc-400" : "text-slate-500";
-  const borderSub = dark ? "border-white/10" : "border-slate-200";
-  const cardBg = dark ? "bg-white/[0.03] hover:bg-white/[0.06]" : "bg-white/80 hover:bg-white";
+  const subtle = dark ? "text-zinc-500" : "text-slate-400";
+  const borderSub = dark ? "border-white/[0.08]" : "border-slate-200";
+  const divider = dark ? "divide-white/[0.06]" : "divide-slate-900/[0.07]";
+  const rowHover = dark ? "hover:bg-white/[0.035] active:bg-white/[0.055]" : "hover:bg-slate-900/[0.03] active:bg-slate-900/[0.05]";
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden relative">
       {/* 搜尋列 */}
       <div className="pt-[calc(var(--bar)+0.5rem)] px-2 md:px-4 pb-2 shrink-0 z-20">
-        <div className="relative rounded-full border border-sky-500/40 focus-within:border-sky-500 transition-colors field [--field:var(--glass-pop)] backdrop-blur-md">
-          <ClipboardList className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-sky-500" />
+        <div className="relative rounded-full border border-[var(--glass-line)] focus-within:border-brand-accent/70 transition-colors field [--field:var(--glass-pop)] backdrop-blur-md">
+          <ClipboardList className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-accent" />
           <input
             type="text"
             value={query}
@@ -137,7 +139,7 @@ export default function OrderView({ theme, onCopyCode }: Props) {
           )}
         </div>
 
-        {/* 分類篩選 chips */}
+        {/* 分類篩選 chips（高對比中性膠囊） */}
         <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           {groups.map((g) => {
             const on = group === g;
@@ -146,12 +148,14 @@ export default function OrderView({ theme, onCopyCode }: Props) {
                 key={g}
                 onClick={() => setGroup(g)}
                 className={cn(
-                  "px-3 h-7 rounded-full text-xs font-medium whitespace-nowrap border transition-colors shrink-0",
+                  "px-3 h-7 rounded-full text-xs whitespace-nowrap border transition-colors shrink-0",
                   on
-                    ? "bg-sky-500 border-sky-500 text-white font-semibold"
+                    ? dark
+                      ? "bg-white/95 border-transparent text-zinc-950 font-semibold"
+                      : "bg-slate-900 border-transparent text-white font-semibold"
                     : dark
-                      ? "border-white/10 text-zinc-300 hover:border-white/30"
-                      : "border-slate-200 text-slate-600 hover:border-slate-400 bg-white/60",
+                      ? "border-white/10 text-zinc-400 hover:text-zinc-200 hover:border-white/25 font-medium"
+                      : "border-slate-300/80 text-slate-600 hover:border-slate-400 bg-white/50 font-medium",
                 )}
               >
                 {g}
@@ -161,7 +165,7 @@ export default function OrderView({ theme, onCopyCode }: Props) {
         </div>
       </div>
 
-      {/* 精簡清單：點擊整列直接複製代碼 */}
+      {/* 無框極簡細分隔線清單：點擊整列直接複製代碼 */}
       <div className="flex-1 overflow-y-auto px-2 md:px-4 pb-20 custom-scrollbar space-y-2">
         {loading && (
           <div className="py-16 flex items-center justify-center gap-2 text-sm opacity-60">
@@ -182,13 +186,15 @@ export default function OrderView({ theme, onCopyCode }: Props) {
             onClick={triggerSemantic}
             disabled={isSemanticLoading}
             className={cn(
-              "w-full flex items-center gap-3 p-3 rounded-[24px] border bg-[var(--sheet)] text-left transition-colors",
-              semanticHits ? "border-emerald-500/40" : "border-sky-500/40 hover:border-sky-500",
+              "w-full flex items-center gap-3 p-3 rounded-2xl border bg-[var(--sheet)] text-left transition-colors",
+              semanticHits
+                ? "border-brand-accent/60"
+                : "border-[var(--glass-line)] hover:border-brand-accent/50",
             )}
           >
-            <span className="relative w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-sky-500/10 text-sky-500">
+            <span className="relative w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-brand-accent/12 text-brand-accent">
               {isSemanticLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-              <Sparkles className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 text-amber-400 fill-amber-300" />
+              <Sparkles className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 text-amber-400/90 fill-amber-300/80" />
             </span>
             <span className="flex-1 min-w-0">
               <span className="block text-xs font-bold truncate">
@@ -205,46 +211,44 @@ export default function OrderView({ theme, onCopyCode }: Props) {
         )}
 
         {!loading && (
-          <div className={cn("flex items-center justify-between px-1 text-[11px]", muted)}>
-            <span>共 {results.length.toLocaleString()} 筆（點擊即可複製代碼）</span>
+          <div className={cn("flex items-center justify-between px-1.5 text-[11px]", subtle)}>
+            <span>共 {results.length.toLocaleString()} 筆 · 點擊即複製代碼</span>
           </div>
         )}
 
-        <div className="space-y-1.5">
+        <div className={cn("divide-y", divider)}>
           {results.slice(0, displayLimit).map((it) => (
             <button
               key={it.code}
               type="button"
               onClick={() => onCopyCode(it.code)}
               className={cn(
-                "w-full px-3 py-2.5 rounded-2xl border text-left transition-colors flex items-center gap-3",
-                borderSub,
-                cardBg,
+                "w-full py-2.5 px-2 text-left transition-colors flex flex-col gap-0.5 rounded-lg",
+                rowHover,
               )}
             >
-              <span
-                className={cn(
-                  "px-2 py-1 rounded-lg border font-mono font-black text-xs tracking-wider shrink-0 inline-flex items-center gap-1",
-                  it.selfPay
-                    ? "bg-amber-500/10 border-amber-500/30 text-amber-500"
-                    : "bg-sky-500/10 border-sky-500/30 text-sky-500",
-                )}
-              >
-                {it.code}
-                <Copy className="w-2.5 h-2.5 opacity-50" />
-              </span>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-baseline gap-2">
-                  <p className={cn("text-sm font-bold truncate", dark ? "text-white" : "text-slate-900")}>
-                    {it.name}
-                  </p>
-                  {it.pt != null && (
-                    <span className="text-xs font-bold text-brand-accent shrink-0 ml-auto">
-                      {it.pt.toLocaleString()} 點
-                    </span>
+              <div className="flex items-baseline gap-2.5 min-w-0 w-full">
+                <span
+                  className={cn(
+                    "font-mono text-xs font-bold tracking-wider shrink-0 w-[68px]",
+                    it.selfPay ? "text-amber-400/90" : "text-brand-accent",
                   )}
-                </div>
-                <p className={cn("text-[10px] mt-0.5", muted)}>{it.group}</p>
+                >
+                  {it.code}
+                </span>
+                <span className={cn("text-[14px] font-semibold truncate flex-1", dark ? "text-zinc-100" : "text-slate-900")}>
+                  {it.name}
+                </span>
+                {it.pt != null ? (
+                  <span className={cn("font-mono text-xs font-medium shrink-0", dark ? "text-zinc-300" : "text-slate-600")}>
+                    {it.pt.toLocaleString()} 點
+                  </span>
+                ) : (
+                  <Copy className={cn("w-3 h-3 shrink-0 self-center opacity-30", muted)} />
+                )}
+              </div>
+              <div className="flex items-center gap-2 pl-[78px] min-w-0 w-full">
+                <span className={cn("text-[11px] truncate", subtle)}>{it.group}</span>
               </div>
             </button>
           ))}

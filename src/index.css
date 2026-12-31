@@ -114,6 +114,33 @@
   --selection-bg: rgba(139, 92, 246, 0.3);
 }
 
+/* 醫囑代碼：冷霧藍（低飽和） */
+[data-mode="orders"] {
+  --brand-accent: #6ea3cc;
+  --brand-secondary-accent: #5284ad;
+  --selection-bg: rgba(110, 163, 204, 0.28);
+  --wash-a: color-mix(in srgb, #4f7396 28%, transparent);
+  --wash-b: color-mix(in srgb, #356687 26%, transparent);
+}
+
+/* 健保手術代碼：霧玫瑰酒紅（低飽和） */
+[data-mode="surgery"] {
+  --brand-accent: #d47b8c;
+  --brand-secondary-accent: #b35a6c;
+  --selection-bg: rgba(212, 123, 140, 0.28);
+  --wash-a: color-mix(in srgb, #9e485c 28%, transparent);
+  --wash-b: color-mix(in srgb, #7d384c 24%, transparent);
+}
+
+/* 自費材料：香檳暖金（低飽和） */
+[data-mode="selfpay"] {
+  --brand-accent: #d4ad6a;
+  --brand-secondary-accent: #b38a46;
+  --selection-bg: rgba(212, 173, 106, 0.28);
+  --wash-a: color-mix(in srgb, #a68246 26%, transparent);
+  --wash-b: color-mix(in srgb, #856332 24%, transparent);
+}
+
 [data-theme="light"] {
   --bg-primary: #edf1f5;
   --text-primary: #0F172A;
@@ -133,6 +160,24 @@
   --glass-nested: color-mix(in srgb, var(--surface) 92%, transparent);
   --wash-a: color-mix(in srgb, #9a8be0 27%, transparent);
   --wash-b: color-mix(in srgb, #2fb0a4 22%, transparent);
+}
+
+[data-theme="light"][data-mode="orders"] {
+  --brand-accent: #3b78a8;
+  --wash-a: color-mix(in srgb, #6a92b8 24%, transparent);
+  --wash-b: color-mix(in srgb, #4f84a8 20%, transparent);
+}
+
+[data-theme="light"][data-mode="surgery"] {
+  --brand-accent: #b34a60;
+  --wash-a: color-mix(in srgb, #c46b7d 22%, transparent);
+  --wash-b: color-mix(in srgb, #a65468 18%, transparent);
+}
+
+[data-theme="light"][data-mode="selfpay"] {
+  --brand-accent: #a6782e;
+  --wash-a: color-mix(in srgb, #c9a461 24%, transparent);
+  --wash-b: color-mix(in srgb, #b08946 20%, transparent);
 }
 
 @media (prefers-reduced-transparency: reduce) {

@@ -987,8 +987,11 @@ const [isSyncing, setIsSyncing] = useState(false);
   }, [theme]);
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-mode", isAiMode ? "ai" : "hmss");
-  }, [isAiMode]);
+    document.documentElement.setAttribute(
+      "data-mode",
+      isAiMode ? "ai" : appMode === "meds" ? "hmss" : appMode,
+    );
+  }, [isAiMode, appMode]);
 
   // 現行可用且非臨床試驗的院內藥品清單（供 AI 比對與 Grounded RAG 候選檢索共用）
   const activeFormularyMeds = useMemo(
@@ -3111,7 +3114,12 @@ ${safetyText}`;
                   </div>
 
                   {displayedMedications.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2 md:gap-3">
+                    <div
+                      className={cn(
+                        "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 max-sm:divide-y sm:gap-2",
+                        theme === "dark" ? "max-sm:divide-white/[0.06]" : "max-sm:divide-slate-900/[0.07]",
+                      )}
+                    >
                       {displayedMedications.map((med) => {
                         const dosageStyle = getDosageColor(med.code);
                         return (
@@ -3131,107 +3139,84 @@ ${safetyText}`;
                             onTouchEnd={cancelLongPress}
                             onTouchMove={cancelLongPress}
                             className={cn(
-                              "medication-card tap group bg-[var(--sheet)] border border-[var(--glass-line)] hover:border-brand-accent/50 active:border-brand-accent/50 p-2.5 rounded-2xl flex flex-col gap-1 items-start relative overflow-hidden select-none",
-                              isMedicationInactive(med) && "opacity-60",
+                              "medication-card tap group py-2.5 px-2 sm:px-3 sm:rounded-xl sm:border flex flex-col gap-0.5 relative select-none transition-colors cursor-pointer",
+                              theme === "dark"
+                                ? "sm:border-white/[0.07] hover:bg-white/[0.035] active:bg-white/[0.05]"
+                                : "sm:border-slate-900/[0.08] hover:bg-slate-900/[0.03] active:bg-slate-900/[0.05]",
+                              isMedicationInactive(med) && "opacity-55",
                             )}
                             title="點擊開啟藥物詳情，長按亦可直接複製代碼"
                           >
-                            {/* Left Vertical Bar Decoration */}
-                            <div
-                              className={cn(
-                                "absolute top-0 left-0 bottom-0 w-[2px]",
-                                dosageStyle.glow,
+                            {/* 第一行：等寬代碼（無框微色）+ 藥品主名 + 收藏星 */}
+                            <div className="flex items-center gap-2 min-w-0">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleCopyCode(med.code);
+                                }}
+                                className={cn(
+                                  "copy font-mono text-[11px] font-bold tracking-wider uppercase shrink-0 rounded px-1 -ml-1 py-0.5 transition-colors cursor-pointer selection:bg-transparent",
+                                  theme === "dark" ? "hover:bg-white/[0.08]" : "hover:bg-slate-900/[0.06]",
+                                  dosageStyle.text,
+                                )}
+                                title="點擊直接複製藥物代碼"
+                              >
+                                {med.code}
+                              </button>
+                              <h3
+                                className={cn(
+                                  "text-[14px] font-semibold transition-colors truncate flex-1 leading-snug",
+                                  theme === "dark"
+                                    ? "text-zinc-100 group-hover:text-white"
+                                    : "text-slate-900",
+                                )}
+                              >
+                                {med.component}
+                              </h3>
+                              <MedStatusBadge med={med} theme={theme} compact />
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleFavorite(med.id);
+                                }}
+                                aria-label={isFavorite(med.id) ? `把 ${med.code} 移出收藏` : `把 ${med.code} 加入收藏`}
+                                title={isFavorite(med.id) ? "移出收藏" : "加入收藏"}
+                                className="p-1.5 -mr-1.5 rounded-lg group/fav cursor-pointer shrink-0"
+                              >
+                                <SharpStar
+                                  className={cn(
+                                    "w-4 h-4 transition-colors",
+                                    isFavorite(med.id)
+                                      ? "fill-amber-400 text-amber-400"
+                                      : theme === "dark"
+                                        ? "text-zinc-600 group-hover/fav:text-amber-400"
+                                        : "text-slate-300 group-hover/fav:text-amber-500",
+                                  )}
+                                />
+                              </button>
+                            </div>
+
+                            {/* 第二行：學名／中文名 + 藥理分類 */}
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className={cn(
+                                  "text-[11px] truncate flex-1",
+                                  theme === "dark" ? "text-zinc-500" : "text-slate-500",
+                                )}
+                              >
+                                {med.genericName}
+                                {med.chineseName && ` · ${med.chineseName}`}
+                              </span>
+                              {med.pharmacologicalClass && (
+                                <span
+                                  className={cn(
+                                    "text-[10px] shrink-0 truncate max-w-[40%]",
+                                    theme === "dark" ? "text-zinc-500" : "text-slate-400",
+                                  )}
+                                >
+                                  {med.pharmacologicalClass}
+                                </span>
                               )}
-                            />
-
-                            <div className="flex gap-2 items-start w-full pl-1.5">
-                              <div className="flex-1 min-w-0">
-                                {/* Top Row: Code & Class */}
-                                <div className="flex items-center justify-between mb-1">
-                                  <div className="flex items-center gap-1.5">
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleCopyCode(med.code);
-                                      }}
-                                      className={cn(
-                                        "copy inline-flex items-center px-1.5 py-[0.5px] rounded text-[9px] font-black tracking-widest uppercase shrink-0 border cursor-pointer selection:bg-transparent",
-                                        theme === "dark"
-                                          ? "border-white/20 bg-white/[0.02] hover:bg-white/[0.1]"
-                                          : "border-slate-200 bg-slate-50 hover:bg-slate-100",
-                                        dosageStyle.text,
-                                      )}
-                                      title="點擊直接複製藥物代碼"
-                                    >
-                                      <span>{med.code}</span>
-                                    </button>
-                                    <MedStatusBadge med={med} theme={theme} compact />
-                                    <span
-                                      className={cn(
-                                        "text-[10px] font-bold uppercase tracking-wider truncate",
-                                        theme === "dark"
-                                          ? "text-brand-accent/90"
-                                          : "text-brand-accent",
-                                      )}
-                                    >
-                                      {med.pharmacologicalClass}
-                                    </span>
-                                  </div>
-
-                                  <div className="flex items-center gap-1 shrink-0">
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        toggleFavorite(med.id);
-                                      }}
-                                      aria-label={isFavorite(med.id) ? `把 ${med.code} 移出收藏` : `把 ${med.code} 加入收藏`}
-                                      title={isFavorite(med.id) ? "移出收藏" : "加入收藏"}
-                                      className="p-1.5 -m-1 rounded-lg group/fav cursor-pointer hover:bg-amber-400/15"
-                                    >
-                                      <SharpStar
-                                        className={cn(
-                                          "w-5 h-5",
-                                          isFavorite(med.id)
-                                            ? "fill-amber-400 text-amber-400"
-                                            : theme === "dark"
-                                              ? "text-amber-400/60 group-hover/fav:text-amber-400"
-                                              : "text-amber-400/80 group-hover/fav:text-amber-500",
-                                        )}
-                                      />
-                                    </button>
-                                  </div>
-                                </div>
-
-                                <div className="flex items-center justify-between mb-0.5 gap-1.5">
-                                  <h3
-                                    className={cn(
-                                      "text-[13px] md:text-[15px] font-bold transition-colors truncate leading-tight flex items-center gap-1.5",
-                                      theme === "dark"
-                                        ? "text-white group-hover:text-brand-accent"
-                                        : "text-slate-800 group-hover:text-brand-accent",
-                                    )}
-                                  >
-                                    <span className="truncate">
-                                      {med.component}
-                                    </span>
-                                  </h3>
-                                </div>
-
-                                <div className="flex flex-col gap-0.5">
-                                  <span
-                                    className={cn(
-                                      "text-[10px] font-medium truncate opacity-70",
-                                      theme === "dark"
-                                        ? "text-zinc-500"
-                                        : "text-slate-500",
-                                    )}
-                                  >
-                                    {med.genericName}{" "}
-                                    {med.chineseName &&
-                                      `• ${med.chineseName}`}
-                                  </span>
-                                </div>
-                              </div>
                             </div>
                           </div>
                         );

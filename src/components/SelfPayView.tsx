@@ -101,8 +101,10 @@ export default function SelfPayView({ theme, onCopyCode }: Props) {
   };
 
   const muted = dark ? "text-zinc-400" : "text-slate-500";
-  const borderSub = dark ? "border-white/10" : "border-slate-200";
-  const cardBg = dark ? "bg-white/[0.03] hover:bg-white/[0.06]" : "bg-white/80 hover:bg-white";
+  const subtle = dark ? "text-zinc-500" : "text-slate-400";
+  const borderSub = dark ? "border-white/[0.08]" : "border-slate-200";
+  const divider = dark ? "divide-white/[0.06]" : "divide-slate-900/[0.07]";
+  const rowHover = dark ? "hover:bg-white/[0.035] active:bg-white/[0.055]" : "hover:bg-slate-900/[0.03] active:bg-slate-900/[0.05]";
 
   const renderDetail = (it: SelfPayMaterial) => {
     const rows: [string, string | undefined][] = [
@@ -170,8 +172,8 @@ export default function SelfPayView({ theme, onCopyCode }: Props) {
     <div className="flex-1 flex flex-col overflow-hidden relative">
       {/* 搜尋列 */}
       <div className="pt-[calc(var(--bar)+0.5rem)] px-2 md:px-4 pb-2 shrink-0 z-20">
-        <div className="relative rounded-full border border-amber-500/40 focus-within:border-amber-500 transition-colors field [--field:var(--glass-pop)] backdrop-blur-md">
-          <Package className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-amber-500" />
+        <div className="relative rounded-full border border-[var(--glass-line)] focus-within:border-brand-accent/70 transition-colors field [--field:var(--glass-pop)] backdrop-blur-md">
+          <Package className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-accent" />
           <input
             type="text"
             value={query}
@@ -195,7 +197,7 @@ export default function SelfPayView({ theme, onCopyCode }: Props) {
           )}
         </div>
 
-        {/* 功能群組篩選 chips */}
+        {/* 功能群組篩選 chips（高對比中性膠囊） */}
         <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           {groups.map((g) => {
             const on = group === g;
@@ -204,12 +206,14 @@ export default function SelfPayView({ theme, onCopyCode }: Props) {
                 key={g}
                 onClick={() => setGroup(g)}
                 className={cn(
-                  "px-3 h-7 rounded-full text-xs font-medium whitespace-nowrap border transition-colors shrink-0",
+                  "px-3 h-7 rounded-full text-xs whitespace-nowrap border transition-colors shrink-0",
                   on
-                    ? "bg-amber-500 border-amber-500 text-white font-semibold"
+                    ? dark
+                      ? "bg-white/95 border-transparent text-zinc-950 font-semibold"
+                      : "bg-slate-900 border-transparent text-white font-semibold"
                     : dark
-                      ? "border-white/10 text-zinc-300 hover:border-white/30"
-                      : "border-slate-200 text-slate-600 hover:border-slate-400 bg-white/60",
+                      ? "border-white/10 text-zinc-400 hover:text-zinc-200 hover:border-white/25 font-medium"
+                      : "border-slate-300/80 text-slate-600 hover:border-slate-400 bg-white/50 font-medium",
                 )}
               >
                 {g}
@@ -241,13 +245,15 @@ export default function SelfPayView({ theme, onCopyCode }: Props) {
               onClick={triggerSemantic}
               disabled={isSemanticLoading}
               className={cn(
-                "w-full flex items-center gap-3 p-3 rounded-[24px] border bg-[var(--sheet)] text-left transition-colors",
-                semanticHits ? "border-emerald-500/40" : "border-amber-500/40 hover:border-amber-500",
+                "w-full flex items-center gap-3 p-3 rounded-2xl border bg-[var(--sheet)] text-left transition-colors",
+                semanticHits
+                  ? "border-brand-accent/60"
+                  : "border-[var(--glass-line)] hover:border-brand-accent/50",
               )}
             >
-              <span className="relative w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-amber-500/10 text-amber-500">
+              <span className="relative w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-brand-accent/12 text-brand-accent">
                 {isSemanticLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-                <Sparkles className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 text-amber-400 fill-amber-300" />
+                <Sparkles className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 text-amber-400/90 fill-amber-300/80" />
               </span>
               <span className="flex-1 min-w-0">
                 <span className="block text-xs font-bold truncate">
@@ -264,13 +270,13 @@ export default function SelfPayView({ theme, onCopyCode }: Props) {
           )}
 
           {!loading && (
-            <div className={cn("flex items-center justify-between px-1 text-[11px]", muted)}>
+            <div className={cn("flex items-center justify-between px-1.5 text-[11px]", subtle)}>
               <span>共 {results.length.toLocaleString()} 筆</span>
             </div>
           )}
 
-          {/* 精簡清單：僅顯示代碼、名稱、自費價、群組；點擊開詳情、點代碼複製 */}
-          <div className="space-y-1.5">
+          {/* 無框極簡細分隔線清單：僅顯示代碼、名稱、自費價、群組；點擊開詳情、點代碼複製 */}
+          <div className={cn("divide-y", divider)}>
             {results.slice(0, displayLimit).map((it) => {
               const isSel = selected?.code === it.code;
               return (
@@ -278,33 +284,36 @@ export default function SelfPayView({ theme, onCopyCode }: Props) {
                   key={it.code}
                   onClick={() => setSelected(it)}
                   className={cn(
-                    "px-3 py-2.5 rounded-2xl border cursor-pointer transition-colors flex items-center gap-3",
-                    isSel ? "border-amber-500 bg-amber-500/[0.08]" : cn(borderSub, cardBg),
+                    "py-2.5 px-2 rounded-lg cursor-pointer transition-colors flex flex-col gap-0.5",
+                    isSel ? "bg-brand-accent/[0.10]" : rowHover,
                   )}
                 >
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onCopyCode(it.code);
-                    }}
-                    title="複製代碼"
-                    className="px-2 py-1 rounded-lg border font-mono font-black text-xs tracking-wider shrink-0 bg-amber-500/10 border-amber-500/30 text-amber-500"
-                  >
-                    {it.code}
-                  </button>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-baseline gap-2">
-                      <p className={cn("text-sm font-bold truncate", dark ? "text-white" : "text-slate-900")}>
-                        {it.name}
-                      </p>
-                      {it.price != null && (
-                        <span className="text-xs font-bold text-amber-500 shrink-0 ml-auto">
-                          NT$ {it.price.toLocaleString()}
-                        </span>
+                  <div className="flex items-baseline gap-2.5 min-w-0">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onCopyCode(it.code);
+                      }}
+                      title="複製代碼"
+                      className={cn(
+                        "font-mono text-xs font-bold tracking-wider shrink-0 min-w-[68px] text-left rounded px-1 -ml-1 py-0.5 transition-colors text-brand-accent",
+                        dark ? "hover:bg-white/[0.08]" : "hover:bg-slate-900/[0.06]",
                       )}
-                    </div>
-                    <p className={cn("text-[10px] mt-0.5 truncate", muted)}>{it.group}</p>
+                    >
+                      {it.code}
+                    </button>
+                    <p className={cn("text-[14px] font-semibold truncate flex-1", dark ? "text-zinc-100" : "text-slate-900")}>
+                      {it.name}
+                    </p>
+                    {it.price != null && (
+                      <span className={cn("font-mono text-xs font-medium shrink-0", dark ? "text-zinc-200" : "text-slate-700")}>
+                        NT$ {it.price.toLocaleString()}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 pl-[74px] min-w-0">
+                    <span className={cn("text-[11px] truncate", subtle)}>{it.group}</span>
                   </div>
                 </div>
               );
