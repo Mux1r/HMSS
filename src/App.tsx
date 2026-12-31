@@ -53,6 +53,7 @@ import BrandName from "./components/BrandName";
 import ControlTile from "./components/ControlTile";
 import SettingsCommon from "./components/SettingsCommon";
 import VoiceMicButton from "./components/VoiceMicButton";
+import SurgeryView from "./components/SurgeryView";
 import { isSpeechLabEnabled } from "./lib/speechLab";
 import { CHANGELOG } from "./changelog";
 import HomeIconGuide from "./components/HomeIconGuide";
@@ -446,6 +447,7 @@ const [isSyncing, setIsSyncing] = useState(false);
   const [isFavoritesManagerOpen, setIsFavoritesManagerOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isModeMenuOpen, setIsModeMenuOpen] = useState(false); // top bar 左邊的功能下拉
+  const [appMode, setAppMode] = useState<"meds" | "surgery">("meds");
   const [showAllUpdates, setShowAllUpdates] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
   const tourPrevQueryRef = useRef("");
@@ -2417,7 +2419,7 @@ ${safetyText}`;
                     theme === "dark" ? "text-zinc-200" : "text-slate-700",
                   )}
                 >
-                  藥品查詢
+                  {appMode === "surgery" ? "健保手術代碼" : "藥品查詢"}
                   <ChevronDown className="w-3.5 h-3.5 shrink-0" />
                 </button>
                 <AnimatePresence>
@@ -2430,19 +2432,35 @@ ${safetyText}`;
                       >
                         <button
                           role="menuitem"
-                          aria-current="page"
+                          aria-current={appMode === "meds" ? "page" : undefined}
                           onClick={() => {
                             setIsModeMenuOpen(false);
+                            setAppMode("meds");
                             setIsAiMode(false);
                           }}
                           className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-full text-[13px] text-left font-medium", theme === "dark" ? "text-white hover:bg-white/5" : "text-slate-900 hover:bg-black/[0.04]")}
                         >
                           <Pill className="w-4 h-4 shrink-0 text-brand-accent" />
                           <span className="flex-1">藥品查詢</span>
-                          <Check className="w-3.5 h-3.5 shrink-0 text-brand-accent" />
+                          {appMode === "meds" && <Check className="w-3.5 h-3.5 shrink-0 text-brand-accent" />}
+                        </button>
+                        <button
+                          role="menuitem"
+                          aria-current={appMode === "surgery" ? "page" : undefined}
+                          onClick={() => {
+                            setIsModeMenuOpen(false);
+                            setAppMode("surgery");
+                            setIsAiMode(false);
+                            setSelectedMed(null);
+                          }}
+                          className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-full text-[13px] text-left font-medium", theme === "dark" ? "text-white hover:bg-white/5" : "text-slate-900 hover:bg-black/[0.04]")}
+                        >
+                          <Scissors className="w-4 h-4 shrink-0 text-rose-500" />
+                          <span className="flex-1">健保手術代碼</span>
+                          {appMode === "surgery" && <Check className="w-3.5 h-3.5 shrink-0 text-rose-500" />}
                         </button>
                         {/* 先放標籤，功能還沒做 */}
-                        {([["醫囑代碼", ClipboardList, "text-sky-500"], ["自費材料", Package, "text-amber-500"], ["健保手術代碼", Scissors, "text-rose-500"]] as const).map(([label, Icon, tone]) => (
+                        {([["醫囑代碼", ClipboardList, "text-sky-500"], ["自費材料", Package, "text-amber-500"]] as const).map(([label, Icon, tone]) => (
                           <button key={label} role="menuitem" disabled className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] text-[13px] text-left cursor-default", muted)}>
                             <Icon className={cn("w-4 h-4 shrink-0 opacity-60", tone)} />
                             <span className="flex-1">{label}</span>
@@ -2465,7 +2483,7 @@ ${safetyText}`;
             </div>
           )}
           {/* AI 建議是藥品查詢的一部分：打開就蓋上來，再按一次就退回原本的查詢畫面 */}
-          {!inFavorites && <button
+          {!inFavorites && appMode === "meds" && <button
             aria-pressed={isAiMode}
             aria-label="AI 建議"
             data-tour="ai"
@@ -2495,6 +2513,11 @@ ${safetyText}`;
       <div aria-hidden="true" className="page-fade absolute inset-x-0 top-0 h-[calc(0.5rem+env(safe-area-inset-top))] z-30" />
       {/* 往上墊到 top bar 後面，清單才會從玻璃底下捲過 */}
       <div className="flex flex-1 overflow-hidden relative -mt-[var(--bar)]">
+        {appMode === "surgery" && !inFavorites && (
+          <div className="absolute inset-0 z-50 flex flex-col bg-[var(--bg)]">
+            <SurgeryView theme={theme} onCopyCode={(code) => handleCopyCode(code)} />
+          </div>
+        )}
         {/* Main Area */}
         <main className="flex-1 flex flex-col bg-transparent overflow-hidden relative">
           {/* 收藏頁：蓋在主畫面區上，右側詳情欄照常顯示；點藥或返回都不會離開 */}
