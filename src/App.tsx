@@ -759,7 +759,7 @@ const [isSyncing, setIsSyncing] = useState(false);
   const handleCopyCode = async (code: string) => {
     try {
       await navigator.clipboard.writeText(code);
-      setToast({ message: `已成功複製藥物代碼：${code}`, type: "success" });
+      setToast({ message: "已複製", type: "success" });
     } catch (err) {
       const textArea = document.createElement("textarea");
       textArea.value = code;
@@ -771,7 +771,7 @@ const [isSyncing, setIsSyncing] = useState(false);
       textArea.select();
       try {
         document.execCommand('copy');
-        setToast({ message: `已成功複製藥物代碼：${code}`, type: "success" });
+        setToast({ message: "已複製", type: "success" });
       } catch (error) {
         console.error("Copy failed", error);
         setToast({ message: "複製失敗，請手動複製", type: "error" });
