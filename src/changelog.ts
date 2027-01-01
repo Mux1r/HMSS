@@ -2,6 +2,13 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "4.3.11",
+    date: "2027-01-01",
+    items: [
+      "設定頁改回原本的整頁展開動畫。",
+    ],
+  },
+  {
     version: "4.3.10",
     date: "2027-01-01",
     items: [

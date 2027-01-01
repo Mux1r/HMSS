@@ -14,7 +14,7 @@ import {
   FormEvent,
 } from "react";
 import Fuse from "fuse.js";
-import { motion, AnimatePresence, useMotionValue, useTransform, animate as animateMotion } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
 import * as anim from "./motion";
 import {
   Search,
@@ -477,23 +477,6 @@ const [isSyncing, setIsSyncing] = useState(false);
   const [kgError, setKgError] = useState<string | null>(null);
   const kgCacheRef = useRef<Record<string, KgResult>>({});
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const settingsScrollRef = useRef<HTMLDivElement | null>(null);
-  const settingsDragY = useMotionValue(0);
-  const settingsDragScale = useTransform(settingsDragY, [0, 260], [1, 0.94]);
-  const settingsDragRadius = useTransform(settingsDragY, [0, 36], [0, 24]);
-  const settingsDragBackdrop = useTransform(settingsDragY, [0, 220], [0.42, 0]);
-  const settingsTouchRef = useRef({
-    startX: 0,
-    startY: 0,
-    lastY: 0,
-    lastTime: 0,
-    vy: 0,
-    active: false,
-    locked: false,
-  });
-  useEffect(() => {
-    if (isSettingsOpen) settingsDragY.set(0);
-  }, [isSettingsOpen, settingsDragY]);
   const [isFavoritesManagerOpen, setIsFavoritesManagerOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isModeMenuOpen, setIsModeMenuOpen] = useState(false); // top bar 左邊的功能下拉
@@ -2327,107 +2310,20 @@ ${safetyText}`;
   };
   return (
     <div className="h-dvh font-sans flex flex-col overflow-hidden relative [--bar:calc(3.5rem+env(safe-area-inset-top))]">
-      {/* 設定：全頁，從右上設定鈕彈性展開，並支援頂部或捲頂下拉跟手關閉 */}
+      {/* 設定：全頁，一眼看到所有功能 */}
       <AnimatePresence>
         {isSettingsOpen && (
-          <motion.div
+          <motion.div {...anim.shade}
             key="control-center"
             role="dialog"
             aria-modal="true"
             aria-labelledby="control-center-title"
-            initial={anim.still() ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: -14 }}
-            animate={{
-              opacity: 1,
-              scale: 1,
-              y: 0,
-              transition: anim.still()
-                ? { duration: 0.14 }
-                : { type: "spring", stiffness: 460, damping: 36, mass: 0.78, opacity: { duration: 0.18, ease: "easeOut" } },
-            }}
-            exit={
-              anim.still()
-                ? { opacity: 0, transition: { duration: 0.12 } }
-                : { opacity: 0, scale: 0.92, y: -10, transition: { duration: 0.2, ease: [0.32, 0.72, 0, 1] } }
-            }
-            style={{ transformOrigin: "calc(100% - 24px) calc(24px + env(safe-area-inset-top))" }}
-            className="fixed inset-0 z-[110] flex flex-col"
+            className={cn(
+              "page-wash fixed inset-0 z-[110] flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
+              theme === "dark" ? "text-white" : "text-slate-900",
+            )}
           >
-            <motion.div
-              aria-hidden="true"
-              style={{ opacity: settingsDragBackdrop }}
-              className="fixed inset-0 bg-black pointer-events-none"
-            />
-            <motion.div
-              style={{
-                y: settingsDragY,
-                scale: settingsDragScale,
-                borderRadius: settingsDragRadius,
-                transformOrigin: "50% 0%",
-              }}
-              onTouchStart={(e) => {
-                if (e.touches.length !== 1) return;
-                const target = e.target as Element | null;
-                if (target?.closest('input[type="range"]')) return;
-                const t = e.touches[0];
-                settingsTouchRef.current = {
-                  startX: t.clientX,
-                  startY: t.clientY,
-                  lastY: t.clientY,
-                  lastTime: performance.now(),
-                  vy: 0,
-                  active: false,
-                  locked: false,
-                };
-              }}
-              onTouchMove={(e) => {
-                if (e.touches.length !== 1) return;
-                const st = settingsTouchRef.current;
-                const t = e.touches[0];
-                const dx = t.clientX - st.startX;
-                const dy = t.clientY - st.startY;
-                if (!st.locked) {
-                  if (Math.hypot(dx, dy) < 8) return;
-                  const target = e.target as Element | null;
-                  const onHeader = !!target?.closest("[data-settings-header]");
-                  const atTop = (settingsScrollRef.current?.scrollTop ?? 0) <= 1;
-                  if (dy > 0 && Math.abs(dy) > Math.abs(dx) && (onHeader || atTop)) {
-                    st.active = true;
-                    st.startY = t.clientY;
-                    st.lastY = t.clientY;
-                    st.lastTime = performance.now();
-                  }
-                  st.locked = true;
-                }
-                if (!st.active) return;
-                const now = performance.now();
-                const dt = Math.max(1, now - st.lastTime);
-                st.vy = (t.clientY - st.lastY) / dt;
-                st.lastY = t.clientY;
-                st.lastTime = now;
-                settingsDragY.set(Math.max(0, t.clientY - st.startY));
-              }}
-              onTouchEnd={() => {
-                const st = settingsTouchRef.current;
-                if (!st.active) return;
-                st.active = false;
-                if (settingsDragY.get() > 88 || st.vy > 0.55) {
-                  setIsSettingsOpen(false);
-                } else {
-                  animateMotion(settingsDragY, 0, { type: "spring", stiffness: 520, damping: 36 });
-                }
-              }}
-              onTouchCancel={() => {
-                const st = settingsTouchRef.current;
-                if (!st.active) return;
-                st.active = false;
-                animateMotion(settingsDragY, 0, { type: "spring", stiffness: 520, damping: 36 });
-              }}
-              className={cn(
-                "page-wash relative flex-1 flex flex-col overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
-                theme === "dark" ? "text-white" : "text-slate-900",
-              )}
-            >
-            <div data-settings-header className={cn("shrink-0 border-b", theme === "dark" ? "border-white/10" : "border-slate-200")}>
+            <div className={cn("shrink-0 border-b", theme === "dark" ? "border-white/10" : "border-slate-200")}>
               <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <BrandMark mascot={iconStyle === "mascot"} className="w-9 h-9 shrink-0" />
@@ -2446,7 +2342,7 @@ ${safetyText}`;
               </div>
             </div>
 
-            <div ref={settingsScrollRef} className="flex-1 overflow-y-auto custom-scrollbar">
+            <div className="flex-1 overflow-y-auto custom-scrollbar">
               <div className="max-w-md mx-auto px-4 py-5 space-y-6">
                 {/* 帳號：直接一列，不包卡片 */}
                 {authUser ? (
@@ -2541,7 +2437,6 @@ ${safetyText}`;
                 </div>
               </div>
             </div>
-            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
