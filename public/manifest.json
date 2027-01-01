@@ -7,7 +7,7 @@
   "scope": "./",
   "display": "standalone",
   "background_color": "#121215",
-  "theme_color": "#3187BD",
+  "theme_color": "#121215",
   "orientation": "portrait",
   "related_applications": [
     { "platform": "webapp", "url": "https://mux1r.github.io/rixvia/manifest.json?v=8" },

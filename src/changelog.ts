@@ -2,6 +2,13 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "4.3.9",
+    date: "2027-01-01",
+    items: [
+      "將 PWA manifest 的 theme_color 改為深色底（#121215），消除 Android 獨立視窗最底部出現藍色手勢列邊條的問題。",
+    ],
+  },
+  {
     version: "4.3.8",
     date: "2027-01-01",
     items: [
