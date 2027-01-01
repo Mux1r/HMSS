@@ -205,6 +205,8 @@ function setPendingUpdate(next: PendingAppUpdate | null) {
 /** 訂閱新版本狀態：有訂閱者時交由 App 內建 top bar 融合膠囊呈現，不再另外疊加懸浮島。 */
 export function subscribeAppUpdate(listener: UpdateListener): () => void {
   updateListeners.add(listener);
+  // 若先前的 DOM 備援膠囊已出現，立即移除改由 top bar 動態島接手
+  document.getElementById("mediva-update-pill")?.remove();
   listener(currentPendingUpdate);
   return () => {
     updateListeners.delete(listener);
@@ -242,11 +244,13 @@ export function setupAutoUpdate(settle?: () => Promise<unknown>) {
         dismissedBuild = latest;
         setPendingUpdate(null);
       };
-      if (updateListeners.size > 0) {
-        setPendingUpdate({ latest, apply, dismiss });
-      } else {
-        showUpdatePill(latest, apply, dismiss);
-      }
+      setPendingUpdate({ latest, apply, dismiss });
+      // 等待 React 掛載訂閱；若 500ms 後仍無訂閱者（如其他共用此檔的 App）才退回獨立 DOM 膠囊
+      setTimeout(() => {
+        if (updateListeners.size === 0 && currentPendingUpdate?.latest === latest) {
+          showUpdatePill(latest, apply, dismiss);
+        }
+      }, 500);
     } finally {
       running = false;
     }

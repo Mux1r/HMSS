@@ -2394,7 +2394,7 @@ ${safetyText}`;
                     sub={`${favorites.length} 項`}
                     onClick={() => { setIsFavoritesManagerOpen(true); setIsSettingsOpen(false); }}
                   />
-                  <div className="col-span-2">
+                  <div className="col-span-2 grid">
                     <ControlTile
                       kind="pill"
                       icon={isSyncing ? <Loader2 size={18} className="animate-spin" /> : isDataFresh ? <Check size={18} /> : <Database size={18} />}
@@ -2498,6 +2498,120 @@ ${safetyText}`;
           setToast({ message: "已送出，謝謝你的回報", type: "success" });
         }}
       />
+
+      {/* AI 對話紀錄左側滑出 Sidebar（掛載在最外層，確保蓋在 top bar 之上且無延遲） */}
+      <AnimatePresence>
+        {isAiMode && isAiHistoryOpen && (
+          <>
+            <motion.div
+              key="ai-sidebar-scrim"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              onClick={() => setIsAiHistoryOpen(false)}
+              className="fixed inset-0 z-[90] bg-black/45"
+            />
+            <motion.aside
+              key="ai-sidebar"
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+              className={cn(
+                "fixed inset-y-0 left-0 z-[95] w-[280px] max-w-[82vw] border-r flex flex-col pt-[calc(0.9rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl",
+                theme === "dark"
+                  ? "bg-[#151519]/96 border-white/10 text-zinc-100"
+                  : "bg-white/96 border-slate-200 text-slate-900",
+              )}
+            >
+              <div className={cn("flex items-center justify-between px-4 pb-3 border-b", theme === "dark" ? "border-white/[0.08]" : "border-slate-200/80")}>
+                <span className="text-sm font-bold tracking-wide">對話紀錄</span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={startNewAiSession}
+                    aria-label="新對話"
+                    title="開新對話"
+                    className={cn("w-8 h-8 rounded-full inline-flex items-center justify-center", theme === "dark" ? "hover:bg-white/10 text-zinc-300" : "hover:bg-slate-900/5 text-slate-600")}
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsAiHistoryOpen(false)}
+                    aria-label="關閉側欄"
+                    className={cn("w-8 h-8 rounded-full inline-flex items-center justify-center", theme === "dark" ? "hover:bg-white/10 text-zinc-400" : "hover:bg-slate-900/5 text-slate-500")}
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto px-2.5 py-2.5 space-y-1 custom-scrollbar">
+                {aiSessions.length === 0 ? (
+                  <p className={cn("text-xs py-10 text-center", theme === "dark" ? "text-zinc-500" : "text-slate-400")}>
+                    目前還沒有對話紀錄
+                  </p>
+                ) : (
+                  aiSessions.map((s) => {
+                    const isCur = activeSessionId === s.id;
+                    return (
+                      <div
+                        key={s.id}
+                        onClick={() => openAiSession(s)}
+                        className={cn(
+                          "flex items-center gap-2 px-3 py-2.5 rounded-xl cursor-pointer transition-colors text-xs",
+                          isCur
+                            ? theme === "dark"
+                              ? "bg-white/[0.10] text-white font-semibold"
+                              : "bg-slate-900/[0.08] text-slate-900 font-semibold"
+                            : theme === "dark"
+                              ? "hover:bg-white/[0.05] text-zinc-300"
+                              : "hover:bg-slate-900/[0.04] text-slate-700",
+                        )}
+                      >
+                        <MessageSquare className="w-3.5 h-3.5 shrink-0 opacity-55" />
+                        <span className="flex-1 truncate">{s.title}</span>
+                        <span className={cn("font-mono text-[10px] shrink-0", theme === "dark" ? "text-zinc-500" : "text-slate-400")}>
+                          {new Date(s.updatedAt).toLocaleDateString("zh-TW", { month: "numeric", day: "numeric" })}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="刪除對話"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            deleteAiSession(s.id);
+                          }}
+                          className="p-1 rounded-full opacity-45 hover:opacity-100 hover:bg-white/10"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {aiSessions.length > 0 && (
+                <div className={cn("px-4 pt-3 border-t", theme === "dark" ? "border-white/[0.08]" : "border-slate-200/80")}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAiSessions([]);
+                      saveAiSessions([]);
+                      startNewAiSession();
+                    }}
+                    className="w-full py-2 rounded-xl text-xs font-semibold text-rose-400/80 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                  >
+                    清除全部紀錄
+                  </button>
+                </div>
+              )}
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* AI 建議模式：背景換成紫橘，切換時淡入淡出 */}
       <div
@@ -3477,8 +3591,8 @@ ${safetyText}`;
                 transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                 className="absolute inset-0 z-30 flex flex-col overflow-hidden bg-transparent origin-top-right"
               >
-                {/* 懸浮透明圓圈按鈕（左：三條橫線開啟對話紀錄側欄；右：加號開新對話），對話可從底下透明滑過 */}
-                <div className="pointer-events-none absolute inset-x-0 top-[calc(var(--bar)+0.55rem)] z-20 px-3 md:px-4">
+                {/* 懸浮透明圓圈按鈕（透明度與 top bar 完全一致；左：三條橫線開側欄；右：加號開新對話） */}
+                <div className="pointer-events-none absolute inset-x-0 top-[calc(var(--bar)+0.6rem)] z-20 px-3 md:px-4">
                   <div className="max-w-4xl mx-auto flex items-center justify-between">
                     <button
                       type="button"
@@ -3486,11 +3600,11 @@ ${safetyText}`;
                       aria-label="對話紀錄"
                       title="對話紀錄"
                       className={cn(
-                        "pointer-events-auto relative w-9 h-9 rounded-full glass inline-flex items-center justify-center transition-transform active:scale-95",
+                        "pointer-events-auto relative w-11 h-11 rounded-full [--tone:var(--glass-bar)] [--frost:7px] glass inline-flex items-center justify-center",
                         theme === "dark" ? "text-zinc-200 hover:text-white" : "text-slate-700 hover:text-slate-900",
                       )}
                     >
-                      <Menu className="w-4 h-4" />
+                      <Menu className="w-5 h-5" />
                     </button>
                     <button
                       type="button"
@@ -3498,126 +3612,14 @@ ${safetyText}`;
                       aria-label="新對話"
                       title="開新對話"
                       className={cn(
-                        "pointer-events-auto w-9 h-9 rounded-full glass inline-flex items-center justify-center transition-transform active:scale-95",
+                        "pointer-events-auto w-11 h-11 rounded-full [--tone:var(--glass-bar)] [--frost:7px] glass inline-flex items-center justify-center",
                         theme === "dark" ? "text-zinc-200 hover:text-white" : "text-slate-700 hover:text-slate-900",
                       )}
                     >
-                      <Plus className="w-4 h-4" />
+                      <Plus className="w-5 h-5" />
                     </button>
                   </div>
                 </div>
-
-                {/* 左側滑出對話紀錄 Sidebar */}
-                <AnimatePresence>
-                  {isAiHistoryOpen && (
-                    <>
-                      <motion.div
-                        key="ai-sidebar-scrim"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.2 }}
-                        onClick={() => setIsAiHistoryOpen(false)}
-                        className="fixed inset-0 z-[85] bg-black/45 backdrop-blur-[2px]"
-                      />
-                      <motion.aside
-                        key="ai-sidebar"
-                        initial={{ x: "-100%" }}
-                        animate={{ x: 0 }}
-                        exit={{ x: "-100%" }}
-                        transition={{ type: "spring", stiffness: 420, damping: 36, mass: 0.85 }}
-                        className={cn(
-                          "fixed inset-y-0 left-0 z-[90] w-[280px] max-w-[82vw] glass-modal border-y-0 border-l-0 flex flex-col pt-[calc(0.75rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]",
-                          theme === "dark" ? "text-zinc-100" : "text-slate-900",
-                        )}
-                      >
-                        <div className={cn("flex items-center justify-between px-4 pb-3 border-b", theme === "dark" ? "border-white/[0.08]" : "border-slate-200/80")}>
-                          <span className="text-sm font-bold tracking-wide">對話紀錄</span>
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={startNewAiSession}
-                              aria-label="新對話"
-                              title="開新對話"
-                              className={cn("w-8 h-8 rounded-full inline-flex items-center justify-center", theme === "dark" ? "hover:bg-white/10 text-zinc-300" : "hover:bg-slate-900/5 text-slate-600")}
-                            >
-                              <Plus className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setIsAiHistoryOpen(false)}
-                              aria-label="關閉側欄"
-                              className={cn("w-8 h-8 rounded-full inline-flex items-center justify-center", theme === "dark" ? "hover:bg-white/10 text-zinc-400" : "hover:bg-slate-900/5 text-slate-500")}
-                            >
-                              <X className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="flex-1 overflow-y-auto px-2.5 py-2.5 space-y-1 custom-scrollbar">
-                          {aiSessions.length === 0 ? (
-                            <p className={cn("text-xs py-10 text-center", theme === "dark" ? "text-zinc-500" : "text-slate-400")}>
-                              目前還沒有對話紀錄
-                            </p>
-                          ) : (
-                            aiSessions.map((s) => {
-                              const isCur = activeSessionId === s.id;
-                              return (
-                                <div
-                                  key={s.id}
-                                  onClick={() => openAiSession(s)}
-                                  className={cn(
-                                    "flex items-center gap-2 px-3 py-2.5 rounded-xl cursor-pointer transition-colors text-xs",
-                                    isCur
-                                      ? theme === "dark"
-                                        ? "bg-white/[0.10] text-white font-semibold"
-                                        : "bg-slate-900/[0.08] text-slate-900 font-semibold"
-                                      : theme === "dark"
-                                        ? "hover:bg-white/[0.05] text-zinc-300"
-                                        : "hover:bg-slate-900/[0.04] text-slate-700",
-                                  )}
-                                >
-                                  <MessageSquare className="w-3.5 h-3.5 shrink-0 opacity-55" />
-                                  <span className="flex-1 truncate">{s.title}</span>
-                                  <span className={cn("font-mono text-[10px] shrink-0", theme === "dark" ? "text-zinc-500" : "text-slate-400")}>
-                                    {new Date(s.updatedAt).toLocaleDateString("zh-TW", { month: "numeric", day: "numeric" })}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    aria-label="刪除對話"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      deleteAiSession(s.id);
-                                    }}
-                                    className="p-1 rounded-full opacity-45 hover:opacity-100 hover:bg-white/10"
-                                  >
-                                    <X className="w-3 h-3" />
-                                  </button>
-                                </div>
-                              );
-                            })
-                          )}
-                        </div>
-
-                        {aiSessions.length > 0 && (
-                          <div className={cn("px-4 pt-3 border-t", theme === "dark" ? "border-white/[0.08]" : "border-slate-200/80")}>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setAiSessions([]);
-                                saveAiSessions([]);
-                                startNewAiSession();
-                              }}
-                              className="w-full py-2 rounded-xl text-xs font-semibold text-rose-400/80 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
-                            >
-                              清除全部紀錄
-                            </button>
-                          </div>
-                        )}
-                      </motion.aside>
-                    </>
-                  )}
-                </AnimatePresence>
 
                 <div className="max-w-4xl mx-auto w-full flex flex-col h-full">
                   <div className="flex-1 min-h-0 flex flex-col relative">
@@ -3625,42 +3627,23 @@ ${safetyText}`;
                       <div className="h-full w-full flex flex-col relative">
 
                         {/* Content Area：滿版無卡片框，上下留白讓對話從頂部玻璃列／圓圈鈕與底部透明輸入列底下滑過 */}
-                        <div className="flex-1 overflow-y-auto custom-scrollbar pt-[calc(var(--bar)+3.4rem)] pb-[calc(7.5rem+env(safe-area-inset-bottom))] px-3 md:px-4">
+                        <div className="flex-1 overflow-y-auto custom-scrollbar pt-[calc(var(--bar)+4rem)] pb-[calc(8rem+env(safe-area-inset-bottom))] px-3 md:px-4">
                           {aiHistory.length === 0 && !isAiLoading && (
-                            <ModeIntro
-                              dark={theme === "dark"}
-                              ai
-                              title="AI 建議"
-                              desc="輸入疾病直接給院內用藥；輸入未定診症狀則先協助鑑別診斷"
-                              examples={["急性細菌性鼻竇炎", "右耳痛三天", "58 歲女性，飯後血糖高"]}
-                              onExample={(ex) => {
-                                // 只帶入文字不自動送出，免得一點就用掉次數
-                                setAiQuery(ex);
-                                aiInputRef.current?.focus();
-                              }}
-                              note="透過院內 GMR 提供建議，僅供醫療專業人員參考。"
-                            />
+                            <div className="flex flex-col items-center justify-center text-center pt-20 pb-8 px-4 select-none">
+                              <Sparkles className={cn("w-7 h-7 mb-3 opacity-75", theme === "dark" ? "text-violet-300" : "text-violet-600")} />
+                              <h2 className={cn("text-lg font-bold tracking-tight", theme === "dark" ? "text-zinc-100" : "text-slate-900")}>
+                                AI 建議
+                              </h2>
+                              <p className={cn("text-xs mt-1.5", theme === "dark" ? "text-zinc-400" : "text-slate-500")}>
+                                輸入症狀或診斷開始對話
+                              </p>
+                            </div>
                           )}
 
                           <div className="space-y-12">
                             {/* Conversation History (Include current results) */}
                             {aiHistory.length > 0 && (
                               <div className="space-y-6">
-                                <div className="flex items-center justify-between pb-2 border-b border-white/5">
-                                  <div className="flex items-center gap-2">
-                                    <History className="w-4 h-4 text-zinc-500" />
-                                    <span className="text-xs font-black text-zinc-500 uppercase tracking-[0.3em]">
-                                      諮詢對話
-                                    </span>
-                                  </div>
-                                  <button
-                                    onClick={() => setAiHistory([])}
-                                    className="text-xs text-red-400/50 hover:text-red-400 uppercase tracking-widest font-bold"
-                                  >
-                                    清除紀錄
-                                  </button>
-                                </div>
-
                                 <div className="space-y-8">
                                   {aiHistory.map((item, hIdx) => (
                                     <motion.div {...anim.rise}
@@ -3671,20 +3654,29 @@ ${safetyText}`;
                                       <div className="flex items-start gap-3">
                                         <div
                                           className={cn(
-                                            "w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 border shadow-lg",
+                                            "w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 border overflow-hidden",
                                             theme === "dark"
                                               ? "bg-white/10 border-white/10"
-                                              : "bg-slate-100 border-slate-200 shadow-slate-200",
+                                              : "bg-slate-100 border-slate-200",
                                           )}
                                         >
-                                          <User
-                                            className={cn(
-                                              "w-3.5 h-3.5",
-                                              theme === "dark"
-                                                ? "text-zinc-400"
-                                                : "text-slate-500",
-                                            )}
-                                          />
+                                          {authUser?.user_metadata?.avatar_url ? (
+                                            <img
+                                              src={authUser.user_metadata.avatar_url}
+                                              alt=""
+                                              referrerPolicy="no-referrer"
+                                              className="w-full h-full object-cover"
+                                            />
+                                          ) : (
+                                            <User
+                                              className={cn(
+                                                "w-3.5 h-3.5",
+                                                theme === "dark"
+                                                  ? "text-zinc-400"
+                                                  : "text-slate-500",
+                                              )}
+                                            />
+                                          )}
                                         </div>
                                         <div
                                           className={cn(
@@ -4636,10 +4628,10 @@ ${safetyText}`;
                             }
                           };
                           return (
-                            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-2.5 md:px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+                            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3 md:px-4 pb-[calc(0.9rem+env(safe-area-inset-bottom))]">
                               <form onSubmit={submitBottomAi} className="pointer-events-auto flex items-center gap-2">
-                                <div className="relative flex-1 rounded-full glass focus-within:border-brand-accent/70 transition-colors">
-                                  <Sparkles className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-purple-400" />
+                                <div className="relative flex-1 rounded-full [--tone:var(--glass-bar)] [--frost:7px] glass focus-within:border-brand-accent/70 transition-colors">
+                                  <Sparkles className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-purple-400" />
                                   <input
                                     ref={aiInputRef}
                                     type="text"
@@ -4647,15 +4639,11 @@ ${safetyText}`;
                                     data-autosave="live"
                                     value={aiQuery}
                                     onChange={(e) => setAiQuery(e.target.value)}
-                                    placeholder={
-                                      canFollowup
-                                        ? "直接續問（如：改針劑、Penicillin 過敏、加止痛、問健保條件…）"
-                                        : "輸入診斷或症狀（例如：急性細菌性鼻竇炎、右耳痛三天）"
-                                    }
+                                    placeholder={canFollowup ? "繼續追問…" : "輸入症狀或問題…"}
                                     className={cn(
-                                      "w-full rounded-full pl-10 pr-20 py-2.5 text-sm focus:outline-none font-medium",
+                                      "w-full rounded-full bg-transparent pl-11 pr-20 py-3.5 text-[15px] focus:outline-none font-medium",
                                       theme === "dark"
-                                        ? "text-white placeholder:text-zinc-500"
+                                        ? "text-white placeholder:text-zinc-400/80"
                                         : "text-slate-800 placeholder:text-slate-400",
                                     )}
                                   />
