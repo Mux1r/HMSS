@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { ArrowRight, ExternalLink, AlertTriangle, FileText } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { ArrowRight, ChevronDown, ExternalLink, AlertTriangle, FileText } from "lucide-react";
 import { cn } from "../lib/utils";
 import { isMedicationInactive, type Medication, type MedicationStatus } from "../services/medicationService";
 import {
@@ -62,6 +62,73 @@ export function MedStatusBadge({
   );
 }
 
+/** 學名／複方成分呈現：單一成分單行顯示，多成分依 + 拆成逐行條列，超過 3 種預設摺疊 */
+export function MedIngredientList({
+  medId,
+  genericName,
+  accentClass,
+  theme,
+  compact = false,
+}: {
+  medId: string;
+  genericName?: string;
+  accentClass: string;
+  theme: "dark" | "light";
+  compact?: boolean;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    setExpanded(false);
+  }, [medId]);
+
+  const raw = (genericName || "").trim();
+  if (!raw) return null;
+
+  const parts = raw
+    .split(/\s*\+\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (parts.length <= 1) {
+    return (
+      <p className={cn(compact ? "text-sm" : "text-base", "font-medium", accentClass)}>
+        {raw}
+      </p>
+    );
+  }
+
+  const MAX_PREVIEW = 3;
+  const shown = expanded ? parts : parts.slice(0, MAX_PREVIEW);
+  const hiddenCount = parts.length - MAX_PREVIEW;
+  const dark = theme === "dark";
+
+  return (
+    <div className="mt-1">
+      <ul className={cn("space-y-0.5", compact ? "text-[13px]" : "text-sm")}>
+        {shown.map((part, idx) => (
+          <li key={`${idx}-${part}`} className={cn("flex items-start gap-1.5 font-medium leading-snug", accentClass)}>
+            <span className="opacity-50 select-none shrink-0">·</span>
+            <span className="min-w-0 break-words">{part}</span>
+          </li>
+        ))}
+      </ul>
+      {hiddenCount > 0 && (
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          className={cn(
+            "mt-1 inline-flex items-center gap-1 text-[11px] font-medium cursor-pointer",
+            dark ? "text-zinc-400 hover:text-zinc-200" : "text-slate-500 hover:text-slate-700",
+          )}
+        >
+          <span>{expanded ? "收合成分" : `展開全部 ${parts.length} 種成分`}</span>
+          <ChevronDown className={cn("w-3 h-3 transition-transform", expanded && "rotate-180")} />
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** 藥品詳情面板：院內 HIS 擴充欄位（section="clinical" 放臨床警示/服法/腎功能於前；section="meta" 放外觀/保存/藥廠/異動/證號於後） */
 export function MedHisDetails({
   med,
@@ -85,6 +152,10 @@ export function MedHisDetails({
   const showClinical = section === "all" || section === "clinical";
   const showMeta = section === "all" || section === "meta";
   const dark = theme === "dark";
+  const [metaOpen, setMetaOpen] = useState(false);
+  useEffect(() => {
+    setMetaOpen(false);
+  }, [med.id]);
   const inactive = isMedicationInactive(med);
   const subCode = (med.substituteCode || "").trim();
   const subMed = subCode
@@ -234,9 +305,6 @@ export function MedHisDetails({
       value: [med.changeNote, med.hisUpdatedAt ? `主檔更新 ${med.hisUpdatedAt}` : ""].filter(Boolean).join(" · "),
     });
   }
-  if (med.statusCode) {
-    metaInfoRows.push({ label: "院內碼", value: med.statusCode });
-  }
 
   return (
     <>
@@ -328,45 +396,88 @@ export function MedHisDetails({
         </div>
       )}
 
-      {showClinical && renalEntries.length > 0 && (
-        <div className={cn("border-t", sectionPad, borderCol)}>
-          <p className={cn(headingText, "uppercase tracking-wider mb-2", labelCol)}>
-            腎功能劑量調整係數（院內 H1–HD）
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {renalEntries.map(([tier, factor]) => (
-              <span
-                key={tier}
-                className={cn(
-                  "px-2 py-0.5 rounded border text-[11px] font-mono",
-                  factor < 1
-                    ? dark
-                      ? "bg-amber-500/15 border-amber-500/30 text-amber-300"
-                      : "bg-amber-50 border-amber-200 text-amber-700"
-                    : dark
-                      ? "bg-white/[0.04] border-white/10 text-zinc-400"
-                      : "bg-slate-50 border-slate-200 text-slate-600",
-                )}
-              >
-                {tier}: {factor}×
-              </span>
-            ))}
+      {showClinical && renalEntries.length > 0 && (() => {
+        const needsAdjust = renalEntries.some(([, factor]) => factor < 1);
+        return (
+          <div className={cn("border-t", sectionPad, borderCol)}>
+            <p className={cn(headingText, "uppercase tracking-wider mb-2", labelCol)}>
+              腎功能劑量調整（院內 H1–HD）
+            </p>
+            {needsAdjust ? (
+              <div className="flex flex-wrap gap-1.5">
+                {renalEntries.map(([tier, factor]) => (
+                  <span
+                    key={tier}
+                    className={cn(
+                      "px-2 py-0.5 rounded border text-[11px] font-mono",
+                      factor < 1
+                        ? dark
+                          ? "bg-amber-500/15 border-amber-500/30 text-amber-300"
+                          : "bg-amber-50 border-amber-200 text-amber-700"
+                        : dark
+                          ? "bg-white/[0.04] border-white/10 text-zinc-400"
+                          : "bg-slate-50 border-slate-200 text-slate-600",
+                    )}
+                  >
+                    {tier}: {factor}×
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className={cn("text-xs", dark ? "text-zinc-400" : "text-slate-500")}>
+                一般劑量（各分級皆為 1×，無需調量）
+              </p>
+            )}
           </div>
-        </div>
-      )}
+        );
+      })()}
 
-      {/* ── 次要行政與外觀資訊（健保碼、仿單證號、外觀、保存、藥廠、異動） ── */}
+      {/* ── 次要行政與外觀資訊（預設收合，保留官方仿單快捷連結） ── */}
       {showMeta && metaInfoRows.length > 0 && (
         <div className={cn("border-t", sectionPad, borderCol)}>
-          <p className={cn(headingText, "uppercase tracking-wider mb-2", labelCol)}>外觀與其他資訊</p>
-          <div className={cn("divide-y text-sm", dark ? "divide-white/[0.07]" : "divide-slate-100")}>
-            {metaInfoRows.map((row) => (
-              <div key={row.label} className={cn("flex", rowGap)}>
-                <span className={cn(labelW, "shrink-0 text-xs pt-0.5", labelCol)}>{row.label}</span>
-                <div className={cn("flex-1 leading-relaxed break-words", valCol)}>{row.value}</div>
-              </div>
-            ))}
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setMetaOpen((v) => !v)}
+              aria-expanded={metaOpen}
+              className={cn(
+                "flex items-center gap-1.5 py-1 text-left cursor-pointer",
+                headingText,
+                "font-medium uppercase tracking-wider",
+                dark ? "text-zinc-400 hover:text-zinc-200" : "text-slate-500 hover:text-slate-700",
+              )}
+            >
+              <span>外觀與仿單資訊</span>
+              <ChevronDown className={cn("w-3.5 h-3.5 transition-transform", metaOpen && "rotate-180")} />
+            </button>
+            {leafletUrl && (
+              <a
+                href={leafletUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(
+                  "inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-[11px] font-bold shrink-0",
+                  dark
+                    ? "bg-sky-500/15 border-sky-500/30 text-sky-300 hover:bg-sky-500/25"
+                    : "bg-sky-50 border-sky-200 text-sky-700 hover:bg-sky-100",
+                )}
+                title="直接開啟衛福部食藥署官方電子仿單"
+              >
+                <FileText className="w-3 h-3" />
+                官方仿單 <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
           </div>
+          {metaOpen && (
+            <div className={cn("mt-2 divide-y text-sm", dark ? "divide-white/[0.07]" : "divide-slate-100")}>
+              {metaInfoRows.map((row) => (
+                <div key={row.label} className={cn("flex", rowGap)}>
+                  <span className={cn(labelW, "shrink-0 text-xs pt-0.5", labelCol)}>{row.label}</span>
+                  <div className={cn("flex-1 leading-relaxed break-words", valCol)}>{row.value}</div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </>

@@ -342,7 +342,7 @@ import {
   searchKg,
   KgResult,
 } from "./services/medicationService";
-import { MedHisDetails, MedStatusBadge } from "./components/MedHisDetails";
+import { MedHisDetails, MedIngredientList, MedStatusBadge } from "./components/MedHisDetails";
 import { consumeJustUpdated } from "./lib/appUpdate";
 import { consumeStaleEphemeral, isDeviceRemembered } from "./lib/device";
 
@@ -4488,12 +4488,22 @@ ${safetyText}`;
                   <h1 className={cn("text-2xl font-bold leading-tight mb-1", theme === "dark" ? "text-white" : "text-slate-900")}>
                     {selectedMed.component}
                   </h1>
-                  <p className={cn("text-base font-medium", getDosageColor(selectedMed.code).accent)}>{selectedMed.genericName}</p>
-                  {(selectedMed.brandName || selectedMed.chineseName) && (
-                    <p className={cn("text-sm mt-0.5", theme === "dark" ? "text-zinc-500" : "text-slate-400")}>
-                      {[selectedMed.brandName, selectedMed.chineseName].filter(Boolean).join(" · ")}
-                    </p>
-                  )}
+                  <MedIngredientList
+                    medId={selectedMed.id}
+                    genericName={selectedMed.genericName}
+                    accentClass={getDosageColor(selectedMed.code).accent}
+                    theme={theme}
+                  />
+                  {(() => {
+                    const comp = (selectedMed.component || "").trim().toLowerCase();
+                    const brand = (selectedMed.brandName || "").trim();
+                    const subParts = [brand && brand.toLowerCase() !== comp ? brand : "", selectedMed.chineseName || ""].filter(Boolean);
+                    return subParts.length > 0 ? (
+                      <p className={cn("text-sm mt-1", theme === "dark" ? "text-zinc-500" : "text-slate-400")}>
+                        {subParts.join(" · ")}
+                      </p>
+                    ) : null;
+                  })()}
                 </div>
 
                 {/* ── 資訊列 ── */}
@@ -4568,7 +4578,7 @@ ${safetyText}`;
                   </div>
                 )}
 
-                {/* ── 外觀、仿單證號、藥廠、異動等次要資訊（放最後） ── */}
+                {/* ── 外觀、仿單證號、藥廠、異動等次要資訊（預設收合） ── */}
                 <MedHisDetails
                   med={selectedMed}
                   allMeds={medications}
@@ -4578,26 +4588,6 @@ ${safetyText}`;
                   onSearchCode={(code) => setSearchQuery(code)}
                   onCopyCode={handleCopyCode}
                 />
-
-                {/* ── Keywords ── */}
-                <div className={cn("border-t mt-6 pt-5", theme === "dark" ? "border-white/[0.07]" : "border-slate-100")}>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedMed.searchKeywords.map((k, i) => (
-                      <button
-                        key={`${k}-${i}`}
-                        onClick={() => setSearchQuery(k)}
-                        className={cn(
-                          "px-3 py-1 border rounded text-[10px] font-mono cursor-pointer",
-                          theme === "dark"
-                            ? "border-white/10 text-zinc-500 hover:border-brand-accent/50 hover:text-brand-accent"
-                            : "border-slate-200 text-slate-400 hover:border-brand-accent/50 hover:text-brand-accentShadow",
-                        )}
-                      >
-                        {k}
-                      </button>
-                    ))}
-                  </div>
-                </div>
               </div>
             </motion.aside>
           )}
@@ -4671,12 +4661,23 @@ ${safetyText}`;
                 {/* Hero */}
                 <div className="mb-5">
                   <h1 className={cn("text-xl font-bold leading-tight mb-1", theme === "dark" ? "text-white" : "text-slate-900")}>{selectedMed.component}</h1>
-                  <p className={cn("text-sm font-medium", getDosageColor(selectedMed.code).accent)}>{selectedMed.genericName}</p>
-                  {(selectedMed.brandName || selectedMed.chineseName) && (
-                    <p className={cn("text-xs mt-0.5", theme === "dark" ? "text-zinc-500" : "text-slate-400")}>
-                      {[selectedMed.brandName, selectedMed.chineseName].filter(Boolean).join(" · ")}
-                    </p>
-                  )}
+                  <MedIngredientList
+                    medId={selectedMed.id}
+                    genericName={selectedMed.genericName}
+                    accentClass={getDosageColor(selectedMed.code).accent}
+                    theme={theme}
+                    compact
+                  />
+                  {(() => {
+                    const comp = (selectedMed.component || "").trim().toLowerCase();
+                    const brand = (selectedMed.brandName || "").trim();
+                    const subParts = [brand && brand.toLowerCase() !== comp ? brand : "", selectedMed.chineseName || ""].filter(Boolean);
+                    return subParts.length > 0 ? (
+                      <p className={cn("text-xs mt-1", theme === "dark" ? "text-zinc-500" : "text-slate-400")}>
+                        {subParts.join(" · ")}
+                      </p>
+                    ) : null;
+                  })()}
                 </div>
 
                 {/* 資訊列 */}
@@ -4754,7 +4755,7 @@ ${safetyText}`;
                   </div>
                 )}
 
-                {/* 外觀、仿單證號、藥廠、異動等次要資訊（放最後） */}
+                {/* 外觀、仿單證號、藥廠、異動等次要資訊（預設收合） */}
                 <MedHisDetails
                   med={selectedMed}
                   allMeds={medications}
@@ -4771,17 +4772,6 @@ ${safetyText}`;
                   }}
                   onCopyCode={handleCopyCode}
                 />
-
-                {/* Keywords */}
-                <div className={cn("border-t mt-5 pt-4", theme === "dark" ? "border-white/[0.07]" : "border-slate-100")}>
-                  <div className="flex flex-wrap gap-1.5">
-                    {selectedMed.searchKeywords.slice(0, 6).map((k, i) => (
-                      <button key={i} onClick={() => setSearchQuery(k)} className={cn("px-2.5 py-1 border rounded text-[10px] font-mono", theme === "dark" ? "border-white/10 text-zinc-500 hover:text-brand-accent hover:border-brand-accent/40" : "border-slate-200 text-slate-400 hover:text-brand-accentShadow")}>
-                        {k}
-                      </button>
-                    ))}
-                  </div>
-                </div>
                       </div>
               </motion.div>
             )}
