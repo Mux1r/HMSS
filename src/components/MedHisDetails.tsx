@@ -385,7 +385,7 @@ export function MedHisDetails({
         </div>
       )}
 
-      {showClinical && med.warning && (
+      {showClinical && med.warning && !/^[A-Za-z0-9]{1,2}$/.test(med.warning.trim()) && (
         <div className={cn("border-t", sectionPad, borderCol)}>
           <p className={cn(headingText, "uppercase tracking-wider mb-2", dark ? "text-amber-400/80" : "text-amber-600")}>
             警示標語

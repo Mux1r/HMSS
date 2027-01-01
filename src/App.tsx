@@ -14,7 +14,7 @@ import {
   FormEvent,
 } from "react";
 import Fuse from "fuse.js";
-import { motion, AnimatePresence, useDragControls, useMotionValue, useTransform } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
 import * as anim from "./motion";
 import {
   Search,
@@ -953,12 +953,6 @@ const [isSyncing, setIsSyncing] = useState(false);
   }, [isTourOpen, isFeedbackOpen, isIconGuideOpen, isInstallGuideOpen, isInstallPickerOpen, isHelpOpen, isGmrSetupOpen]);
 
   const [mobileExpanded, setMobileExpanded] = useState(false);
-  const sheetDragControls = useDragControls();
-  const sheetDragY = useMotionValue(0);
-  const sheetScrimOpacity = useTransform(sheetDragY, [0, 320], [1, 0]);
-  useEffect(() => {
-    sheetDragY.set(0);
-  }, [mobileExpanded, selectedMed?.id, sheetDragY]);
 
   // Manual close handlers
   const closeDetail = () => {
@@ -4625,83 +4619,34 @@ ${safetyText}`;
           )}
         </AnimatePresence>
 
-        {/* 手機：標準跟手下拉直接關閉的藥品詳情抽屜（已移除漂浮藥物島，絕不遮擋搜尋列或 AI 輸入列） */}
+        {/* 手機：滿版獨立藥品詳情頁（右滑進入，透過頂部玻璃列「< 藥品查詢」返回） */}
           <AnimatePresence>
             {selectedMed && mobileExpanded && (
-              <>
-                <motion.div
-                  key="med-sheet-scrim"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.22 }}
-                  style={{ opacity: sheetScrimOpacity }}
-                  onClick={closeDetail}
-                  className="md:hidden fixed inset-0 z-[95] bg-black/45 backdrop-blur-[2px]"
-                />
-                <motion.div
-                  key="med-sheet"
-                  initial={{ y: "100%" }}
-                  animate={{ y: 0 }}
-                  exit={{ y: "100%" }}
-                  transition={{ type: "spring", stiffness: 380, damping: 36, mass: 0.85 }}
-                  drag="y"
-                  dragControls={sheetDragControls}
-                  dragListener={false}
-                  dragConstraints={{ top: 0, bottom: 0 }}
-                  dragElastic={{ top: 0.04, bottom: 0.7 }}
-                  onDragEnd={(_, info) => {
-                    if (info.offset.y > 90 || info.velocity.y > 360) {
-                      closeDetail();
-                    }
-                  }}
-                  style={{ ...medTint, y: sheetDragY }}
-                  className="md:hidden fixed inset-x-0 bottom-0 z-[100] h-[84dvh] flex flex-col overflow-hidden glass-modal rounded-t-3xl border-x-0 border-b-0"
-                >
-                  {/* 可跟手下拉的頂部把柄與標題列 */}
-                  <div
-                    onPointerDown={(e) => sheetDragControls.start(e)}
-                    className="touch-none shrink-0 select-none cursor-grab active:cursor-grabbing"
-                  >
-                    <div className="flex justify-center pt-2.5 pb-1">
-                      <button
-                        type="button"
-                        onClick={closeDetail}
-                        aria-label="關閉藥品詳情"
-                        className="px-6 py-1.5 -my-1 flex items-center justify-center"
-                      >
-                        <span className={cn("w-9 h-1 rounded-full", theme === "dark" ? "bg-white/25" : "bg-slate-900/20")} />
-                      </button>
-                    </div>
-                    {/* 代碼、收藏、關閉：固定在上面，不跟著捲 */}
-                    <div className="flex justify-between items-center px-5 pt-0.5 pb-3">
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          onClick={(e) => { e.stopPropagation(); handleCopyCode(selectedMed.code); }}
-                          className={cn(
-                            "copy flex items-center gap-1.5 px-1.5 -ml-1.5 py-0.5 rounded-md font-mono font-bold text-sm tracking-widest group/mc transition-colors",
-                            theme === "dark" ? "hover:bg-white/[0.06]" : "hover:bg-slate-900/[0.05]",
-                            getDosageColor(selectedMed.code).text,
-                          )}
-                          title="複製"
-                        >
-                          <span>{selectedMed.code}</span>
-                          <Copy className="w-3 h-3 opacity-35 group-hover/mc:opacity-80 text-brand-muted" />
-                        </button>
-                        <button onClick={(e) => { e.stopPropagation(); toggleFavorite(selectedMed.id); }} className="p-1.5 cursor-pointer group">
-                          <SharpStar className={cn("w-4 h-4", isFavorite(selectedMed.id) ? "fill-amber-400 text-amber-500" : theme === "dark" ? "text-zinc-600 group-hover:text-amber-400" : "text-slate-300 group-hover:text-amber-400")} />
-                        </button>
-                      </div>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); closeDetail(); }}
-                        aria-label="關閉"
-                        className={cn("p-1.5 rounded-full opacity-55 hover:opacity-100", theme === "dark" ? "hover:bg-white/10" : "hover:bg-slate-100")}
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
+              <motion.div
+                {...anim.drawer}
+                key="med-sheet"
+                style={medTint}
+                className="md:hidden fixed inset-0 z-[60] pt-[var(--bar)] flex flex-col overflow-hidden bg-[var(--page)]"
+              >
+                <div className="flex-1 overflow-y-auto px-5 pt-3 pb-[calc(2.5rem+env(safe-area-inset-bottom))] scrollbar-none">
+                  {/* 代碼＋收藏列 */}
+                  <div className="flex items-center justify-between mb-2">
+                    <button
+                      onClick={() => handleCopyCode(selectedMed.code)}
+                      className={cn(
+                        "copy flex items-center gap-1.5 px-1.5 -ml-1.5 py-0.5 rounded-md font-mono font-bold text-sm tracking-widest group/mc transition-colors",
+                        theme === "dark" ? "hover:bg-white/[0.06]" : "hover:bg-slate-900/[0.05]",
+                        getDosageColor(selectedMed.code).text,
+                      )}
+                      title="複製"
+                    >
+                      <span>{selectedMed.code}</span>
+                      <Copy className="w-3 h-3 opacity-35 group-hover/mc:opacity-80 text-brand-muted" />
+                    </button>
+                    <button onClick={() => toggleFavorite(selectedMed.id)} className="p-1.5 -mr-1.5 cursor-pointer group" aria-label="收藏">
+                      <SharpStar className={cn("w-4 h-4", isFavorite(selectedMed.id) ? "fill-amber-400 text-amber-500" : theme === "dark" ? "text-zinc-600 group-hover:text-amber-400" : "text-slate-300 group-hover:text-amber-400")} />
+                    </button>
                   </div>
-                  <div className="flex-1 overflow-y-auto px-5 pb-10 scrollbar-none">
 
                 {/* Hero */}
                 <div className="mb-5">
@@ -4817,9 +4762,8 @@ ${safetyText}`;
                   }}
                   onCopyCode={handleCopyCode}
                 />
-                  </div>
-                </motion.div>
-              </>
+                </div>
+              </motion.div>
             )}
           </AnimatePresence>
         </>

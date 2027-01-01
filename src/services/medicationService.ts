@@ -259,8 +259,13 @@ export const localMedicationService = {
       const stored = await get(STORAGE_KEY);
       const meds: Medication[] = stored && Array.isArray(stored) ? stored : [];
 
-      // 數據遷移/校正：確保所有項目都有 dosageForm 與 atcCode
-      return meds.map(m => {
+      // 數據遷移/校正：過濾院內 HIS 負數佔位假碼（如 -751、-1080），並確保所有項目都有 dosageForm 與 atcCode
+      return meds
+        .filter((m) => {
+          const c = (m.code || m.id || '').toString().trim();
+          return Boolean(c) && !c.startsWith('-');
+        })
+        .map(m => {
         let next = m;
         if (!next.dosageForm) {
           const code = (next.code || next.id || '').toString().trim();
@@ -330,7 +335,9 @@ export const localMedicationService = {
       if (data.length < PAGE) break;
       from += PAGE;
     }
-    const meds = all.map(mapSupabaseRow);
+    const meds = all
+      .map(mapSupabaseRow)
+      .filter((m) => Boolean(m.code) && !m.code.startsWith('-'));
     return { meds, hash: this.generateHash(all) };
   },
 };

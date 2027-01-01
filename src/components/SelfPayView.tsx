@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronRight, Copy, Loader2, Package, Search, Sparkles, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, Loader2, Package, Search, Sparkles, X } from "lucide-react";
 import {
   loadSelfPayMaterials,
   searchSelfPayLocal,
@@ -397,26 +397,25 @@ export default function SelfPayView({ theme, onCopyCode }: Props) {
         )}
       </div>
 
-      {/* 手機底部詳情彈窗 */}
+      {/* 手機滿版詳情頁 */}
       {selected && (
         <div
-          className="md:hidden fixed inset-0 z-[100] flex flex-col justify-end bg-black/50 backdrop-blur-[2px]"
-          onClick={() => setSelected(null)}
+          className={cn(
+            "md:hidden fixed inset-0 z-[80] flex flex-col overflow-hidden bg-[var(--page)] pt-[env(safe-area-inset-top)]",
+            dark ? "text-white" : "text-slate-900",
+          )}
         >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className={cn(
-              "glass-modal rounded-t-3xl max-h-[82dvh] flex flex-col overflow-hidden",
-              dark ? "text-white" : "text-slate-900",
-            )}
-          >
-            <div className={cn("px-5 py-3.5 border-b flex items-center justify-between shrink-0", borderSub)}>
-              <span className="text-xs font-bold opacity-70">自費材料詳情</span>
-              <button onClick={() => setSelected(null)} aria-label="關閉" className="p-1 opacity-70">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto p-5 pb-10 custom-scrollbar">{renderDetail(selected)}</div>
+          <div className={cn("h-12 px-3 border-b flex items-center justify-between shrink-0", borderSub)}>
+            <button
+              onClick={() => setSelected(null)}
+              className={cn("inline-flex items-center gap-1 text-sm font-medium px-1.5 py-1 rounded-full", muted)}
+            >
+              <ChevronLeft className="w-4 h-4" />
+              自費材料
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto p-5 pb-[calc(2.5rem+env(safe-area-inset-bottom))] custom-scrollbar">
+            {renderDetail(selected)}
           </div>
         </div>
       )}

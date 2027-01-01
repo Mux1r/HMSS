@@ -271,7 +271,7 @@ export function buildMedicationsFromHis({
 
   for (const d of dgdesc) {
     const code = cleanStr(d.drug_cod);
-    if (!code || seen.has(code)) continue;
+    if (!code || code.startsWith('-') || seen.has(code)) continue;
     seen.add(code);
 
     const status = mapHisStatus(d.tc);
@@ -337,10 +337,14 @@ export function buildMedicationsFromHis({
       null;
 
     const noticeRaw = cleanStr(d.notice);
-    const warning =
+    const warningCandidate =
       (noticeRaw && noticeLookup[noticeRaw]) ||
       joinFomLines(fom['8']) ||
       null;
+    const warning =
+      warningCandidate && !/^[A-Za-z0-9]{1,2}$/.test(warningCandidate.trim())
+        ? warningCandidate
+        : null;
 
     const contraParts = [joinFomLines(fom['4']), joinFomLines(fom['6'])].filter(Boolean);
     const contraindications = contraParts.length > 0 ? contraParts.join('\n') : null;
