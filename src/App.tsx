@@ -14,7 +14,7 @@ import {
   FormEvent,
 } from "react";
 import Fuse from "fuse.js";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, useDragControls, useMotionValue, useTransform } from "motion/react";
 import * as anim from "./motion";
 import {
   Search,
@@ -953,6 +953,13 @@ const [isSyncing, setIsSyncing] = useState(false);
   }, [isTourOpen, isFeedbackOpen, isIconGuideOpen, isInstallGuideOpen, isInstallPickerOpen, isHelpOpen, isGmrSetupOpen]);
 
   const [mobileExpanded, setMobileExpanded] = useState(false);
+  const sheetDragControls = useDragControls();
+  const sheetDragY = useMotionValue(0);
+  const sheetDragScale = useTransform(sheetDragY, [0, 260], [1, 0.91]);
+  const sheetDragRadius = useTransform(sheetDragY, [0, 220], [24, 38]);
+  useEffect(() => {
+    sheetDragY.set(0);
+  }, [mobileExpanded, selectedMed?.id, sheetDragY]);
 
   // Manual close handlers
   const closeDetail = () => {
@@ -2195,9 +2202,9 @@ ${safetyText}`;
     "relative w-8 h-8 flex items-center justify-center rounded-full",
     theme === "dark" ? "text-zinc-400 hover:bg-white/10 hover:text-white" : "text-slate-500 hover:bg-black/[0.04] hover:text-slate-800",
   );
-  // 手機詳情（藥丸和詳情頁）在深色模式帶一點劑型顏色
+  // 手機詳情（藥丸和詳情頁）在深色模式僅留極淡劑型微光，不搶內文
   const medTint = selectedMed && theme === "dark"
-    ? { backgroundImage: `linear-gradient(150deg, rgba(${getDosageColor(selectedMed.code).gradientRgb},0.20) 0%, transparent 55%)` }
+    ? { backgroundImage: `linear-gradient(160deg, rgba(${getDosageColor(selectedMed.code).gradientRgb},0.07) 0%, transparent 36%)` }
     : undefined;
   // 手機開系統分享選單，電腦直接複製；只給首頁網址，不帶目前的查詢
   const shareApp = async () => {
@@ -4503,14 +4510,13 @@ ${safetyText}`;
                   <button
                     onClick={() => handleCopyCode(selectedMed.code)}
                     className={cn(
-                      "copy inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border mb-3 group/code",
-                      getDosageColor(selectedMed.code).bg,
-                      getDosageColor(selectedMed.code).borderMain,
+                      "copy inline-flex items-center gap-1.5 px-1.5 -ml-1.5 py-0.5 rounded-md mb-2 group/code transition-colors",
+                      theme === "dark" ? "hover:bg-white/[0.06]" : "hover:bg-slate-900/[0.05]",
                     )}
                     title="點擊複製"
                   >
-                    <span className={cn("font-mono font-black text-sm tracking-widest", getDosageColor(selectedMed.code).text)}>{selectedMed.code}</span>
-                    <Copy className="w-3 h-3 opacity-30 group-hover/code:opacity-80 text-brand-muted" />
+                    <span className={cn("font-mono font-bold text-sm tracking-widest", getDosageColor(selectedMed.code).text)}>{selectedMed.code}</span>
+                    <Copy className="w-3 h-3 opacity-35 group-hover/code:opacity-80 text-brand-muted" />
                   </button>
                   <h1 className={cn("text-2xl font-bold leading-tight mb-1", theme === "dark" ? "text-white" : "text-slate-900")}>
                     {selectedMed.component}
@@ -4579,8 +4585,8 @@ ${safetyText}`;
                 {/* ── 不良反應 ── */}
                 {selectedMed.sideEffects && (
                   <div className={cn("border-t mt-6 pt-5", theme === "dark" ? "border-white/[0.07]" : "border-slate-100")}>
-                    <p className={cn("text-xs uppercase tracking-wider mb-2", theme === "dark" ? "text-red-400/70" : "text-red-400")}>不良反應</p>
-                    <p className={cn("text-sm leading-relaxed", theme === "dark" ? "text-red-300/80" : "text-red-600/80")}>{selectedMed.sideEffects}</p>
+                    <p className={cn("text-xs uppercase tracking-wider mb-2", theme === "dark" ? "text-rose-400/75" : "text-rose-600/80")}>不良反應</p>
+                    <p className={cn("text-sm leading-relaxed", theme === "dark" ? "text-zinc-300" : "text-slate-600")}>{selectedMed.sideEffects}</p>
                   </div>
                 )}
 
@@ -4591,14 +4597,14 @@ ${safetyText}`;
                     <div className="flex gap-8">
                       {selectedMed.priceNhi ? (
                         <div>
-                          <p className={cn("text-xs mb-1", theme === "dark" ? "text-blue-400" : "text-blue-500")}>健保</p>
-                          <p className={cn("text-2xl font-bold", theme === "dark" ? "text-zinc-100" : "text-slate-800")}>${selectedMed.priceNhi.toFixed(1)}</p>
+                          <p className={cn("text-xs mb-1", theme === "dark" ? "text-zinc-400" : "text-slate-500")}>健保</p>
+                          <p className={cn("font-mono text-2xl font-bold", theme === "dark" ? "text-zinc-100" : "text-slate-800")}>${selectedMed.priceNhi.toFixed(1)}</p>
                         </div>
                       ) : null}
                       {selectedMed.priceRegular ? (
                         <div>
                           <p className={cn("text-xs mb-1", theme === "dark" ? "text-zinc-400" : "text-slate-500")}>自費</p>
-                          <p className={cn("text-2xl font-bold", theme === "dark" ? "text-zinc-100" : "text-slate-800")}>${selectedMed.priceRegular.toFixed(1)}</p>
+                          <p className={cn("font-mono text-2xl font-bold", theme === "dark" ? "text-zinc-100" : "text-slate-800")}>${selectedMed.priceRegular.toFixed(1)}</p>
                         </div>
                       ) : null}
                     </div>
@@ -4620,21 +4626,31 @@ ${safetyText}`;
           )}
         </AnimatePresence>
 
-        {/* 手機：收起化為頂部動態島藥丸（絕不與底部 AI 輸入列打架），展開從底部滑出、收合時輕縮回頂部動態島 */}
+        {/* 手機：頂部動態島藥丸 ↔ 詳情頁（共享 layoutId 彈性形變＋手勢跟手下拉展開／收合） */}
           <AnimatePresence>
             {selectedMed && !mobileExpanded && (
-              <motion.div {...anim.island}
-                key="med-pill"
+              <div
+                key="med-pill-wrap"
                 className="md:hidden fixed inset-x-0 top-[calc(var(--bar)+0.45rem)] z-[95] flex justify-center pointer-events-none px-3"
               >
-                    <div
+                    <motion.div
+                      layoutId="med-detail-island"
+                      transition={{ type: "spring", stiffness: 400, damping: 34, mass: 0.85 }}
+                      drag="y"
+                      dragConstraints={{ top: 0, bottom: 0 }}
+                      dragElastic={{ top: 0.08, bottom: 0.45 }}
+                      onDragEnd={(_, info) => {
+                        if (info.offset.y > 26 || info.velocity.y > 220) {
+                          setMobileExpanded(true);
+                        }
+                      }}
                       onClick={() => setMobileExpanded(true)}
                       style={medTint}
                       className={cn(
-                        "tap pointer-events-auto flex items-center gap-2.5 pl-3.5 pr-2.5 py-2 rounded-full border backdrop-blur-xl shadow-lg select-none max-w-full",
+                        "tap pointer-events-auto touch-none flex items-center gap-2.5 pl-3.5 pr-2.5 py-2 rounded-full border backdrop-blur-xl shadow-lg select-none max-w-full cursor-pointer",
                         theme === "dark"
-                          ? "bg-zinc-950/90 border-white/15 shadow-black/40"
-                          : "bg-white/92 border-slate-200/90 shadow-slate-900/10",
+                          ? "bg-zinc-950/92 border-white/15 shadow-black/40"
+                          : "bg-white/94 border-slate-200/90 shadow-slate-900/10",
                       )}
                     >
                       <span className={cn("font-mono font-bold text-xs tracking-wider shrink-0", getDosageColor(selectedMed.code).text)}>
@@ -4651,45 +4667,91 @@ ${safetyText}`;
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
-                    </div>
-              </motion.div>
+                    </motion.div>
+              </div>
             )}
             {selectedMed && mobileExpanded && (
-              <motion.div {...anim.sheetIsland}
+              <motion.div
+                layoutId="med-detail-island"
                 key="med-sheet"
-                style={medTint}
-                className="md:hidden fixed inset-x-0 bottom-0 z-[100] h-[84dvh] flex flex-col overflow-hidden glass-modal rounded-t-3xl border-x-0 border-b-0"
+                transition={{ type: "spring", stiffness: 380, damping: 34, mass: 0.88 }}
+                drag="y"
+                dragControls={sheetDragControls}
+                dragListener={false}
+                dragConstraints={{ top: 0, bottom: 0 }}
+                dragElastic={{ top: 0.05, bottom: 0.6 }}
+                onDragEnd={(_, info) => {
+                  if (info.offset.y > 85 || info.velocity.y > 360) {
+                    setMobileExpanded(false);
+                  }
+                }}
+                style={{
+                  ...medTint,
+                  y: sheetDragY,
+                  scale: sheetDragScale,
+                  borderTopLeftRadius: sheetDragRadius,
+                  borderTopRightRadius: sheetDragRadius,
+                }}
+                className="md:hidden fixed inset-x-0 bottom-0 z-[100] h-[84dvh] flex flex-col overflow-hidden glass-modal border-x-0 border-b-0 origin-top"
               >
-                      <div className="flex justify-center pt-3 pb-1 shrink-0">
-                        <button
-                          onClick={() => setMobileExpanded(false)}
-                          className={cn(
-                            "flex items-center justify-center w-8 h-8 rounded-full",
-                            theme === "dark"
-                              ? "text-zinc-400 hover:text-white hover:bg-white/10"
-                              : "text-slate-400 hover:text-slate-700 hover:bg-slate-100",
-                          )}
-                          aria-label="收起"
-                        >
-                          <ChevronDown className="w-5 h-5" />
-                        </button>
-                      </div>
-                {/* 代碼、收藏、關閉：固定在上面，不跟著捲 */}
-                <div className="flex justify-between items-center shrink-0 px-5 pt-1 pb-3">
-                  <div className="flex items-center gap-1.5">
-                    <button onClick={() => handleCopyCode(selectedMed.code)} className={cn("copy flex items-center gap-1 px-2 py-0.5 rounded border font-mono font-black text-sm tracking-widest group/mc", getDosageColor(selectedMed.code).bg, getDosageColor(selectedMed.code).text, getDosageColor(selectedMed.code).borderMain)} title="複製">
-                      <span>{selectedMed.code}</span>
-                      <Copy className="w-3 h-3 opacity-30 group-hover/mc:opacity-80" />
-                    </button>
-                    <button onClick={() => toggleFavorite(selectedMed.id)} className="p-1.5 cursor-pointer group">
-                      <SharpStar className={cn("w-4 h-4", isFavorite(selectedMed.id) ? "fill-amber-400 text-amber-500" : theme === "dark" ? "text-zinc-600 group-hover:text-amber-400" : "text-slate-300 group-hover:text-amber-400")} />
+                {/* 可跟手下拉的頂部把柄與標題列 */}
+                <div
+                  onPointerDown={(e) => sheetDragControls.start(e)}
+                  className="touch-none shrink-0 select-none cursor-grab active:cursor-grabbing"
+                >
+                  <div className="flex justify-center pt-2.5 pb-1">
+                    <button
+                      type="button"
+                      onClick={() => setMobileExpanded(false)}
+                      aria-label="收起至頂部動態島"
+                      className="px-6 py-1.5 -my-1 flex items-center justify-center"
+                    >
+                      <span className={cn("w-9 h-1 rounded-full", theme === "dark" ? "bg-white/25" : "bg-slate-900/20")} />
                     </button>
                   </div>
-                  <button onClick={closeDetail} className="p-1 opacity-50 hover:opacity-100">
-                    <X className="w-4 h-4" />
-                  </button>
+                  {/* 代碼、收藏、關閉：固定在上面，不跟著捲 */}
+                  <div className="flex justify-between items-center px-5 pt-0.5 pb-3">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); handleCopyCode(selectedMed.code); }}
+                        className={cn(
+                          "copy flex items-center gap-1.5 px-1.5 -ml-1.5 py-0.5 rounded-md font-mono font-bold text-sm tracking-widest group/mc transition-colors",
+                          theme === "dark" ? "hover:bg-white/[0.06]" : "hover:bg-slate-900/[0.05]",
+                          getDosageColor(selectedMed.code).text,
+                        )}
+                        title="複製"
+                      >
+                        <span>{selectedMed.code}</span>
+                        <Copy className="w-3 h-3 opacity-35 group-hover/mc:opacity-80 text-brand-muted" />
+                      </button>
+                      <button onClick={(e) => { e.stopPropagation(); toggleFavorite(selectedMed.id); }} className="p-1.5 cursor-pointer group">
+                        <SharpStar className={cn("w-4 h-4", isFavorite(selectedMed.id) ? "fill-amber-400 text-amber-500" : theme === "dark" ? "text-zinc-600 group-hover:text-amber-400" : "text-slate-300 group-hover:text-amber-400")} />
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); setMobileExpanded(false); }}
+                        aria-label="收起至動態島"
+                        className={cn("p-1.5 rounded-full opacity-55 hover:opacity-100", theme === "dark" ? "hover:bg-white/10" : "hover:bg-slate-100")}
+                      >
+                        <ChevronDown className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); closeDetail(); }}
+                        aria-label="關閉"
+                        className={cn("p-1.5 rounded-full opacity-55 hover:opacity-100", theme === "dark" ? "hover:bg-white/10" : "hover:bg-slate-100")}
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
                 </div>
-                      <div className="flex-1 overflow-y-auto px-5 pb-10 scrollbar-none">
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.16 }}
+                  className="flex-1 overflow-y-auto px-5 pb-10 scrollbar-none"
+                >
 
                 {/* Hero */}
                 <div className="mb-5">
@@ -4762,8 +4824,8 @@ ${safetyText}`;
                 {/* 不良反應 */}
                 {selectedMed.sideEffects && (
                   <div className={cn("border-t mt-5 pt-4", theme === "dark" ? "border-white/[0.07]" : "border-slate-100")}>
-                    <p className={cn("text-[11px] uppercase tracking-wider mb-2", theme === "dark" ? "text-red-400/70" : "text-red-400")}>不良反應</p>
-                    <p className={cn("text-sm leading-relaxed", theme === "dark" ? "text-red-300/80" : "text-red-600/80")}>{selectedMed.sideEffects}</p>
+                    <p className={cn("text-[11px] uppercase tracking-wider mb-2", theme === "dark" ? "text-rose-400/75" : "text-rose-600/80")}>不良反應</p>
+                    <p className={cn("text-sm leading-relaxed", theme === "dark" ? "text-zinc-300" : "text-slate-600")}>{selectedMed.sideEffects}</p>
                   </div>
                 )}
 
@@ -4774,14 +4836,14 @@ ${safetyText}`;
                     <div className="flex gap-8">
                       {selectedMed.priceNhi ? (
                         <div>
-                          <p className={cn("text-xs mb-0.5", theme === "dark" ? "text-blue-400" : "text-blue-500")}>健保</p>
-                          <p className={cn("text-xl font-bold", theme === "dark" ? "text-zinc-100" : "text-slate-800")}>${selectedMed.priceNhi.toFixed(1)}</p>
+                          <p className={cn("text-xs mb-0.5", theme === "dark" ? "text-zinc-400" : "text-slate-500")}>健保</p>
+                          <p className={cn("font-mono text-xl font-bold", theme === "dark" ? "text-zinc-100" : "text-slate-800")}>${selectedMed.priceNhi.toFixed(1)}</p>
                         </div>
                       ) : null}
                       {selectedMed.priceRegular ? (
                         <div>
                           <p className={cn("text-xs mb-0.5", theme === "dark" ? "text-zinc-400" : "text-slate-500")}>自費</p>
-                          <p className={cn("text-xl font-bold", theme === "dark" ? "text-zinc-100" : "text-slate-800")}>${selectedMed.priceRegular.toFixed(1)}</p>
+                          <p className={cn("font-mono text-xl font-bold", theme === "dark" ? "text-zinc-100" : "text-slate-800")}>${selectedMed.priceRegular.toFixed(1)}</p>
                         </div>
                       ) : null}
                     </div>
@@ -4805,7 +4867,7 @@ ${safetyText}`;
                   }}
                   onCopyCode={handleCopyCode}
                 />
-                      </div>
+                </motion.div>
               </motion.div>
             )}
           </AnimatePresence>

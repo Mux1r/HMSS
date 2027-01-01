@@ -185,15 +185,15 @@ export function MedHisDetails({
   const pillToneClass = (tone: "red" | "amber" | "blue" | "purple" | "zinc") => {
     switch (tone) {
       case "red":
-        return dark ? "bg-red-500/15 text-red-300 border-red-500/30" : "bg-red-50 text-red-700 border-red-200";
+        return dark ? "bg-rose-500/12 text-rose-300/90 border-rose-500/25" : "bg-rose-50 text-rose-700 border-rose-200";
       case "amber":
-        return dark ? "bg-amber-500/15 text-amber-300 border-amber-500/30" : "bg-amber-50 text-amber-700 border-amber-200";
+        return dark ? "bg-amber-400/10 text-amber-300/85 border-amber-400/20" : "bg-amber-50/80 text-amber-700 border-amber-200/80";
       case "blue":
-        return dark ? "bg-sky-500/15 text-sky-300 border-sky-500/30" : "bg-sky-50 text-sky-700 border-sky-200";
+        return dark ? "bg-white/[0.05] text-zinc-300 border-white/10" : "bg-slate-100/90 text-slate-600 border-slate-200";
       case "purple":
-        return dark ? "bg-purple-500/15 text-purple-300 border-purple-500/30" : "bg-purple-50 text-purple-700 border-purple-200";
+        return dark ? "bg-purple-400/10 text-purple-300/85 border-purple-400/20" : "bg-purple-50/80 text-purple-700 border-purple-200/80";
       default:
-        return dark ? "bg-white/[0.06] text-zinc-300 border-white/10" : "bg-slate-100 text-slate-600 border-slate-200";
+        return dark ? "bg-white/[0.05] text-zinc-300 border-white/10" : "bg-slate-100 text-slate-600 border-slate-200";
     }
   };
 
