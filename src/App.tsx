@@ -2649,9 +2649,7 @@ ${safetyText}`;
                   className={cn(
                     "relative overflow-hidden h-8 rounded-full inline-flex items-center whitespace-nowrap",
                     pendingUpdate
-                      ? theme === "dark"
-                        ? "bg-emerald-400/15 border border-emerald-400/40 backdrop-blur-md text-emerald-50 pl-2.5 pr-1 gap-1.5 shadow-[0_4px_18px_-4px_rgba(52,211,153,0.28)]"
-                        : "bg-emerald-500/15 border border-emerald-600/35 backdrop-blur-md text-emerald-950 pl-2.5 pr-1 gap-1.5 shadow-[0_4px_16px_-4px_rgba(16,185,129,0.2)]"
+                      ? cn("island-update pl-2.5 pr-1 gap-1.5", theme === "dark" ? "text-white" : "text-slate-900")
                       : cn("bar-btn", theme === "dark" ? "text-zinc-200" : "text-slate-700"),
                   )}
                 >
@@ -2673,7 +2671,7 @@ ${safetyText}`;
                         className="relative z-10 inline-flex items-center gap-1.5 text-[12px] font-bold tracking-wide disabled:opacity-75 cursor-pointer"
                       >
                         {isApplyingUpdate ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-300 shrink-0" />
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-brand-accent shrink-0" />
                         ) : (
                           <span className="island-radar-dot" aria-hidden="true" />
                         )}
