@@ -43,6 +43,8 @@ import {
   Monitor,
   Server,
   AlertTriangle,
+  Plus,
+  MessageSquare,
 } from "lucide-react";
 import UnlockScreen, { PinForm } from "./components/UnlockScreen";
 import Feedback from "./components/Feedback";
@@ -396,6 +398,32 @@ const formatSafety = (s: SafetyInfo): string => {
   return lines.length > 0 ? lines.join("\n") : "未提供（請在總結中提醒確認過敏史與目前用藥）";
 };
 
+interface AiSession {
+  id: string;
+  title: string;
+  updatedAt: number;
+  items: AiHistoryItem[];
+}
+
+const AI_SESSIONS_KEY = "rix_ai_sessions_v1";
+function loadAiSessions(): AiSession[] {
+  try {
+    const raw = localStorage.getItem(AI_SESSIONS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, 20) : [];
+  } catch {
+    return [];
+  }
+}
+function saveAiSessions(sessions: AiSession[]) {
+  try {
+    localStorage.setItem(AI_SESSIONS_KEY, JSON.stringify(sessions.slice(0, 20)));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 interface AiHistoryItem {
   query: string;
   response: string;
@@ -651,6 +679,9 @@ const [isSyncing, setIsSyncing] = useState(false);
     setIsFavoritesManagerOpen(false);
     forgetGmrPin();
     setAiHistory([]); // 諮詢內容可能含病人資訊，登出時一併清掉
+    setAiSessions([]);
+    setActiveSessionId(null);
+    saveAiSessions([]);
     setOnlyFavorites(false);
     setToast({ message: reason || "已登出，收藏與諮詢紀錄已從這台裝置移除", type: "info", duration: 6000 });
   };
@@ -767,16 +798,21 @@ const [isSyncing, setIsSyncing] = useState(false);
   };
 
   const [isAiMode, setIsAiMode] = useState(false);
+  const [aiBubblePulse, setAiBubblePulse] = useState(0);
   const [aiQuery, setAiQuery] = useState("");
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [aiHistory, setAiHistory] = useState<AiHistoryItem[]>([]);
-  // 諮詢紀錄存於 IndexedDB：啟動時載入（中斷的請求退回可重送的狀態），之後每次變動即儲存。
+  const [aiSessions, setAiSessions] = useState<AiSession[]>(() => (STALE_EPHEMERAL ? [] : loadAiSessions()));
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+  const [isAiHistoryOpen, setIsAiHistoryOpen] = useState(false);
+  // 諮詢紀錄存於 IndexedDB + 多對話紀錄：啟動時載入（中斷的請求退回可重送的狀態），之後每次變動即儲存。
   const aiHistoryLoadedRef = useRef(false);
   useEffect(() => {
     if (STALE_EPHEMERAL) {
       // 上一位在公用電腦沒登出：不載入他的諮詢紀錄，直接清空
       aiHistoryLoadedRef.current = true;
       saveAiHistory([]);
+      saveAiSessions([]);
       return;
     }
     loadAiHistory<AiHistoryItem>().then((stored) => {
@@ -784,15 +820,67 @@ const [isSyncing, setIsSyncing] = useState(false);
         .filter((it) => it.phase !== "decomposing" && !(it.phase === "recommending" && !it.response.trim()))
         .map((it) =>
           it.phase === "recommending" ? { ...it, phase: "done" as const } : it,
-        );
-      // 載入完成前若已有新諮詢，新諮詢在前。
-      setAiHistory((prev) => [...prev, ...restored].slice(0, 20));
+        )
+        .slice(0, 20);
+      // 若尚無多對話紀錄，將舊單一對話遷移為一筆歷史紀錄，免得遺失
+      if (restored.length > 0) {
+        setAiSessions((prev) => {
+          if (prev.length > 0) return prev;
+          const first = restored[restored.length - 1] || restored[0];
+          const title = (first.chosenDiagnosis || first.query || "諮詢對話").slice(0, 28);
+          const migrated: AiSession[] = [{ id: `s-${first.timestamp}`, title, updatedAt: restored[0].timestamp, items: restored }];
+          saveAiSessions(migrated);
+          return migrated;
+        });
+      }
       aiHistoryLoadedRef.current = true;
     });
   }, []);
   useEffect(() => {
-    if (aiHistoryLoadedRef.current) saveAiHistory(aiHistory);
+    if (!aiHistoryLoadedRef.current) return;
+    saveAiHistory(aiHistory);
+    if (aiHistory.length === 0) return;
+    const sid = activeSessionId || `s-${aiHistory[aiHistory.length - 1].timestamp}`;
+    if (!activeSessionId) setActiveSessionId(sid);
+    const first = aiHistory[aiHistory.length - 1];
+    const latest = aiHistory[0];
+    const title = (latest.chosenDiagnosis || first.chosenDiagnosis || first.query || "新對話").slice(0, 30);
+    setAiSessions((prev) => {
+      const next: AiSession[] = [
+        { id: sid, title, updatedAt: latest.timestamp || Date.now(), items: aiHistory },
+        ...prev.filter((s) => s.id !== sid),
+      ].slice(0, 20);
+      saveAiSessions(next);
+      return next;
+    });
   }, [aiHistory]);
+
+  const startNewAiSession = () => {
+    setActiveSessionId(null);
+    setAiHistory([]);
+    setAiQuery("");
+    setAiNewTopic(false);
+    setIsAiHistoryOpen(false);
+  };
+
+  const openAiSession = (session: AiSession) => {
+    setActiveSessionId(session.id);
+    setAiHistory(session.items);
+    setAiNewTopic(false);
+    setIsAiHistoryOpen(false);
+  };
+
+  const deleteAiSession = (id: string) => {
+    setAiSessions((prev) => {
+      const next = prev.filter((s) => s.id !== id);
+      saveAiSessions(next);
+      return next;
+    });
+    if (activeSessionId === id) {
+      setActiveSessionId(null);
+      setAiHistory([]);
+    }
+  };
   // 各筆對話的「其他伴隨症狀」自填輸入暫存、續問輸入暫存、安全條件展開狀態
   const [customSymptomInputs, setCustomSymptomInputs] = useState<Record<number, string>>({});
   const [followupInputs, setFollowupInputs] = useState<Record<number, string>>({});
@@ -2430,79 +2518,103 @@ ${safetyText}`;
                 <BrandMark mascot={iconStyle === "mascot"} className="w-7 h-7 -m-0.5 shrink-0 max-[350px]:hidden" />
                 <BrandName />
               </span>
+              {/* 動態島融合膠囊：模式切換 ↔ 立即更新（同一顆容器彈性變形、微彈動＋掃光） */}
               <div className="relative ml-2.5" onKeyDown={(e) => { if (e.key === "Escape") setIsModeMenuOpen(false); }}>
-                <motion.div layout transition={{ type: "spring", stiffness: 420, damping: 32 }}>
-                  <AnimatePresence mode="wait" initial={false}>
-                    {pendingUpdate ? (
-                      <motion.div
-                        key="topbar-update-pill"
-                        initial={{ opacity: 0, y: -10, scale: 0.86 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 10, scale: 0.88 }}
-                        transition={{ type: "spring", stiffness: 420, damping: 28 }}
-                        role="status"
-                        aria-live="polite"
-                        className={cn(
-                          "h-8 inline-flex items-center rounded-full border pl-2.5 pr-1 gap-1.5 shadow-sm whitespace-nowrap",
-                          theme === "dark"
-                            ? "bg-brand-accent/20 border-brand-accent/55 text-white shadow-brand-accent/15"
-                            : "bg-brand-accent text-white border-transparent shadow-brand-accent/25",
-                        )}
-                      >
-                        <button
-                          type="button"
-                          disabled={isApplyingUpdate}
-                          onClick={async () => {
-                            if (isApplyingUpdate) return;
-                            setIsApplyingUpdate(true);
-                            await pendingUpdate.apply();
-                          }}
-                          className="inline-flex items-center gap-1.5 text-[12px] font-bold tracking-wide disabled:opacity-75 cursor-pointer"
-                        >
-                          {isApplyingUpdate ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                          ) : (
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse shrink-0" aria-hidden="true" />
-                          )}
-                          <span>{isApplyingUpdate ? "更新中…" : "立即更新"}</span>
-                        </button>
-                        {!isApplyingUpdate && (
-                          <button
-                            type="button"
-                            onClick={() => pendingUpdate.dismiss()}
-                            aria-label="稍後更新"
-                            title="稍後更新（恢復功能選單）"
-                            className="w-6 h-6 rounded-full inline-flex items-center justify-center hover:bg-white/15 opacity-75 hover:opacity-100 transition-colors cursor-pointer"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        )}
-                      </motion.div>
-                    ) : (
+                <motion.div
+                  layout
+                  animate={
+                    pendingUpdate
+                      ? { scale: [1, 1.07, 0.97, 1] }
+                      : { scale: 1 }
+                  }
+                  transition={{
+                    layout: { type: "spring", stiffness: 520, damping: 28, mass: 0.72 },
+                    scale: { duration: 0.46, ease: [0.22, 1.28, 0.36, 1] },
+                  }}
+                  role={pendingUpdate ? "status" : undefined}
+                  aria-live={pendingUpdate ? "polite" : undefined}
+                  className={cn(
+                    "relative overflow-hidden h-8 rounded-full inline-flex items-center whitespace-nowrap",
+                    pendingUpdate
+                      ? theme === "dark"
+                        ? "bg-zinc-950/92 border border-emerald-400/40 text-white pl-2.5 pr-1 gap-1.5 shadow-[0_6px_22px_-4px_rgba(16,185,129,0.35)]"
+                        : "bg-slate-900 border border-emerald-400/45 text-white pl-2.5 pr-1 gap-1.5 shadow-[0_6px_20px_-4px_rgba(15,23,42,0.35)]"
+                      : cn("bar-btn", theme === "dark" ? "text-zinc-200" : "text-slate-700"),
+                  )}
+                >
+                  {pendingUpdate && <span className="island-sheen" aria-hidden="true" />}
+                  {pendingUpdate ? (
+                    <>
                       <motion.button
-                        key="topbar-mode-btn"
-                        initial={{ opacity: 0, y: 8, scale: 0.92 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: -8, scale: 0.92 }}
-                        transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
-                        onClick={() => setIsModeMenuOpen((v) => !v)}
-                        title="切換功能"
-                        aria-haspopup="menu"
-                        aria-expanded={isModeMenuOpen}
-                        className={cn(
-                          "bar-btn flex items-center gap-1.5 pl-2.5 pr-2 text-[13px] font-medium whitespace-nowrap",
-                          theme === "dark" ? "text-zinc-200" : "text-slate-700",
+                        layout="position"
+                        type="button"
+                        disabled={isApplyingUpdate}
+                        initial={{ opacity: 0, filter: "blur(4px)" }}
+                        animate={{ opacity: 1, filter: "blur(0px)" }}
+                        transition={{ duration: 0.22 }}
+                        onClick={async () => {
+                          if (isApplyingUpdate) return;
+                          setIsApplyingUpdate(true);
+                          await pendingUpdate.apply();
+                        }}
+                        className="relative z-10 inline-flex items-center gap-1.5 text-[12px] font-bold tracking-wide disabled:opacity-75 cursor-pointer"
+                      >
+                        {isApplyingUpdate ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-300 shrink-0" />
+                        ) : (
+                          <span className="island-radar-dot" aria-hidden="true" />
                         )}
+                        <span>{isApplyingUpdate ? "更新中…" : "新版本 · 立即更新"}</span>
+                      </motion.button>
+                      {!isApplyingUpdate && (
+                        <motion.button
+                          layout="position"
+                          type="button"
+                          initial={{ opacity: 0, scale: 0.5 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ type: "spring", stiffness: 500, damping: 24, delay: 0.08 }}
+                          onClick={() => pendingUpdate.dismiss()}
+                          aria-label="稍後更新"
+                          title="稍後更新（變回功能選單）"
+                          className="relative z-10 w-6 h-6 rounded-full inline-flex items-center justify-center hover:bg-white/15 opacity-75 hover:opacity-100 transition-colors cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </motion.button>
+                      )}
+                    </>
+                  ) : (
+                    <motion.button
+                      layout="position"
+                      type="button"
+                      onClick={() => setIsModeMenuOpen((v) => !v)}
+                      title="切換功能"
+                      aria-haspopup="menu"
+                      aria-expanded={isModeMenuOpen}
+                      className="flex items-center gap-1.5 pl-2.5 pr-2 h-full text-[13px] font-medium whitespace-nowrap"
+                    >
+                      <motion.span
+                        key={appMode}
+                        initial={{ scale: 0.65, rotate: -14, opacity: 0 }}
+                        animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                        transition={{ type: "spring", stiffness: 520, damping: 26 }}
+                        className="inline-flex items-center shrink-0"
                       >
                         {appMode === "surgery" ? (
-                          <Scissors className={cn("w-3.5 h-3.5 shrink-0", theme === "dark" ? "text-[#d47b8c]" : "text-[#b34a60]")} />
+                          <Scissors className={cn("w-3.5 h-3.5", theme === "dark" ? "text-[#d47b8c]" : "text-[#b34a60]")} />
                         ) : appMode === "orders" ? (
-                          <ClipboardList className={cn("w-3.5 h-3.5 shrink-0", theme === "dark" ? "text-[#6ea3cc]" : "text-[#3b78a8]")} />
+                          <ClipboardList className={cn("w-3.5 h-3.5", theme === "dark" ? "text-[#6ea3cc]" : "text-[#3b78a8]")} />
                         ) : appMode === "selfpay" ? (
-                          <Package className={cn("w-3.5 h-3.5 shrink-0", theme === "dark" ? "text-[#d4ad6a]" : "text-[#a6782e]")} />
+                          <Package className={cn("w-3.5 h-3.5", theme === "dark" ? "text-[#d4ad6a]" : "text-[#a6782e]")} />
                         ) : (
-                          <Pill className="w-3.5 h-3.5 shrink-0 text-[#0D9488]" />
+                          <Pill className="w-3.5 h-3.5 text-[#0D9488]" />
                         )}
+                      </motion.span>
+                      <motion.span
+                        key={`label-${appMode}`}
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.18 }}
+                      >
                         {appMode === "surgery"
                           ? "健保手術代碼"
                           : appMode === "orders"
@@ -2510,10 +2622,10 @@ ${safetyText}`;
                             : appMode === "selfpay"
                               ? "自費材料"
                               : "藥品查詢"}
-                        <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-70" />
-                      </motion.button>
-                    )}
-                  </AnimatePresence>
+                      </motion.span>
+                      <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-70" />
+                    </motion.button>
+                  )}
                 </motion.div>
                 <AnimatePresence>
                   {isModeMenuOpen && (
@@ -2597,21 +2709,41 @@ ${safetyText}`;
               <CheckCircle2 className="w-3 h-3" /> {importStatus}
             </div>
           )}
-          {/* AI 建議是藥品查詢的一部分：打開就蓋上來，再按一次就退回原本的查詢畫面 */}
-          {!inFavorites && appMode === "meds" && <button
-            aria-pressed={isAiMode}
-            aria-label="AI 建議"
-            data-tour="ai"
-            onClick={() => setIsAiMode((v) => !v)}
-            className={cn(
-              "ai-btn flex items-center gap-1 h-8 px-2.5 mr-0.5 rounded-full text-xs font-semibold",
-              inSheet && "max-md:hidden",
-              theme === "dark" ? "text-zinc-400" : "text-slate-500",
-            )}
-          >
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            AI
-          </button>}
+          {/* AI 泡泡按鈕：點擊彈出光環泡泡並展開獨立 AI 對話空間（每次進入自動開新對話，歷史可從左上紀錄切換） */}
+          {!inFavorites && appMode === "meds" && (
+            <motion.button
+              whileTap={{ scale: 0.9 }}
+              aria-pressed={isAiMode}
+              aria-label="AI 建議"
+              data-tour="ai"
+              onClick={() => {
+                if (!isAiMode) {
+                  setAiBubblePulse((n) => n + 1);
+                  startNewAiSession();
+                  setIsAiMode(true);
+                } else {
+                  setIsAiHistoryOpen(false);
+                  setIsAiMode(false);
+                }
+              }}
+              className={cn(
+                "ai-btn flex items-center gap-1.5 h-8 pl-2.5 pr-3 mr-0.5 rounded-full text-xs font-bold tracking-wide",
+                inSheet && "max-md:hidden",
+                theme === "dark" ? "text-violet-200" : "text-violet-700",
+              )}
+            >
+              {aiBubblePulse > 0 && <span key={aiBubblePulse} className="ai-bubble-ring" aria-hidden="true" />}
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "w-1.5 h-1.5 rounded-full shrink-0 transition-transform",
+                  isAiMode ? "bg-white scale-110" : "bg-violet-400/90",
+                )}
+              />
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span>AI</span>
+            </motion.button>
+          )}
           <button data-tour="settings" onClick={() => setIsSettingsOpen(true)} title="設定" aria-label={authUser ? "設定" : "設定（尚未登入）"} className={barIcon}>
             <Settings className="w-4 h-4" />
             {/* 沒登入：閃爍的點，提醒可以登入 */}
@@ -3343,11 +3475,125 @@ ${safetyText}`;
               </div>
           <AnimatePresence>
             {isAiMode && (
-              <motion.div {...anim.drop}
+              <motion.div
                 key="ai-mode"
+                initial={{ clipPath: "circle(0% at 80% 2%)", opacity: 0.5 }}
+                animate={{ clipPath: "circle(155% at 80% 2%)", opacity: 1 }}
+                exit={{ clipPath: "circle(0% at 80% 2%)", opacity: 0 }}
+                transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
                 className="absolute inset-x-0 top-[calc(var(--bar)+0.25rem)] bottom-0 z-30 flex flex-col overflow-hidden pt-2 md:pt-3 glass-modal rounded-t-3xl border-x-0 border-b-0"
               >
-                <div className="max-w-4xl mx-auto w-full flex flex-col h-full gap-6">
+                <div className="max-w-4xl mx-auto w-full flex flex-col h-full">
+                  {/* LLM 風格頂部工具列：對話紀錄抽屜 ＋ 開新對話 */}
+                  <div className={cn("flex items-center justify-between gap-2 px-3 md:px-4 pb-2 shrink-0 border-b", theme === "dark" ? "border-white/[0.06]" : "border-slate-200/70")}>
+                    <button
+                      type="button"
+                      onClick={() => setIsAiHistoryOpen((v) => !v)}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 px-2.5 h-7 rounded-full text-xs font-semibold border transition-colors",
+                        isAiHistoryOpen
+                          ? theme === "dark"
+                            ? "bg-white/95 text-zinc-950 border-transparent"
+                            : "bg-slate-900 text-white border-transparent"
+                          : theme === "dark"
+                            ? "border-white/10 text-zinc-300 hover:border-white/25"
+                            : "border-slate-200 text-slate-600 hover:border-slate-400 bg-white/60",
+                      )}
+                    >
+                      <History className="w-3.5 h-3.5 shrink-0" />
+                      <span>對話紀錄</span>
+                      {aiSessions.length > 0 && (
+                        <span className="font-mono text-[10px] opacity-70">{aiSessions.length}</span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={startNewAiSession}
+                      className={cn(
+                        "inline-flex items-center gap-1 px-2.5 h-7 rounded-full text-xs font-semibold border transition-colors",
+                        theme === "dark"
+                          ? "border-white/10 text-zinc-300 hover:border-violet-400/50 hover:text-violet-200"
+                          : "border-slate-200 text-slate-600 hover:border-violet-400 hover:text-violet-700 bg-white/60",
+                      )}
+                    >
+                      <Plus className="w-3.5 h-3.5 shrink-0" />
+                      <span>新對話</span>
+                    </button>
+                  </div>
+
+                  {/* 歷史對話抽屜（點選可切回繼續追問） */}
+                  <AnimatePresence initial={false}>
+                    {isAiHistoryOpen && (
+                      <motion.div
+                        {...anim.fold}
+                        className={cn(
+                          "shrink-0 border-b px-3 md:px-4",
+                          theme === "dark" ? "border-white/[0.08] bg-black/25" : "border-slate-200/80 bg-slate-50/90",
+                        )}
+                      >
+                        <div className="py-2.5 space-y-1 max-h-56 overflow-y-auto custom-scrollbar">
+                          {aiSessions.length === 0 ? (
+                            <p className={cn("text-xs py-3 text-center", theme === "dark" ? "text-zinc-500" : "text-slate-400")}>
+                              目前還沒有對話紀錄
+                            </p>
+                          ) : (
+                            <>
+                              {aiSessions.map((s) => {
+                                const isCur = activeSessionId === s.id;
+                                return (
+                                  <div
+                                    key={s.id}
+                                    onClick={() => openAiSession(s)}
+                                    className={cn(
+                                      "flex items-center gap-2 px-2.5 py-2 rounded-xl cursor-pointer transition-colors text-xs",
+                                      isCur
+                                        ? theme === "dark"
+                                          ? "bg-violet-500/15 text-white"
+                                          : "bg-violet-50 text-violet-900"
+                                        : theme === "dark"
+                                          ? "hover:bg-white/[0.05] text-zinc-300"
+                                          : "hover:bg-slate-200/60 text-slate-700",
+                                    )}
+                                  >
+                                    <MessageSquare className="w-3.5 h-3.5 shrink-0 opacity-60" />
+                                    <span className="flex-1 truncate font-medium">{s.title}</span>
+                                    <span className={cn("font-mono text-[10px] shrink-0", theme === "dark" ? "text-zinc-500" : "text-slate-400")}>
+                                      {new Date(s.updatedAt).toLocaleDateString("zh-TW", { month: "numeric", day: "numeric" })}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      aria-label="刪除對話"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        deleteAiSession(s.id);
+                                      }}
+                                      className="p-1 rounded-full opacity-50 hover:opacity-100 hover:bg-white/10"
+                                    >
+                                      <X className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                              <div className="pt-1 flex justify-end">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setAiSessions([]);
+                                    saveAiSessions([]);
+                                    startNewAiSession();
+                                  }}
+                                  className="text-[11px] text-rose-400/75 hover:text-rose-400 font-semibold px-2 py-1"
+                                >
+                                  清除全部紀錄
+                                </button>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
                   <div className="flex-1 min-h-0 flex flex-col relative">
                     <div className="flex-1 min-h-0 flex flex-col">
                       <div className="h-full w-full flex flex-col relative">
