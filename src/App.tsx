@@ -343,7 +343,7 @@ import {
   KgResult,
 } from "./services/medicationService";
 import { MedHisDetails, MedIngredientList, MedStatusBadge } from "./components/MedHisDetails";
-import { consumeJustUpdated } from "./lib/appUpdate";
+import { consumeJustUpdated, subscribeAppUpdate, type PendingAppUpdate } from "./lib/appUpdate";
 import { consumeStaleEphemeral, isDeviceRemembered } from "./lib/device";
 
 // 開啟時判斷一次：上一位在公用電腦沒登出（關分頁／關瀏覽器）→ 不載入他留下的收藏與 AI 紀錄。
@@ -452,6 +452,12 @@ const [isSyncing, setIsSyncing] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isModeMenuOpen, setIsModeMenuOpen] = useState(false); // top bar 左邊的功能下拉
   const [appMode, setAppMode] = useState<"meds" | "orders" | "surgery" | "selfpay">("meds");
+  const [pendingUpdate, setPendingUpdate] = useState<PendingAppUpdate | null>(null);
+  const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
+  useEffect(() => subscribeAppUpdate((u) => {
+    setPendingUpdate(u);
+    if (u) setIsModeMenuOpen(false);
+  }), []);
   const [showAllUpdates, setShowAllUpdates] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
   const tourPrevQueryRef = useRef("");
@@ -2424,35 +2430,91 @@ ${safetyText}`;
                 <BrandMark mascot={iconStyle === "mascot"} className="w-7 h-7 -m-0.5 shrink-0 max-[350px]:hidden" />
                 <BrandName />
               </span>
-              <div className="relative" onKeyDown={(e) => { if (e.key === "Escape") setIsModeMenuOpen(false); }}>
-                <button
-                  onClick={() => setIsModeMenuOpen((v) => !v)}
-                  title="切換功能"
-                  aria-haspopup="menu"
-                  aria-expanded={isModeMenuOpen}
-                  className={cn(
-                    "bar-btn flex items-center gap-1.5 ml-2.5 pl-2.5 pr-2 text-[13px] font-medium whitespace-nowrap",
-                    theme === "dark" ? "text-zinc-200" : "text-slate-700",
-                  )}
-                >
-                  {appMode === "surgery" ? (
-                    <Scissors className={cn("w-3.5 h-3.5 shrink-0", theme === "dark" ? "text-[#d47b8c]" : "text-[#b34a60]")} />
-                  ) : appMode === "orders" ? (
-                    <ClipboardList className={cn("w-3.5 h-3.5 shrink-0", theme === "dark" ? "text-[#6ea3cc]" : "text-[#3b78a8]")} />
-                  ) : appMode === "selfpay" ? (
-                    <Package className={cn("w-3.5 h-3.5 shrink-0", theme === "dark" ? "text-[#d4ad6a]" : "text-[#a6782e]")} />
-                  ) : (
-                    <Pill className="w-3.5 h-3.5 shrink-0 text-[#0D9488]" />
-                  )}
-                  {appMode === "surgery"
-                    ? "健保手術代碼"
-                    : appMode === "orders"
-                      ? "醫囑代碼"
-                      : appMode === "selfpay"
-                        ? "自費材料"
-                        : "藥品查詢"}
-                  <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-70" />
-                </button>
+              <div className="relative ml-2.5" onKeyDown={(e) => { if (e.key === "Escape") setIsModeMenuOpen(false); }}>
+                <motion.div layout transition={{ type: "spring", stiffness: 420, damping: 32 }}>
+                  <AnimatePresence mode="wait" initial={false}>
+                    {pendingUpdate ? (
+                      <motion.div
+                        key="topbar-update-pill"
+                        initial={{ opacity: 0, y: -10, scale: 0.86 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 10, scale: 0.88 }}
+                        transition={{ type: "spring", stiffness: 420, damping: 28 }}
+                        role="status"
+                        aria-live="polite"
+                        className={cn(
+                          "h-8 inline-flex items-center rounded-full border pl-2.5 pr-1 gap-1.5 shadow-sm whitespace-nowrap",
+                          theme === "dark"
+                            ? "bg-brand-accent/20 border-brand-accent/55 text-white shadow-brand-accent/15"
+                            : "bg-brand-accent text-white border-transparent shadow-brand-accent/25",
+                        )}
+                      >
+                        <button
+                          type="button"
+                          disabled={isApplyingUpdate}
+                          onClick={async () => {
+                            if (isApplyingUpdate) return;
+                            setIsApplyingUpdate(true);
+                            await pendingUpdate.apply();
+                          }}
+                          className="inline-flex items-center gap-1.5 text-[12px] font-bold tracking-wide disabled:opacity-75 cursor-pointer"
+                        >
+                          {isApplyingUpdate ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                          ) : (
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse shrink-0" aria-hidden="true" />
+                          )}
+                          <span>{isApplyingUpdate ? "更新中…" : "立即更新"}</span>
+                        </button>
+                        {!isApplyingUpdate && (
+                          <button
+                            type="button"
+                            onClick={() => pendingUpdate.dismiss()}
+                            aria-label="稍後更新"
+                            title="稍後更新（恢復功能選單）"
+                            className="w-6 h-6 rounded-full inline-flex items-center justify-center hover:bg-white/15 opacity-75 hover:opacity-100 transition-colors cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </motion.div>
+                    ) : (
+                      <motion.button
+                        key="topbar-mode-btn"
+                        initial={{ opacity: 0, y: 8, scale: 0.92 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -8, scale: 0.92 }}
+                        transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
+                        onClick={() => setIsModeMenuOpen((v) => !v)}
+                        title="切換功能"
+                        aria-haspopup="menu"
+                        aria-expanded={isModeMenuOpen}
+                        className={cn(
+                          "bar-btn flex items-center gap-1.5 pl-2.5 pr-2 text-[13px] font-medium whitespace-nowrap",
+                          theme === "dark" ? "text-zinc-200" : "text-slate-700",
+                        )}
+                      >
+                        {appMode === "surgery" ? (
+                          <Scissors className={cn("w-3.5 h-3.5 shrink-0", theme === "dark" ? "text-[#d47b8c]" : "text-[#b34a60]")} />
+                        ) : appMode === "orders" ? (
+                          <ClipboardList className={cn("w-3.5 h-3.5 shrink-0", theme === "dark" ? "text-[#6ea3cc]" : "text-[#3b78a8]")} />
+                        ) : appMode === "selfpay" ? (
+                          <Package className={cn("w-3.5 h-3.5 shrink-0", theme === "dark" ? "text-[#d4ad6a]" : "text-[#a6782e]")} />
+                        ) : (
+                          <Pill className="w-3.5 h-3.5 shrink-0 text-[#0D9488]" />
+                        )}
+                        {appMode === "surgery"
+                          ? "健保手術代碼"
+                          : appMode === "orders"
+                            ? "醫囑代碼"
+                            : appMode === "selfpay"
+                              ? "自費材料"
+                              : "藥品查詢"}
+                        <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-70" />
+                      </motion.button>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
                 <AnimatePresence>
                   {isModeMenuOpen && (
                     <>
