@@ -436,24 +436,28 @@ export default function SurgeryView({ theme, onCopyCode }: Props) {
         )}
       </div>
 
-      {/* 手機滿版詳情頁 */}
+      {/* 手機滿版詳情頁（懸浮透明玻璃頂列，內容從玻璃底下捲過） */}
       {selected && (
         <div
           className={cn(
-            "md:hidden fixed inset-0 z-[80] flex flex-col overflow-hidden bg-[var(--page)] pt-[env(safe-area-inset-top)]",
+            "md:hidden fixed inset-0 z-[80] flex flex-col overflow-hidden bg-[var(--page)]",
             dark ? "text-white" : "text-slate-900",
           )}
         >
-          <div className={cn("h-12 px-3 border-b flex items-center justify-between shrink-0", borderSub)}>
+          <div aria-hidden="true" className="page-fade absolute inset-x-0 top-0 h-[calc(0.5rem+env(safe-area-inset-top))] z-30 pointer-events-none" />
+          <header className="glass-bar h-12 mx-2 mt-[calc(0.5rem+env(safe-area-inset-top))] px-2 rounded-full flex items-center shrink-0 z-20">
             <button
               onClick={() => setSelected(null)}
-              className={cn("inline-flex items-center gap-1 text-sm font-medium px-1.5 py-1 rounded-full", muted)}
+              className={cn(
+                "flex items-center gap-1 h-9 pl-1 pr-2.5 rounded-full text-[13px] font-medium whitespace-nowrap",
+                dark ? "text-zinc-200" : "text-slate-700",
+              )}
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-4 h-4 shrink-0" />
               健保手術代碼
             </button>
-          </div>
-          <div className="flex-1 overflow-y-auto p-5 pb-[calc(2.5rem+env(safe-area-inset-bottom))] custom-scrollbar">
+          </header>
+          <div className="flex-1 overflow-y-auto -mt-[var(--bar)] pt-[calc(var(--bar)+1rem)] px-5 pb-[calc(2.5rem+env(safe-area-inset-bottom))] custom-scrollbar">
             {renderDetail(selected)}
           </div>
         </div>

@@ -3117,8 +3117,8 @@ ${safetyText}`;
                     }
                   }}
                 >
-                  {/* 症狀查詢按鈕（由使用者點選開啟，只走知識圖譜） */}
-                  {isQueryValidForAi && !isAiSymptomRequested && filteredMedications.length > 0 && (
+                  {/* 症狀查詢按鈕（由使用者點選開啟，只走知識圖譜；無論有無一般搜尋結果皆固定在頂部） */}
+                  {isQueryValidForAi && !isAiSymptomRequested && (
                     <motion.div {...anim.menu} className="mb-3.5">
                       <AiSearchButton
                         query={searchQuery.trim()}
@@ -3309,8 +3309,8 @@ ${safetyText}`;
                       )}
                     </div>
                   ) : isSearchingOrFiltering ? (
-                    <div className="h-full flex flex-col items-center justify-center text-center py-20">
-                      <Search className="w-16 h-16 text-brand-muted mb-4 stroke-[0.5]" />
+                    <div className="flex flex-col items-center justify-center text-center py-14">
+                      <Search className="w-14 h-14 text-brand-muted mb-4 stroke-[0.5]" />
                       <h3
                         className={cn(
                           "text-xl font-medium mb-2",
@@ -3320,18 +3320,9 @@ ${safetyText}`;
                         找不到相符的藥
                       </h3>
                       {isQueryValidForAi && !isAiSymptomRequested ? (
-                        <>
-                          <p className="text-brand-muted text-sm mb-5 max-w-sm">
-                            一般搜尋沒有找到。如果你打的是症狀或病名，可以試試 AI 輔助查詢。
-                          </p>
-                          <AiSearchButton
-                            query={searchQuery.trim()}
-                            dark={theme === "dark"}
-                            highlight={isSymptomLike}
-                            onClick={() => setIsAiSymptomRequested(true)}
-                            className="max-w-sm"
-                          />
-                        </>
+                        <p className="text-brand-muted text-sm max-w-sm">
+                          一般搜尋沒有找到。如果你打的是症狀或病名，可直接點擊上方「AI 輔助查詢」。
+                        </p>
                       ) : (
                         <p className="text-brand-muted text-sm mb-8">
                           {isKgSearching ? "AI 輔助查詢中…" : "換個說法試試，例如成分學名或商品名"}
@@ -4681,16 +4672,17 @@ ${safetyText}`;
           )}
         </AnimatePresence>
 
-        {/* 手機：滿版獨立藥品詳情頁（右滑進入，透過頂部玻璃列「< 藥品查詢」返回） */}
+        {/* 手機：滿版獨立藥品詳情頁（右滑進入，內容從頂部透明玻璃列底下捲過，點「< 藥品查詢」返回） */}
           <AnimatePresence>
             {selectedMed && mobileExpanded && (
               <motion.div
                 {...anim.drawer}
                 key="med-sheet"
                 style={medTint}
-                className="md:hidden fixed inset-0 z-[60] pt-[var(--bar)] flex flex-col overflow-hidden bg-[var(--page)]"
+                className="md:hidden fixed inset-0 z-[60] flex flex-col overflow-hidden bg-[var(--page)]"
               >
-                <div className="flex-1 overflow-y-auto px-5 pt-3 pb-[calc(2.5rem+env(safe-area-inset-bottom))] scrollbar-none">
+                <div aria-hidden="true" className="page-fade absolute inset-x-0 top-0 h-[calc(0.5rem+env(safe-area-inset-top))] z-10 pointer-events-none" />
+                <div className="flex-1 overflow-y-auto px-5 pt-[calc(var(--bar)+0.75rem)] pb-[calc(2.5rem+env(safe-area-inset-bottom))] scrollbar-none">
                   {/* 代碼＋收藏列 */}
                   <div className="flex items-center justify-between mb-2">
                     <button
