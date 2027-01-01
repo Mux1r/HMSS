@@ -13,7 +13,6 @@ import {
   loadSurgeryCatalog,
   searchSurgeryLocal,
   searchSurgerySemantic,
-  type SurgeryBundle,
   type SurgeryCode,
 } from "../services/surgeryService";
 import { cn } from "../lib/utils";
@@ -23,35 +22,45 @@ interface Props {
   onCopyCode: (code: string) => void;
 }
 
-const PRIORITY_DEPTS = [
-  "全部科別",
-  "耳鼻喉科（含口腔）",
+const DEPT_BUCKETS = [
+  "全部",
   "耳鼻喉科",
-  "耳鼻喉科／口腔",
-  "一般外科／內分泌",
-  "消化／一般外科",
-  "骨科／頭頸骨",
+  "一般外科",
+  "骨科",
   "泌尿科",
   "眼科",
   "婦產科",
   "皮膚／整形",
   "神經外科",
-  "心臟血管外科",
+  "心臟血管",
   "胸腔外科",
-  "大腸直腸外科",
-  "消化／大腸直腸",
-  "一般外科",
-  "乳房／一般外科",
-];
+  "大腸直腸",
+  "其他",
+] as const;
+
+function mapSurgeryBucket(it: SurgeryCode): string {
+  const d = it.dept || "";
+  if (d.startsWith("耳鼻喉科") || it.entCount > 0) return "耳鼻喉科";
+  if (d.includes("大腸直腸")) return "大腸直腸";
+  if (d.includes("一般外科") || d.includes("消化") || d.includes("乳房") || d.includes("內分泌")) return "一般外科";
+  if (d.includes("骨科")) return "骨科";
+  if (d.includes("泌尿")) return "泌尿科";
+  if (d.includes("眼科")) return "眼科";
+  if (d.includes("婦產")) return "婦產科";
+  if (d.includes("皮膚") || d.includes("整形")) return "皮膚／整形";
+  if (d.includes("神經")) return "神經外科";
+  if (d.includes("心臟") || d.includes("血管")) return "心臟血管";
+  if (d.includes("胸腔")) return "胸腔外科";
+  return "其他";
+}
 
 export default function SurgeryView({ theme, onCopyCode }: Props) {
   const dark = theme === "dark";
   const [loading, setLoading] = useState(true);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [items, setItems] = useState<SurgeryCode[]>([]);
-  const [bundles, setBundles] = useState<SurgeryBundle[]>([]);
   const [query, setQuery] = useState("");
-  const [dept, setDept] = useState("全部科別");
+  const [dept, setDept] = useState("全部");
   const [selected, setSelected] = useState<SurgeryCode | null>(null);
   const [displayLimit, setDisplayLimit] = useState(80);
 
@@ -67,7 +76,6 @@ export default function SurgeryView({ theme, onCopyCode }: Props) {
       .then((cat) => {
         if (cancelled) return;
         setItems(cat.items);
-        setBundles(cat.bundles);
       })
       .catch((e) => !cancelled && setLoadErr(e?.message || "載入手術代碼失敗"))
       .finally(() => !cancelled && setLoading(false));
@@ -85,27 +93,20 @@ export default function SurgeryView({ theme, onCopyCode }: Props) {
   const byCode = useMemo(() => new Map(items.map((it) => [it.code.toUpperCase(), it])), [items]);
 
   const depts = useMemo(() => {
-    const existing = new Set<string>(items.map((it) => it.dept));
-    const ordered = PRIORITY_DEPTS.filter(
-      (d) => d === "全部科別" || d === "耳鼻喉科（含口腔）" || existing.has(d),
-    );
-    for (const d of existing) {
-      if (!ordered.includes(d)) ordered.push(d);
-    }
-    return ordered;
+    const existing = new Set<string>(items.map(mapSurgeryBucket));
+    return DEPT_BUCKETS.filter((d) => d === "全部" || existing.has(d));
   }, [items]);
 
-  const localResults = useMemo(() => searchSurgeryLocal(items, query, dept), [items, query, dept]);
+  const deptPool = useMemo(
+    () => (dept === "全部" ? items : items.filter((it) => mapSurgeryBucket(it) === dept)),
+    [items, dept],
+  );
+
+  const localResults = useMemo(() => searchSurgeryLocal(deptPool, query, "全部科別"), [deptPool, query]);
 
   const results = useMemo(() => {
     if (!semanticHits) return localResults;
-    const pool =
-      dept === "全部科別"
-        ? items
-        : dept === "耳鼻喉科（含口腔）"
-          ? items.filter((it) => it.dept.startsWith("耳鼻喉科") || it.entCount > 0)
-          : items.filter((it) => it.dept === dept);
-    const poolSet = new Set(pool.map((p) => p.code.toUpperCase()));
+    const poolSet = new Set(deptPool.map((p) => p.code.toUpperCase()));
     const merged = new Map<string, { item: SurgeryCode; score: number }>();
     localResults.forEach((it, idx) => {
       merged.set(it.code.toUpperCase(), { item: it, score: 1.5 - idx * 0.01 });
@@ -121,7 +122,7 @@ export default function SurgeryView({ theme, onCopyCode }: Props) {
     return Array.from(merged.values())
       .sort((a, b) => b.score - a.score)
       .map((x) => x.item);
-  }, [localResults, semanticHits, items, dept, byCode]);
+  }, [localResults, semanticHits, deptPool, byCode]);
 
   const siblings = useMemo(() => {
     if (!selected?.parent) return [];
@@ -340,51 +341,6 @@ export default function SurgeryView({ theme, onCopyCode }: Props) {
               </span>
               <ChevronRight className="w-4 h-4 shrink-0 opacity-60" />
             </button>
-          )}
-
-          {/* ENT 常見組合刀（無搜尋字且在全部或 ENT 篩選時顯示） */}
-          {!loading && !query.trim() && (dept === "全部科別" || dept.startsWith("耳鼻喉科")) && bundles.length > 0 && (
-            <div className="space-y-1.5">
-              <p className={cn("text-[11px] font-semibold px-1.5 flex items-center gap-1.5", subtle)}>
-                <Layers className="w-3.5 h-3.5 text-brand-accent" />
-                ENT 常見組合刀
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                {bundles.map((b) => (
-                  <div
-                    key={b.name}
-                    className={cn("px-3 py-2 rounded-xl border space-y-1", borderSub, cardBg)}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={cn("text-xs font-semibold truncate", dark ? "text-zinc-100" : "text-slate-800")}>
-                        {b.name}
-                      </span>
-                      <span className={cn("text-[10px] font-mono shrink-0", subtle)}>{b.abbr}</span>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {b.codes.map((c) => {
-                        const target = byCode.get(c.toUpperCase());
-                        return (
-                          <button
-                            key={c}
-                            onClick={() => (target ? setSelected(target) : onCopyCode(c))}
-                            className={cn(
-                              "px-1.5 py-0.5 rounded font-mono font-semibold text-[11px] transition-colors",
-                              target?.kind === "院內自費"
-                                ? "bg-amber-500/10 text-amber-400 hover:bg-amber-500/20"
-                                : "bg-brand-accent/12 text-brand-accent hover:bg-brand-accent/20",
-                            )}
-                          >
-                            {c}
-                            {target?.pt != null ? ` · ${target.pt.toLocaleString()}` : ""}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
           )}
 
           {/* 結果計數 */}

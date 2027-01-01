@@ -13,13 +13,13 @@ interface Props {
   onCopyCode: (code: string) => void;
 }
 
-const GROUPS = [
-  "全部醫囑",
-  "病房／護理醫囑",
-  "治療／床邊處置",
-  "檢驗／病理",
-  "影像／檢查",
-  "其他醫囑",
+const GROUPS: { label: string; raw: string | null }[] = [
+  { label: "全部", raw: null },
+  { label: "病房護理", raw: "病房／護理醫囑" },
+  { label: "床邊處置", raw: "治療／床邊處置" },
+  { label: "檢驗病理", raw: "檢驗／病理" },
+  { label: "影像檢查", raw: "影像／檢查" },
+  { label: "其他", raw: "其他醫囑" },
 ];
 
 export default function OrderView({ theme, onCopyCode }: Props) {
@@ -58,7 +58,7 @@ export default function OrderView({ theme, onCopyCode }: Props) {
 
   const groups = useMemo(() => {
     const has = new Set(items.map((it) => it.group));
-    return GROUPS.filter((g) => g === "全部醫囑" || has.has(g));
+    return GROUPS.filter((g) => g.raw === null || has.has(g.raw));
   }, [items]);
 
   const localResults = useMemo(() => searchOrdersLocal(items, query, group), [items, query, group]);
@@ -142,11 +142,12 @@ export default function OrderView({ theme, onCopyCode }: Props) {
         {/* 分類篩選 chips（高對比中性膠囊） */}
         <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           {groups.map((g) => {
-            const on = group === g;
+            const val = g.raw ?? "全部醫囑";
+            const on = group === val;
             return (
               <button
-                key={g}
-                onClick={() => setGroup(g)}
+                key={g.label}
+                onClick={() => setGroup(val)}
                 className={cn(
                   "px-3 h-7 rounded-full text-xs whitespace-nowrap border transition-colors shrink-0",
                   on
@@ -158,7 +159,7 @@ export default function OrderView({ theme, onCopyCode }: Props) {
                       : "border-slate-300/80 text-slate-600 hover:border-slate-400 bg-white/50 font-medium",
                 )}
               >
-                {g}
+                {g.label}
               </button>
             );
           })}

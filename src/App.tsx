@@ -2431,10 +2431,19 @@ ${safetyText}`;
                   aria-haspopup="menu"
                   aria-expanded={isModeMenuOpen}
                   className={cn(
-                    "bar-btn flex items-center gap-1.5 ml-2.5 pl-3 pr-2 text-[13px] font-medium whitespace-nowrap",
+                    "bar-btn flex items-center gap-1.5 ml-2.5 pl-2.5 pr-2 text-[13px] font-medium whitespace-nowrap",
                     theme === "dark" ? "text-zinc-200" : "text-slate-700",
                   )}
                 >
+                  {appMode === "surgery" ? (
+                    <Scissors className={cn("w-3.5 h-3.5 shrink-0", theme === "dark" ? "text-[#d47b8c]" : "text-[#b34a60]")} />
+                  ) : appMode === "orders" ? (
+                    <ClipboardList className={cn("w-3.5 h-3.5 shrink-0", theme === "dark" ? "text-[#6ea3cc]" : "text-[#3b78a8]")} />
+                  ) : appMode === "selfpay" ? (
+                    <Package className={cn("w-3.5 h-3.5 shrink-0", theme === "dark" ? "text-[#d4ad6a]" : "text-[#a6782e]")} />
+                  ) : (
+                    <Pill className="w-3.5 h-3.5 shrink-0 text-[#0D9488]" />
+                  )}
                   {appMode === "surgery"
                     ? "健保手術代碼"
                     : appMode === "orders"
@@ -2442,7 +2451,7 @@ ${safetyText}`;
                       : appMode === "selfpay"
                         ? "自費材料"
                         : "藥品查詢"}
-                  <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                  <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-70" />
                 </button>
                 <AnimatePresence>
                   {isModeMenuOpen && (
@@ -2462,9 +2471,9 @@ ${safetyText}`;
                           }}
                           className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-full text-[13px] text-left font-medium", theme === "dark" ? "text-white hover:bg-white/5" : "text-slate-900 hover:bg-black/[0.04]")}
                         >
-                          <Pill className="w-4 h-4 shrink-0 text-brand-accent" />
+                          <Pill className="w-4 h-4 shrink-0 text-[#0D9488]" />
                           <span className="flex-1">藥品查詢</span>
-                          {appMode === "meds" && <Check className="w-3.5 h-3.5 shrink-0 text-brand-accent" />}
+                          {appMode === "meds" && <Check className="w-3.5 h-3.5 shrink-0 text-[#0D9488]" />}
                         </button>
                         <button
                           role="menuitem"
@@ -2477,9 +2486,9 @@ ${safetyText}`;
                           }}
                           className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-full text-[13px] text-left font-medium", theme === "dark" ? "text-white hover:bg-white/5" : "text-slate-900 hover:bg-black/[0.04]")}
                         >
-                          <ClipboardList className="w-4 h-4 shrink-0 text-sky-500" />
+                          <ClipboardList className={cn("w-4 h-4 shrink-0", theme === "dark" ? "text-[#6ea3cc]" : "text-[#3b78a8]")} />
                           <span className="flex-1">醫囑代碼</span>
-                          {appMode === "orders" && <Check className="w-3.5 h-3.5 shrink-0 text-sky-500" />}
+                          {appMode === "orders" && <Check className={cn("w-3.5 h-3.5 shrink-0", theme === "dark" ? "text-[#6ea3cc]" : "text-[#3b78a8]")} />}
                         </button>
                         <button
                           role="menuitem"
@@ -2492,9 +2501,9 @@ ${safetyText}`;
                           }}
                           className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-full text-[13px] text-left font-medium", theme === "dark" ? "text-white hover:bg-white/5" : "text-slate-900 hover:bg-black/[0.04]")}
                         >
-                          <Scissors className="w-4 h-4 shrink-0 text-rose-500" />
+                          <Scissors className={cn("w-4 h-4 shrink-0", theme === "dark" ? "text-[#d47b8c]" : "text-[#b34a60]")} />
                           <span className="flex-1">健保手術代碼</span>
-                          {appMode === "surgery" && <Check className="w-3.5 h-3.5 shrink-0 text-rose-500" />}
+                          {appMode === "surgery" && <Check className={cn("w-3.5 h-3.5 shrink-0", theme === "dark" ? "text-[#d47b8c]" : "text-[#b34a60]")} />}
                         </button>
                         <button
                           role="menuitem"
@@ -2507,9 +2516,9 @@ ${safetyText}`;
                           }}
                           className={cn("w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-full text-[13px] text-left font-medium", theme === "dark" ? "text-white hover:bg-white/5" : "text-slate-900 hover:bg-black/[0.04]")}
                         >
-                          <Package className="w-4 h-4 shrink-0 text-amber-500" />
+                          <Package className={cn("w-4 h-4 shrink-0", theme === "dark" ? "text-[#d4ad6a]" : "text-[#a6782e]")} />
                           <span className="flex-1">自費材料</span>
-                          {appMode === "selfpay" && <Check className="w-3.5 h-3.5 shrink-0 text-amber-500" />}
+                          {appMode === "selfpay" && <Check className={cn("w-3.5 h-3.5 shrink-0", theme === "dark" ? "text-[#d4ad6a]" : "text-[#a6782e]")} />}
                         </button>
                       </motion.div>
                     </>
@@ -4509,12 +4518,13 @@ ${safetyText}`;
                   </div>
                 </div>
 
-                {/* ── 院內 HIS 擴充欄位（狀態／替代藥／臨床安全／外觀／異動／腎功能調整／藥廠） ── */}
+                {/* ── 院內 HIS 臨床重點（狀態／替代藥／臨床安全／服法／警示／腎功能） ── */}
                 <div className="mt-4">
                   <MedHisDetails
                     med={selectedMed}
                     allMeds={medications}
                     theme={theme}
+                    section="clinical"
                     onSelectMed={(target) => setSelectedMed(target)}
                     onSearchCode={(code) => setSearchQuery(code)}
                     onCopyCode={handleCopyCode}
@@ -4557,6 +4567,17 @@ ${safetyText}`;
                     </div>
                   </div>
                 )}
+
+                {/* ── 外觀、仿單證號、藥廠、異動等次要資訊（放最後） ── */}
+                <MedHisDetails
+                  med={selectedMed}
+                  allMeds={medications}
+                  theme={theme}
+                  section="meta"
+                  onSelectMed={(target) => setSelectedMed(target)}
+                  onSearchCode={(code) => setSearchQuery(code)}
+                  onCopyCode={handleCopyCode}
+                />
 
                 {/* ── Keywords ── */}
                 <div className={cn("border-t mt-6 pt-5", theme === "dark" ? "border-white/[0.07]" : "border-slate-100")}>
@@ -4676,13 +4697,14 @@ ${safetyText}`;
                   </div>
                 </div>
 
-                {/* 院內 HIS 擴充欄位 */}
+                {/* 院內 HIS 臨床重點 */}
                 <div className="mt-3">
                   <MedHisDetails
                     med={selectedMed}
                     allMeds={medications}
                     theme={theme}
                     compact
+                    section="clinical"
                     onSelectMed={(target) => {
                       setSelectedMed(target);
                       setMobileExpanded(true);
@@ -4731,6 +4753,24 @@ ${safetyText}`;
                     </div>
                   </div>
                 )}
+
+                {/* 外觀、仿單證號、藥廠、異動等次要資訊（放最後） */}
+                <MedHisDetails
+                  med={selectedMed}
+                  allMeds={medications}
+                  theme={theme}
+                  compact
+                  section="meta"
+                  onSelectMed={(target) => {
+                    setSelectedMed(target);
+                    setMobileExpanded(true);
+                  }}
+                  onSearchCode={(code) => {
+                    setSearchQuery(code);
+                    closeDetail();
+                  }}
+                  onCopyCode={handleCopyCode}
+                />
 
                 {/* Keywords */}
                 <div className={cn("border-t mt-5 pt-4", theme === "dark" ? "border-white/[0.07]" : "border-slate-100")}>

@@ -13,13 +13,56 @@ interface Props {
   onCopyCode: (code: string) => void;
 }
 
+const SELFPAY_BUCKETS = [
+  "全部",
+  "耳鼻喉／頭頸",
+  "骨科／脊椎",
+  "眼科／水晶體",
+  "心臟／血管",
+  "一般／消化",
+  "神經外科",
+  "泌尿／婦產",
+  "止血／敷料",
+  "其他",
+] as const;
+
+function mapSelfPayBucket(it: SelfPayMaterial): string {
+  const code = it.code.toUpperCase();
+  const text = `${code} ${it.name} ${it.groupsFull || it.group}`.toUpperCase();
+  if (/止血|沾黏|沾粘|敷料|人工皮|組織膠|縫線|SPONGOSTAN|SEPRA|SURGICEL|FLOSEAL|TISSEEL|HEMOSTAT|BARRIER/.test(text)) {
+    return "止血／敷料";
+  }
+  if (code.startsWith("ENT-") || /耳|鼻|喉|聲帶|甲狀腺|氣切|頭頸|TUBAVENT|VENTILATION TUBE/.test(text)) {
+    return "耳鼻喉／頭頸";
+  }
+  if (code.startsWith("EYE") || code.startsWith("H20") || /IOL|水晶體|白內障|視網膜|眼/.test(text)) {
+    return "眼科／水晶體";
+  }
+  if (/CAG|ECMO|體外循環|OPEN HEART|心|瓣膜|支架|STENT|PACEMAKER|血管|導管|CATH/.test(text)) {
+    return "心臟／血管";
+  }
+  if (code.startsWith("ORT") || /骨|釘|板|脊椎|關節|TIBIA|FEMUR|SPINE|PLATE|SCREW|HIP|KNEE|BONE|NAIL/.test(text)) {
+    return "骨科／脊椎";
+  }
+  if (code.startsWith("NS-") || /腦|顱|ANEURYSM|CLIP|神經|SHUNT/.test(text)) {
+    return "神經外科";
+  }
+  if (code.startsWith("GU-") || code.startsWith("GYN") || code.startsWith("OBS") || /膀胱|輸尿管|腎|前列腺|攝護腺|子宮|陰道|泌尿|婦產/.test(text)) {
+    return "泌尿／婦產";
+  }
+  if (code.startsWith("GS-") || /腹腔鏡|吻合器|疝氣|網片|MESH|STAPLER|膽|胃|腸|達文西/.test(text)) {
+    return "一般／消化";
+  }
+  return "其他";
+}
+
 export default function SelfPayView({ theme, onCopyCode }: Props) {
   const dark = theme === "dark";
   const [loading, setLoading] = useState(true);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [items, setItems] = useState<SelfPayMaterial[]>([]);
   const [query, setQuery] = useState("");
-  const [group, setGroup] = useState("全部自費材料");
+  const [group, setGroup] = useState("全部");
   const [selected, setSelected] = useState<SelfPayMaterial | null>(null);
   const [displayLimit, setDisplayLimit] = useState(100);
 
@@ -49,20 +92,20 @@ export default function SelfPayView({ theme, onCopyCode }: Props) {
   const byCode = useMemo(() => new Map(items.map((it) => [it.code.toUpperCase(), it])), [items]);
 
   const groups = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const it of items) counts.set(it.group, (counts.get(it.group) || 0) + 1);
-    const sorted = Array.from(counts.entries())
-      .sort((a, b) => b[1] - a[1])
-      .map(([g]) => g);
-    return ["全部自費材料", ...sorted];
+    const existing = new Set(items.map(mapSelfPayBucket));
+    return SELFPAY_BUCKETS.filter((g) => g === "全部" || existing.has(g));
   }, [items]);
 
-  const localResults = useMemo(() => searchSelfPayLocal(items, query, group), [items, query, group]);
+  const groupPool = useMemo(
+    () => (group === "全部" ? items : items.filter((it) => mapSelfPayBucket(it) === group)),
+    [items, group],
+  );
+
+  const localResults = useMemo(() => searchSelfPayLocal(groupPool, query, "全部自費材料"), [groupPool, query]);
 
   const results = useMemo(() => {
     if (!semanticHits) return localResults;
-    const pool = group === "全部自費材料" ? items : items.filter((it) => it.group === group);
-    const poolSet = new Set(pool.map((p) => p.code.toUpperCase()));
+    const poolSet = new Set(groupPool.map((p) => p.code.toUpperCase()));
     const merged = new Map<string, { item: SelfPayMaterial; score: number }>();
     localResults.forEach((it, idx) => {
       merged.set(it.code.toUpperCase(), { item: it, score: 1.5 - idx * 0.01 });
@@ -78,7 +121,7 @@ export default function SelfPayView({ theme, onCopyCode }: Props) {
     return Array.from(merged.values())
       .sort((a, b) => b.score - a.score)
       .map((x) => x.item);
-  }, [localResults, semanticHits, items, group, byCode]);
+  }, [localResults, semanticHits, groupPool, byCode]);
 
   const triggerSemantic = async () => {
     const q = query.trim();

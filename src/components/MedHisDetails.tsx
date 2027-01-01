@@ -62,12 +62,13 @@ export function MedStatusBadge({
   );
 }
 
-/** 藥品詳情面板：院內 HIS 擴充欄位（停用／替代藥、臨床安全標記、外觀、異動、腎功能調整、藥廠／許可證） */
+/** 藥品詳情面板：院內 HIS 擴充欄位（section="clinical" 放臨床警示/服法/腎功能於前；section="meta" 放外觀/保存/藥廠/異動/證號於後） */
 export function MedHisDetails({
   med,
   allMeds,
   theme,
   compact = false,
+  section = "all",
   onSelectMed,
   onSearchCode,
   onCopyCode,
@@ -76,10 +77,13 @@ export function MedHisDetails({
   allMeds: Medication[];
   theme: "dark" | "light";
   compact?: boolean;
+  section?: "all" | "clinical" | "meta";
   onSelectMed: (target: Medication) => void;
   onSearchCode: (code: string) => void;
   onCopyCode: (text: string) => void;
 }) {
+  const showClinical = section === "all" || section === "clinical";
+  const showMeta = section === "all" || section === "meta";
   const dark = theme === "dark";
   const inactive = isMedicationInactive(med);
   const subCode = (med.substituteCode || "").trim();
@@ -134,24 +138,17 @@ export function MedHisDetails({
   const labelCol = dark ? "text-zinc-500" : "text-slate-400";
   const valCol = dark ? "text-zinc-200" : "text-slate-700";
 
-  const infoRows: { label: string; value: ReactNode }[] = [];
-  if (med.appearance) infoRows.push({ label: "外觀", value: med.appearance });
-  if (med.changeNote || med.hisUpdatedAt) {
-    infoRows.push({
-      label: "異動",
-      value: [med.changeNote, med.hisUpdatedAt ? `主檔更新 ${med.hisUpdatedAt}` : ""].filter(Boolean).join(" · "),
-    });
-  }
+  const clinicalInfoRows: { label: string; value: ReactNode }[] = [];
   if (med.dosage || med.dailyMax) {
-    infoRows.push({
+    clinicalInfoRows.push({
       label: "服法",
       value: [med.dosage, med.dailyMax ? `日最大量 ${med.dailyMax}` : ""].filter(Boolean).join(" · "),
     });
   }
-  if (med.storage) infoRows.push({ label: "保存", value: med.storage });
-  if (med.manufacturer) infoRows.push({ label: "藥廠", value: med.manufacturer });
+
+  const metaInfoRows: { label: string; value: ReactNode }[] = [];
   if (med.nhiCode) {
-    infoRows.push({
+    metaInfoRows.push({
       label: "健保碼",
       value: (
         <div className="flex items-center flex-wrap gap-2">
@@ -171,7 +168,7 @@ export function MedHisDetails({
               "inline-flex items-center gap-1 text-[11px] underline underline-offset-2",
               dark ? "text-emerald-400/85 hover:text-emerald-300" : "text-emerald-700 hover:text-emerald-800",
             )}
-            title="複製健保代碼並前往健保署用藥品項查詢"
+            title="複製健保代碼並前往健保署用藥品項查詢（若逢健保署夜間維護，可改用下方官方仿單）"
           >
             健保查詢 <ExternalLink className="w-3 h-3" />
           </a>
@@ -183,7 +180,7 @@ export function MedHisDetails({
   const leafletUrl = getTfdaLeafletUrl(med.licenseNo, med.nhiCode);
   if (med.licenseNo || formattedLicense) {
     const copyLic = formattedLicense || med.licenseNo!;
-    infoRows.push({
+    metaInfoRows.push({
       label: "仿單證號",
       value: (
         <div className="flex items-center flex-wrap gap-2">
@@ -228,14 +225,23 @@ export function MedHisDetails({
       ),
     });
   }
+  if (med.appearance) metaInfoRows.push({ label: "外觀", value: med.appearance });
+  if (med.storage) metaInfoRows.push({ label: "保存", value: med.storage });
+  if (med.manufacturer) metaInfoRows.push({ label: "藥廠", value: med.manufacturer });
+  if (med.changeNote || med.hisUpdatedAt) {
+    metaInfoRows.push({
+      label: "異動",
+      value: [med.changeNote, med.hisUpdatedAt ? `主檔更新 ${med.hisUpdatedAt}` : ""].filter(Boolean).join(" · "),
+    });
+  }
   if (med.statusCode) {
-    infoRows.push({ label: "院內碼", value: med.statusCode });
+    metaInfoRows.push({ label: "院內碼", value: med.statusCode });
   }
 
   return (
     <>
-      {/* 停用／暫停警示與替代藥跳轉 */}
-      {(inactive || subCode) && (
+      {/* ── 臨床重點（停用/替代、安全標記、服法、警示、注意事項、腎功能） ── */}
+      {showClinical && (inactive || subCode) && (
         <div
           className={cn(
             "mb-4 rounded-xl border p-3 text-xs flex flex-col gap-2",
@@ -277,8 +283,7 @@ export function MedHisDetails({
         </div>
       )}
 
-      {/* 臨床安全標記膠囊列 */}
-      {safetyPills.length > 0 && (
+      {showClinical && safetyPills.length > 0 && (
         <div className="flex flex-wrap gap-1.5 mb-4">
           {safetyPills.map((p) => (
             <span
@@ -294,10 +299,9 @@ export function MedHisDetails({
         </div>
       )}
 
-      {/* 擴充資訊列 */}
-      {infoRows.length > 0 && (
+      {showClinical && clinicalInfoRows.length > 0 && (
         <div className={cn("divide-y text-sm border-t", dark ? "divide-white/[0.07]" : "divide-slate-100", borderCol)}>
-          {infoRows.map((row) => (
+          {clinicalInfoRows.map((row) => (
             <div key={row.label} className={cn("flex", rowGap)}>
               <span className={cn(labelW, "shrink-0 text-xs pt-0.5", labelCol)}>{row.label}</span>
               <div className={cn("flex-1 leading-relaxed break-words", valCol)}>{row.value}</div>
@@ -306,8 +310,7 @@ export function MedHisDetails({
         </div>
       )}
 
-      {/* 警示標語 */}
-      {med.warning && (
+      {showClinical && med.warning && (
         <div className={cn("border-t", sectionPad, borderCol)}>
           <p className={cn(headingText, "uppercase tracking-wider mb-2", dark ? "text-amber-400/80" : "text-amber-600")}>
             警示標語
@@ -316,8 +319,7 @@ export function MedHisDetails({
         </div>
       )}
 
-      {/* 注意事項 */}
-      {med.contraindications && (
+      {showClinical && med.contraindications && (
         <div className={cn("border-t", sectionPad, borderCol)}>
           <p className={cn(headingText, "uppercase tracking-wider mb-2", labelCol)}>注意事項</p>
           <p className={cn("text-sm leading-relaxed whitespace-pre-line", dark ? "text-zinc-300" : "text-slate-600")}>
@@ -326,8 +328,7 @@ export function MedHisDetails({
         </div>
       )}
 
-      {/* 腎功能劑量調整係數 */}
-      {renalEntries.length > 0 && (
+      {showClinical && renalEntries.length > 0 && (
         <div className={cn("border-t", sectionPad, borderCol)}>
           <p className={cn(headingText, "uppercase tracking-wider mb-2", labelCol)}>
             腎功能劑量調整係數（院內 H1–HD）
@@ -349,6 +350,21 @@ export function MedHisDetails({
               >
                 {tier}: {factor}×
               </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ── 次要行政與外觀資訊（健保碼、仿單證號、外觀、保存、藥廠、異動） ── */}
+      {showMeta && metaInfoRows.length > 0 && (
+        <div className={cn("border-t", sectionPad, borderCol)}>
+          <p className={cn(headingText, "uppercase tracking-wider mb-2", labelCol)}>外觀與其他資訊</p>
+          <div className={cn("divide-y text-sm", dark ? "divide-white/[0.07]" : "divide-slate-100")}>
+            {metaInfoRows.map((row) => (
+              <div key={row.label} className={cn("flex", rowGap)}>
+                <span className={cn(labelW, "shrink-0 text-xs pt-0.5", labelCol)}>{row.label}</span>
+                <div className={cn("flex-1 leading-relaxed break-words", valCol)}>{row.value}</div>
+              </div>
             ))}
           </div>
         </div>
