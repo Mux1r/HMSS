@@ -2,6 +2,13 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "4.3.5",
+    date: "2027-01-01",
+    items: [
+      "精簡頂部更新膠囊文字為「立即更新」，避免在窄螢幕上與右側 AI 按鈕過近相碰。",
+    ],
+  },
+  {
     version: "4.3.4",
     date: "2027-01-01",
     items: [

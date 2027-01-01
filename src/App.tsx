@@ -2677,7 +2677,7 @@ ${safetyText}`;
                         ) : (
                           <span className="island-radar-dot" aria-hidden="true" />
                         )}
-                        <span>{isApplyingUpdate ? "更新中…" : "新版本 · 立即更新"}</span>
+                        <span>{isApplyingUpdate ? "更新中…" : "立即更新"}</span>
                       </motion.button>
                       {!isApplyingUpdate && (
                         <motion.button
