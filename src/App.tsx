@@ -3609,7 +3609,7 @@ ${safetyText}`;
                         <div className="flex-1 overflow-y-auto custom-scrollbar pt-[calc(var(--bar)+4rem)] pb-[calc(8rem+env(safe-area-inset-bottom))] px-3 md:px-4">
                           {aiHistory.length === 0 && !isAiLoading && (
                             <div className="flex flex-col items-center justify-center text-center pt-20 pb-8 px-4 select-none">
-                              <Sparkles className={cn("w-7 h-7 mb-3 opacity-75", theme === "dark" ? "text-violet-300" : "text-violet-600")} />
+                              <span className="block w-10 h-[3px] rounded-full bg-gradient-to-r from-violet-500 to-orange-400 mb-4" aria-hidden="true" />
                               <h2 className={cn("text-lg font-bold tracking-tight", theme === "dark" ? "text-zinc-100" : "text-slate-900")}>
                                 AI 建議
                               </h2>

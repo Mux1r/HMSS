@@ -2,6 +2,13 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "4.3.13",
+    date: "2027-01-01",
+    items: [
+      "AI 建議空畫面中央改為紫橘漸層細橫條，避免與上方按鈕和輸入框的星星圖示重複。",
+    ],
+  },
+  {
     version: "4.3.12",
     date: "2027-01-01",
     items: [
