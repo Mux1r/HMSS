@@ -2499,7 +2499,7 @@ ${safetyText}`;
         }}
       />
 
-      {/* AI 對話紀錄左側滑出 Sidebar（掛載在最外層，確保蓋在 top bar 之上且無延遲） */}
+      {/* AI 對話紀錄左側懸浮透明圓角側欄（不佔滿全視窗，懸浮於畫面內） */}
       <AnimatePresence>
         {isAiMode && isAiHistoryOpen && (
           <>
@@ -2508,24 +2508,22 @@ ${safetyText}`;
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.18 }}
+              transition={{ duration: 0.16 }}
               onClick={() => setIsAiHistoryOpen(false)}
-              className="fixed inset-0 z-[90] bg-black/45"
+              className="fixed inset-0 z-[90] bg-black/35"
             />
             <motion.aside
               key="ai-sidebar"
-              initial={{ x: "-100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "-100%" }}
-              transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+              initial={{ opacity: 0, x: -24, scale: 0.96 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: -20, scale: 0.96 }}
+              transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
               className={cn(
-                "fixed inset-y-0 left-0 z-[95] w-[280px] max-w-[82vw] border-r flex flex-col pt-[calc(0.9rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl",
-                theme === "dark"
-                  ? "bg-[#151519]/96 border-white/10 text-zinc-100"
-                  : "bg-white/96 border-slate-200 text-slate-900",
+                "fixed left-3 top-[calc(var(--bar)+0.6rem)] bottom-[calc(1.25rem+env(safe-area-inset-bottom))] max-h-[72dvh] z-[95] w-[272px] max-w-[calc(100vw-24px)] rounded-3xl glass-modal flex flex-col overflow-hidden shadow-2xl",
+                theme === "dark" ? "text-zinc-100" : "text-slate-900",
               )}
             >
-              <div className={cn("flex items-center justify-between px-4 pb-3 border-b", theme === "dark" ? "border-white/[0.08]" : "border-slate-200/80")}>
+              <div className={cn("flex items-center justify-between px-4 py-3 border-b", theme === "dark" ? "border-white/[0.08]" : "border-slate-200/80")}>
                 <span className="text-sm font-bold tracking-wide">對話紀錄</span>
                 <div className="flex items-center gap-1">
                   <button
@@ -2652,8 +2650,8 @@ ${safetyText}`;
                     "relative overflow-hidden h-8 rounded-full inline-flex items-center whitespace-nowrap",
                     pendingUpdate
                       ? theme === "dark"
-                        ? "bg-zinc-950/92 border border-emerald-400/40 text-white pl-2.5 pr-1 gap-1.5 shadow-[0_6px_22px_-4px_rgba(16,185,129,0.35)]"
-                        : "bg-slate-900 border border-emerald-400/45 text-white pl-2.5 pr-1 gap-1.5 shadow-[0_6px_20px_-4px_rgba(15,23,42,0.35)]"
+                        ? "bg-emerald-400/15 border border-emerald-400/40 backdrop-blur-md text-emerald-50 pl-2.5 pr-1 gap-1.5 shadow-[0_4px_18px_-4px_rgba(52,211,153,0.28)]"
+                        : "bg-emerald-500/15 border border-emerald-600/35 backdrop-blur-md text-emerald-950 pl-2.5 pr-1 gap-1.5 shadow-[0_4px_16px_-4px_rgba(16,185,129,0.2)]"
                       : cn("bar-btn", theme === "dark" ? "text-zinc-200" : "text-slate-700"),
                   )}
                 >
@@ -3931,7 +3929,7 @@ ${safetyText}`;
                                                         e.stopPropagation();
                                                         setSelectedMed(med); setMobileExpanded(true);
                                                       }}
-                                                      className="tap flex items-center gap-2.5 min-w-0 hover:opacity-80"
+                                                      className="tap flex items-center gap-2.5 flex-1 min-w-0 hover:opacity-80"
                                                     >
                                                       <div
                                                         className={cn(
@@ -3943,82 +3941,87 @@ ${safetyText}`;
                                                       </div>
                                                       <span
                                                         className={cn(
-                                                          "font-semibold truncate text-sm md:text-base",
+                                                          "font-semibold truncate text-sm md:text-base flex-1 min-w-0",
                                                           theme === "dark" ? "text-zinc-100" : "text-slate-900",
                                                         )}
                                                       >
                                                         {name}
                                                       </span>
-                                                      {tierBadge(tier)}
-                                                      {isSelfPayOnly ? (
-                                                        <span
-                                                          className={cn(
-                                                            "text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0",
-                                                            theme === "dark"
-                                                              ? "bg-amber-400/12 text-amber-300/90"
-                                                              : "bg-amber-50 text-amber-700",
-                                                          )}
-                                                        >
-                                                          自費{med.priceRegular ? ` $${Math.round(med.priceRegular)}` : ""}
-                                                        </span>
-                                                      ) : isNhiCovered ? (
-                                                        <span
-                                                          className={cn(
-                                                            "text-[10px] font-medium px-1.5 py-0.5 rounded shrink-0",
-                                                            theme === "dark"
-                                                              ? "bg-white/[0.06] text-zinc-400"
-                                                              : "bg-slate-100 text-slate-500",
-                                                          )}
-                                                        >
-                                                          健保
-                                                        </span>
-                                                      ) : null}
                                                     </div>
-                                                    <button
-                                                      type="button"
-                                                      aria-expanded={isExpanded}
-                                                      onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        setAiExpandedMeds((prev) => ({ ...prev, [itemKey]: !prev[itemKey] }));
-                                                      }}
-                                                      className="flex items-center gap-1.5 shrink min-w-0 max-w-[35%] md:max-w-[60%] hover:bg-zinc-500/10 dark:hover:bg-white/5 px-2 py-1 rounded-lg"
-                                                    >
-                                                      {!isExpanded && reason && (
+                                                    <div className="flex items-center gap-1.5 shrink-0">
+                                                      {tier === "首選" && (
                                                         <span
+                                                          title="首選用藥"
                                                           className={cn(
-                                                            "truncate text-right uppercase text-xs tracking-tight",
-                                                            theme === "dark"
-                                                              ? "text-zinc-500 group-hover:text-zinc-400"
-                                                              : "text-slate-400 group-hover:text-slate-600",
+                                                            "text-xs leading-none select-none",
+                                                            theme === "dark" ? "text-emerald-400/90" : "text-emerald-600",
                                                           )}
                                                         >
-                                                          {reason}
+                                                          ★
                                                         </span>
                                                       )}
-                                                      <ChevronDown className="w-3.5 h-3.5 shrink-0 text-zinc-400 group-hover:text-zinc-600" />
-                                                    </button>
+                                                      {isSelfPayOnly && (
+                                                        <span
+                                                          title={med.priceRegular ? `自費 $${Math.round(med.priceRegular)}` : "自費品項"}
+                                                          className={cn(
+                                                            "font-mono text-xs font-bold leading-none select-none",
+                                                            theme === "dark" ? "text-amber-400/90" : "text-amber-600",
+                                                          )}
+                                                        >
+                                                          $
+                                                        </span>
+                                                      )}
+                                                      <button
+                                                        type="button"
+                                                        aria-expanded={isExpanded}
+                                                        aria-label={isExpanded ? "收合說明" : "展開說明"}
+                                                        onClick={(e) => {
+                                                          e.stopPropagation();
+                                                          setAiExpandedMeds((prev) => ({ ...prev, [itemKey]: !prev[itemKey] }));
+                                                        }}
+                                                        className="p-1.5 -mr-1.5 rounded-lg hover:bg-zinc-500/10 dark:hover:bg-white/5"
+                                                      >
+                                                        <ChevronDown className={cn("w-4 h-4 shrink-0 text-zinc-400 transition-transform", isExpanded && "rotate-180")} />
+                                                      </button>
+                                                    </div>
                                                   </div>
-                                                  {showNhiCondition && (
-                                                    <div
-                                                      className={cn(
-                                                        "mt-2 px-2.5 py-1 rounded-lg text-[11px] leading-snug border",
-                                                        isSelfPayOnly || /自費/.test(nhiNote || "")
-                                                          ? theme === "dark"
-                                                            ? "bg-amber-500/10 border-amber-500/25 text-amber-300"
-                                                            : "bg-amber-50 border-amber-200 text-amber-800"
-                                                          : theme === "dark"
-                                                            ? "bg-sky-500/10 border-sky-500/25 text-sky-300"
-                                                            : "bg-sky-50 border-sky-200 text-sky-800",
-                                                      )}
-                                                    >
-                                                      健保規範：{nhiNote}
-                                                    </div>
-                                                  )}
                                                   <AnimatePresence initial={false}>
-                                                    {reason && isExpanded && (
+                                                    {isExpanded && (
                                                       <motion.div {...anim.fold}>
-                                                        <div className={cn("text-[13px] leading-relaxed border-t pt-2.5 mt-3 break-words", theme === "dark" ? "border-white/5 text-zinc-400" : "border-slate-100 text-slate-600")}>
-                                                          {reason}
+                                                        <div className={cn("border-t pt-2.5 mt-2.5 space-y-2", theme === "dark" ? "border-white/[0.06]" : "border-slate-100")}>
+                                                          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                                            {tierBadge(tier)}
+                                                            {isSelfPayOnly ? (
+                                                              <span className={cn("px-1.5 py-0.5 rounded font-semibold", theme === "dark" ? "bg-amber-400/12 text-amber-300/90" : "bg-amber-50 text-amber-700")}>
+                                                                自費{med.priceRegular ? ` $${Math.round(med.priceRegular)}` : ""}
+                                                              </span>
+                                                            ) : isNhiCovered ? (
+                                                              <span className={cn("px-1.5 py-0.5 rounded font-medium", theme === "dark" ? "bg-white/[0.06] text-zinc-400" : "bg-slate-100 text-slate-500")}>
+                                                                健保{med.priceNhi ? ` $${med.priceNhi.toFixed(1)}` : ""}
+                                                              </span>
+                                                            ) : null}
+                                                          </div>
+                                                          {showNhiCondition && (
+                                                            <div
+                                                              className={cn(
+                                                                "px-2.5 py-1.5 rounded-lg text-[11px] leading-snug border",
+                                                                isSelfPayOnly || /自費/.test(nhiNote || "")
+                                                                  ? theme === "dark"
+                                                                    ? "bg-amber-500/10 border-amber-500/25 text-amber-300"
+                                                                    : "bg-amber-50 border-amber-200 text-amber-800"
+                                                                  : theme === "dark"
+                                                                    ? "bg-white/[0.04] border-white/10 text-zinc-300"
+                                                                    : "bg-slate-50 border-slate-200 text-slate-700",
+                                                              )}
+                                                            >
+                                                              健保規範：{nhiNote}
+                                                            </div>
+                                                          )}
+                                                          {reason && (
+                                                            <div className={cn("text-[13px] leading-relaxed break-words", theme === "dark" ? "text-zinc-400" : "text-slate-600")}>
+                                                              {reason}
+                                                            </div>
+                                                          )}
                                                         </div>
                                                       </motion.div>
                                                     )}
@@ -4240,10 +4243,10 @@ ${safetyText}`;
                                                     </div>
                                                   )}
 
-                                                  {/* 鑑別診斷選項：點一下直接針對該診斷給藥 */}
+                                                  {/* 鑑別診斷選項：點一下直接針對該診斷給藥（柔和中性色，不刺眼紫） */}
                                                   <div className="space-y-2">
-                                                    <div className="text-xs font-bold uppercase tracking-wider text-brand-accent px-0.5">
-                                                      可能鑑別診斷（點選直接看該診斷用藥）
+                                                    <div className={cn("text-xs font-semibold tracking-wider px-0.5", theme === "dark" ? "text-zinc-400" : "text-slate-500")}>
+                                                      可能鑑別診斷（點選看用藥）
                                                     </div>
                                                     <div className="grid sm:grid-cols-2 gap-2">
                                                       {rec.ddx.map((d) => (
@@ -4259,19 +4262,19 @@ ${safetyText}`;
                                                           className={cn(
                                                             "group flex items-start justify-between gap-2 p-3 rounded-xl border text-left transition-colors disabled:opacity-50",
                                                             theme === "dark"
-                                                              ? "bg-white/[0.03] border-white/10 hover:border-brand-accent/60 hover:bg-brand-accent/10"
-                                                              : "bg-white border-slate-200 hover:border-brand-accent/60 hover:bg-brand-accent/[0.04] shadow-sm",
+                                                              ? "bg-white/[0.03] border-white/[0.09] hover:border-white/25 hover:bg-white/[0.06]"
+                                                              : "bg-white border-slate-200 hover:border-slate-400 hover:bg-slate-50/80 shadow-sm",
                                                           )}
                                                         >
                                                           <div className="min-w-0 space-y-0.5">
-                                                            <div className="font-bold text-sm text-brand-accent">{d.name}</div>
+                                                            <div className={cn("font-bold text-sm", theme === "dark" ? "text-zinc-100" : "text-slate-900")}>{d.name}</div>
                                                             {d.clue && (
                                                               <div className={cn("text-xs leading-snug", theme === "dark" ? "text-zinc-400" : "text-slate-600")}>
                                                                 {d.clue}
                                                               </div>
                                                             )}
                                                           </div>
-                                                          <ArrowRight className="w-4 h-4 shrink-0 mt-0.5 text-brand-accent opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                                                          <ArrowRight className={cn("w-4 h-4 shrink-0 mt-0.5 opacity-45 group-hover:opacity-90 group-hover:translate-x-0.5 transition-all", theme === "dark" ? "text-zinc-300" : "text-slate-500")} />
                                                         </button>
                                                       ))}
                                                     </div>
