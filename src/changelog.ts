@@ -2,6 +2,14 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "4.2.6",
+    date: "2027-01-01",
+    items: [
+      "移除手機版漂浮藥物島，詳情頁改為標準跟手下拉（或點擊背景／×）直接關閉，不再遮擋搜尋欄或 AI 對話輸入列。",
+      "將藥物詳情之 Beers 標記改為更直覺的「高齡慎用 (Beers)」並附上準則說明提示。",
+    ],
+  },
+  {
     version: "4.2.5",
     date: "2027-01-01",
     items: [

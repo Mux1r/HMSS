@@ -162,7 +162,7 @@ export function MedHisDetails({
     ? allMeds.find((m) => m.code.toUpperCase() === subCode.toUpperCase())
     : undefined;
 
-  const safetyPills: { label: string; tone: "red" | "amber" | "blue" | "purple" | "zinc" }[] = [];
+  const safetyPills: { label: string; tone: "red" | "amber" | "blue" | "purple" | "zinc"; title?: string }[] = [];
   if (isFlagTrue(med.highAlert)) safetyPills.push({ label: "高警訊", tone: "red" });
   if (isFlagTrue(med.controlled)) {
     const lvl = /^[1-4]$/.test(med.controlled!.trim()) ? `管${med.controlled!.trim()}` : `管制藥`;
@@ -173,7 +173,13 @@ export function MedHisDetails({
   if (isFlagTrue(med.cannotCrush)) safetyPills.push({ label: "不可磨粉", tone: "amber" });
   if (isFlagTrue(med.ngCompatible)) safetyPills.push({ label: "管灌可用", tone: "blue" });
   if (isFlagTrue(med.pediatricLiquid)) safetyPills.push({ label: "兒科液劑", tone: "blue" });
-  if (isFlagTrue(med.beersCriteria)) safetyPills.push({ label: "Beers", tone: "amber" });
+  if (isFlagTrue(med.beersCriteria)) {
+    safetyPills.push({
+      label: "高齡慎用 (Beers)",
+      tone: "amber",
+      title: "AGS Beers Criteria：65 歲以上高齡病人潛在不適當用藥，開立前請評估適應症與療程",
+    });
+  }
   if (isFlagTrue(med.avoidG6pd)) safetyPills.push({ label: "避蠶豆症", tone: "red" });
   if (isFlagTrue(med.avoidAsthma)) safetyPills.push({ label: "避氣喘", tone: "red" });
   if (isFlagTrue(med.avoidMyasthenia)) safetyPills.push({ label: "避重症肌無力", tone: "red" });
@@ -356,6 +362,7 @@ export function MedHisDetails({
           {safetyPills.map((p) => (
             <span
               key={p.label}
+              title={p.title}
               className={cn(
                 "px-2 py-0.5 rounded-md border text-[11px] font-bold tracking-wide",
                 pillToneClass(p.tone),
