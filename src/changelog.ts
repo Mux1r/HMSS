@@ -2,6 +2,13 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "4.3.6",
+    date: "2027-01-01",
+    items: [
+      "調回清爽明亮的半透明毛玻璃底色（保留獨立 GPU 合成層抗閃爍最佳化），不再偏暗。",
+    ],
+  },
+  {
     version: "4.3.5",
     date: "2027-01-01",
     items: [

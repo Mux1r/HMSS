@@ -139,7 +139,7 @@
   --text-primary: #FFFFFF;
   --text-muted: #71717A;
   --field: #18181b;
-  --glass-bar: rgb(22 22 26 / 0.52);
+  --glass-bar: rgb(255 255 255 / 0.11);
   --glass-pop: rgb(39 39 42 / 0.42);
   --glass-modal: rgb(39 39 42 / 0.5);
   --glass-solid: rgb(39 39 42);
@@ -200,7 +200,7 @@
   --text-primary: #0F172A;
   --text-muted: #94A3B8;
   --field: #fdfeff;
-  --glass-bar: rgb(255 255 255 / 0.58);
+  --glass-bar: rgb(255 255 255 / 0.26);
   --glass-pop: rgb(255 255 255 / 0.42);
   --glass-modal: rgb(255 255 255 / 0.52);
   --glass-solid: rgb(255 255 255);
