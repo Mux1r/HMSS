@@ -184,10 +184,10 @@
   :root, [data-theme="light"] { --glass-bar: var(--glass-solid); --glass-pop: var(--glass-solid); --glass-modal: var(--glass-solid); }
 }
 
-/* AI 建議模式的背景：橘、紫各半 */
+/* AI 建議模式的背景：柔和紫暖微光（低飽和，不搶內文焦點） */
 .page-ai, [data-mode="ai"] .page-wash {
-  --wash-a: color-mix(in srgb, #f2854a 46%, transparent);
-  --wash-b: color-mix(in srgb, #8b65e0 40%, transparent);
+  --wash-a: color-mix(in srgb, #c97a52 22%, transparent);
+  --wash-b: color-mix(in srgb, #8566cf 20%, transparent);
 }
 
 @layer base {

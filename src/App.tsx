@@ -3564,10 +3564,14 @@ ${safetyText}`;
                                             const tierBadge = (tier: DrugRec["tier"]) => (
                                               <span
                                                 className={cn(
-                                                  "text-[11px] font-bold px-1.5 py-0.5 rounded shrink-0",
+                                                  "text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0",
                                                   tier === "首選"
-                                                    ? "bg-emerald-500/15 text-emerald-600"
-                                                    : "bg-slate-500/15 text-slate-500",
+                                                    ? theme === "dark"
+                                                      ? "bg-emerald-400/12 text-emerald-300/90"
+                                                      : "bg-emerald-50 text-emerald-700"
+                                                    : theme === "dark"
+                                                      ? "bg-white/[0.06] text-zinc-400"
+                                                      : "bg-slate-100 text-slate-500",
                                                 )}
                                               >
                                                 {tier}
@@ -3619,10 +3623,7 @@ ${safetyText}`;
                                                     >
                                                       <div
                                                         className={cn(
-                                                          "font-mono font-bold shrink-0 px-2 py-0.5 rounded text-xs",
-                                                          theme === "dark"
-                                                            ? "bg-white/10 text-zinc-300"
-                                                            : "bg-white border shadow-sm text-slate-800",
+                                                          "font-mono font-bold shrink-0 text-xs tracking-wider",
                                                           getDosageColor(code).text,
                                                         )}
                                                       >
@@ -3630,19 +3631,33 @@ ${safetyText}`;
                                                       </div>
                                                       <span
                                                         className={cn(
-                                                          "font-bold truncate text-sm md:text-base",
-                                                          theme === "dark" ? "text-zinc-200" : "text-slate-800",
+                                                          "font-semibold truncate text-sm md:text-base",
+                                                          theme === "dark" ? "text-zinc-100" : "text-slate-900",
                                                         )}
                                                       >
                                                         {name}
                                                       </span>
                                                       {tierBadge(tier)}
                                                       {isSelfPayOnly ? (
-                                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500 shrink-0">
+                                                        <span
+                                                          className={cn(
+                                                            "text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0",
+                                                            theme === "dark"
+                                                              ? "bg-amber-400/12 text-amber-300/90"
+                                                              : "bg-amber-50 text-amber-700",
+                                                          )}
+                                                        >
                                                           自費{med.priceRegular ? ` $${Math.round(med.priceRegular)}` : ""}
                                                         </span>
                                                       ) : isNhiCovered ? (
-                                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-500 shrink-0">
+                                                        <span
+                                                          className={cn(
+                                                            "text-[10px] font-medium px-1.5 py-0.5 rounded shrink-0",
+                                                            theme === "dark"
+                                                              ? "bg-white/[0.06] text-zinc-400"
+                                                              : "bg-slate-100 text-slate-500",
+                                                          )}
+                                                        >
                                                           健保
                                                         </span>
                                                       ) : null}
@@ -4059,9 +4074,14 @@ ${safetyText}`;
                                                   key={`group-${limitKey}`}
                                                   className="space-y-3 w-full max-w-full min-w-0 overflow-hidden"
                                                 >
-                                                  <div className="flex items-center gap-2.5 px-1 w-full max-w-full min-w-0 overflow-hidden">
-                                                    <div className="w-[3px] h-3 bg-gradient-to-b from-blue-500 via-purple-500 to-orange-500 rounded-full rotate-[15deg] shadow-lg shadow-purple-500/20 shrink-0" />
-                                                    <span className="text-[13px] font-black bg-gradient-to-r from-blue-400 via-purple-400 to-orange-400 bg-clip-text text-transparent uppercase tracking-[0.2em] truncate flex-1 min-w-0">
+                                                  <div className="flex items-center gap-2 px-1 w-full max-w-full min-w-0 overflow-hidden">
+                                                    <div className="w-[3px] h-3.5 bg-purple-400/70 rounded-full shrink-0" />
+                                                    <span
+                                                      className={cn(
+                                                        "text-[13px] font-bold tracking-wider truncate flex-1 min-w-0",
+                                                        theme === "dark" ? "text-zinc-100" : "text-slate-900",
+                                                      )}
+                                                    >
                                                       {group.problem}
                                                     </span>
                                                   </div>
@@ -4070,13 +4090,13 @@ ${safetyText}`;
                                                       <div
                                                         key={`advice-${aIdx}`}
                                                         className={cn(
-                                                          "w-full max-w-full min-w-0 flex items-start gap-2 text-sm p-3 rounded-xl border overflow-hidden box-border break-words",
+                                                          "w-full max-w-full min-w-0 flex items-start gap-2 text-[13px] p-3 rounded-xl border overflow-hidden box-border break-words",
                                                           theme === "dark"
-                                                            ? "bg-blue-500/[0.04] border-blue-400/20 text-zinc-300"
-                                                            : "bg-blue-50 border-blue-200 text-slate-600",
+                                                            ? "bg-white/[0.02] border-white/[0.07] text-zinc-300"
+                                                            : "bg-slate-50/80 border-slate-200/80 text-slate-600",
                                                         )}
                                                       >
-                                                        <span className="text-blue-500 shrink-0 font-bold">※</span>
+                                                        <span className={cn("shrink-0 font-semibold", theme === "dark" ? "text-zinc-500" : "text-slate-400")}>※</span>
                                                         <span className="leading-relaxed">{text}</span>
                                                       </div>
                                                     ))}
@@ -4102,10 +4122,10 @@ ${safetyText}`;
                                                 {rec.summary.length > 0 && (
                                                   <div
                                                     className={cn(
-                                                      "p-4 rounded-xl border shadow-sm leading-relaxed font-normal text-justify space-y-2",
+                                                      "p-4 rounded-2xl border leading-relaxed font-normal text-justify space-y-2",
                                                       theme === "dark"
-                                                        ? "bg-gradient-to-br from-blue-500/10 via-purple-500/10 to-orange-500/5 border-white/5 text-zinc-300"
-                                                        : "bg-gradient-to-br from-blue-500/[0.04] via-purple-500/[0.04] to-orange-500/[0.02] border-slate-100 text-slate-700",
+                                                        ? "bg-white/[0.03] border-white/[0.08] text-zinc-200"
+                                                        : "bg-white/85 border-slate-200/80 text-slate-800",
                                                     )}
                                                   >
                                                     {rec.summary.map((text, sIdx) => (
@@ -4113,8 +4133,15 @@ ${safetyText}`;
                                                         {text}
                                                       </p>
                                                     ))}
-                                                    <p className="text-xs leading-relaxed text-amber-600/90 pt-1">
-                                                      ⚠️ AI 建議僅供醫療專業人員參考，處方前請依臨床判斷、仿單及院內規範確認。
+                                                    <p
+                                                      className={cn(
+                                                        "text-[11px] leading-relaxed pt-2 border-t",
+                                                        theme === "dark"
+                                                          ? "border-white/[0.06] text-zinc-500"
+                                                          : "border-slate-100 text-slate-400",
+                                                      )}
+                                                    >
+                                                      AI 建議僅供醫療專業人員參考，處方前請依臨床判斷、仿單及院內規範確認。
                                                     </p>
                                                   </div>
                                                 )}
@@ -4593,28 +4620,34 @@ ${safetyText}`;
           )}
         </AnimatePresence>
 
-        {/* 手機：收起是底部的藥丸，展開是滑上來的詳情頁。兩個各自進出場，不變形 */}
+        {/* 手機：收起化為頂部動態島藥丸（絕不與底部 AI 輸入列打架），展開從底部滑出、收合時輕縮回頂部動態島 */}
           <AnimatePresence>
             {selectedMed && !mobileExpanded && (
-              <motion.div {...anim.rise}
+              <motion.div {...anim.island}
                 key="med-pill"
-                className="md:hidden fixed inset-x-0 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-[100] flex justify-center pointer-events-none"
+                className="md:hidden fixed inset-x-0 top-[calc(var(--bar)+0.45rem)] z-[95] flex justify-center pointer-events-none px-3"
               >
                     <div
                       onClick={() => setMobileExpanded(true)}
                       style={medTint}
-                      className="tap pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-full glass select-none"
+                      className={cn(
+                        "tap pointer-events-auto flex items-center gap-2.5 pl-3.5 pr-2.5 py-2 rounded-full border backdrop-blur-xl shadow-lg select-none max-w-full",
+                        theme === "dark"
+                          ? "bg-zinc-950/90 border-white/15 shadow-black/40"
+                          : "bg-white/92 border-slate-200/90 shadow-slate-900/10",
+                      )}
                     >
-                      <span className={cn("font-mono font-black text-sm tracking-widest px-2 py-0.5 rounded border shrink-0", getDosageColor(selectedMed.code).bg, getDosageColor(selectedMed.code).text, getDosageColor(selectedMed.code).borderMain)}>
+                      <span className={cn("font-mono font-bold text-xs tracking-wider shrink-0", getDosageColor(selectedMed.code).text)}>
                         {selectedMed.code.trim()}
                       </span>
-                      <span className={cn("text-sm font-semibold max-w-[160px] truncate", theme === "dark" ? "text-white" : "text-slate-900")}>
+                      <span className={cn("text-xs font-semibold max-w-[175px] truncate", theme === "dark" ? "text-zinc-100" : "text-slate-900")}>
                         {selectedMed.component || selectedMed.genericName}
                       </span>
-                      <ChevronUp className={cn("w-4 h-4 shrink-0", theme === "dark" ? "text-zinc-500" : "text-slate-400")} />
+                      <ChevronDown className={cn("w-3.5 h-3.5 shrink-0", theme === "dark" ? "text-zinc-400" : "text-slate-400")} />
                       <button
                         onClick={(e) => { e.stopPropagation(); closeDetail(); }}
-                        className={cn("p-0.5 shrink-0 rounded-full", theme === "dark" ? "text-zinc-500 hover:text-white" : "text-slate-400 hover:text-slate-700")}
+                        aria-label="關閉藥品詳情"
+                        className={cn("p-1 -mr-0.5 shrink-0 rounded-full", theme === "dark" ? "text-zinc-400 hover:text-white hover:bg-white/10" : "text-slate-400 hover:text-slate-700 hover:bg-slate-100")}
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -4622,7 +4655,7 @@ ${safetyText}`;
               </motion.div>
             )}
             {selectedMed && mobileExpanded && (
-              <motion.div {...anim.sheet}
+              <motion.div {...anim.sheetIsland}
                 key="med-sheet"
                 style={medTint}
                 className="md:hidden fixed inset-x-0 bottom-0 z-[100] h-[84dvh] flex flex-col overflow-hidden glass-modal rounded-t-3xl border-x-0 border-b-0"

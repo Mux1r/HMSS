@@ -35,6 +35,32 @@ export const menu = enter('translateY(-6px)', 0.24); // 下拉選單
 export const menuUp = enter('translateY(6px)', 0.24); // 下面放不下，往上開的選單
 export const rise = enter('translateY(12px)', 0.28); // 從下方浮出：提示、清單項目
 export const sheet = enter('translateY(100%)', 0.45, false); // 從底部整頁滑上來：詳情
+/** 動態島彈出與收回：與頂部更新動態島同一套彈性曲線 */
+export const island = {
+  initial: still() ? { opacity: 0 } : { opacity: 0, y: -18, scale: 0.72 },
+  animate: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { duration: 0.42, ease: [0.22, 1.28, 0.36, 1] as const, opacity: { duration: 0.22, ease: 'easeOut' as const } },
+  },
+  exit: still()
+    ? { opacity: 0, transition: { duration: 0.14 } }
+    : { opacity: 0, y: -14, scale: 0.84, transition: { duration: 0.18, ease: 'easeIn' as const } },
+};
+/** 詳情頁收合配合動態島：展開從下方滑入，收起時輕縮上收至頂部動態島 */
+export const sheetIsland = {
+  initial: still() ? { opacity: 0 } : { y: '100%', opacity: 0.9 },
+  animate: {
+    y: 0,
+    scale: 1,
+    opacity: 1,
+    transition: { duration: 0.38, ease },
+  },
+  exit: still()
+    ? { opacity: 0, transition: { duration: 0.14 } }
+    : { y: -28, scale: 0.92, opacity: 0, transition: { duration: 0.24, ease } },
+};
 export const shade = enter('translateY(-24px)', 0.36, false, { duration: 0.12, ease: 'easeIn' }); // 設定：整頁直接換上，往下落一小段到位。不淡入，新舊文字才不會疊在一起
 export const drawer = enter('translateX(100%)', 0.4, false); // 從右邊滑進來：側欄、有「返回」的頁面
 
