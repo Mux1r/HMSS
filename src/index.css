@@ -30,12 +30,15 @@
   --color-brand-muted: #71717A;
 }
 
-/* 玻璃：top bar、選單、彈窗共用（與 Pheluna、Vitas、Synaphis 同一套）。無色，越上層越實 */
+/* 玻璃：top bar、選單、彈窗共用（與 Pheluna、Vitas、Synaphis 同一套）。鎖定獨立 GPU 合成層並移除高飽和濾鏡以消除捲動閃爍 */
 @utility glass {
   background-color: var(--tone, var(--glass-pop));
   border: 0.5px solid var(--glass-line);
-  backdrop-filter: blur(var(--frost, 14px)) saturate(1.4);
+  -webkit-backdrop-filter: blur(var(--frost, 12px));
+  backdrop-filter: blur(var(--frost, 12px));
   box-shadow: var(--glass-shadow);
+  transform: translateZ(0);
+  isolation: isolate;
 }
 @utility glass-modal {
   --tone: var(--glass-modal);
@@ -44,9 +47,10 @@
 /* top bar 的玻璃做在 ::before：自己有 backdrop-filter 的話，裡面的選單就模糊不到頁面 */
 @utility glass-bar {
   position: relative;
+  transform: translateZ(0);
   &::before {
     --tone: var(--glass-bar);
-    --frost: 7px;
+    --frost: 10px;
     content: "";
     position: absolute;
     inset: 0;
@@ -135,7 +139,7 @@
   --text-primary: #FFFFFF;
   --text-muted: #71717A;
   --field: #18181b;
-  --glass-bar: rgb(255 255 255 / 0.07);
+  --glass-bar: rgb(22 22 26 / 0.52);
   --glass-pop: rgb(39 39 42 / 0.42);
   --glass-modal: rgb(39 39 42 / 0.5);
   --glass-solid: rgb(39 39 42);
@@ -196,7 +200,7 @@
   --text-primary: #0F172A;
   --text-muted: #94A3B8;
   --field: #fdfeff;
-  --glass-bar: rgb(255 255 255 / 0.16);
+  --glass-bar: rgb(255 255 255 / 0.58);
   --glass-pop: rgb(255 255 255 / 0.42);
   --glass-modal: rgb(255 255 255 / 0.52);
   --glass-solid: rgb(255 255 255);
