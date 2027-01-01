@@ -2,6 +2,14 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "4.3.10",
+    date: "2027-01-01",
+    items: [
+      "頂部功能選單收合時僅顯示文字，展開選單才顯示各功能圖示。",
+      "設定頁改為從右上設定鈕彈性展開，並支援下拉跟手關閉。",
+    ],
+  },
+  {
     version: "4.3.9",
     date: "2027-01-01",
     items: [
