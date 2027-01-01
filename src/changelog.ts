@@ -2,6 +2,13 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "4.3.17",
+    date: "2027-01-02",
+    items: [
+      "修正點擊複製欄位放開時反饋動畫中間出現空心斷層的問題，改為均勻淡出。",
+    ],
+  },
+  {
     version: "4.3.16",
     date: "2027-01-01",
     items: [
