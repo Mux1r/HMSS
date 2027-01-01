@@ -2,6 +2,13 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "4.3.15",
+    date: "2027-01-01",
+    items: [
+      "完整補齊院內醫囑／檢驗代碼庫至 5,917 筆（修正先前 60 筆截斷造成缺漏的 08/09/12 開頭檢驗碼，如 12064 Anti-ENA-RO/LA、ANA、CBC、Creatinine、Sodium 等），並支援連字號與別名（Anti-Ro/La、SSA/SSB）搜尋。",
+    ],
+  },
+  {
     version: "4.3.14",
     date: "2027-01-01",
     items: [

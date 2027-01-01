@@ -42,7 +42,7 @@ export function searchOrdersLocal(items: OrderCode[], query: string, group: stri
   const q = query.trim().toLowerCase();
   if (!q) return pool;
 
-  const tokens = q.split(/[\s,，、/+＋]+/).filter(Boolean);
+  const tokens = q.split(/[\s,，、/+＋-]+/).filter(Boolean);
   const scored: { item: OrderCode; score: number }[] = [];
 
   for (const it of pool) {
