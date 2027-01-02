@@ -1,4 +1,4 @@
-export type IconStyle = "pro" | "mascot";
+export type IconStyle = "pro" | "pro-light" | "mascot";
 
 export type InstallPlatform = "ios" | "android" | "windows";
 

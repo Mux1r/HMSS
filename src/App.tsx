@@ -904,23 +904,23 @@ const [isSyncing, setIsSyncing] = useState(false);
   // index.html 開頭已經決定好了
   const [theme, setTheme] = useState<"light" | "dark">(() => (document.documentElement.dataset.theme === "light" ? "light" : "dark"));
 
-  const [iconStyle, setIconStyle] = useState<IconStyle>(() =>
-    typeof window !== "undefined" && localStorage.getItem("hmss_icon_style") === "mascot"
-      ? "mascot"
-      : "pro",
-  );
-  const appIconSrc = iconStyle === "mascot" ? "./mascot-192.png?v=3" : "./icon-192.png?v=3";
+  const [iconStyle, setIconStyle] = useState<IconStyle>(() => {
+    if (typeof window === "undefined") return "pro";
+    const s = localStorage.getItem("hmss_icon_style");
+    return s === "mascot" ? "mascot" : s === "pro-light" ? "pro-light" : "pro";
+  });
+  const appIconSrc = iconStyle === "mascot" ? "./mascot-192.png?v=5" : iconStyle === "pro-light" ? "./icon-light-192.png?v=1" : "./icon-192.png?v=5";
 
   useEffect(() => {
     try {
       localStorage.setItem("hmss_icon_style", iconStyle);
     } catch {}
     const fav = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    if (fav) fav.href = iconStyle === "mascot" ? "./mascot-favicon.png?v=3" : "./favicon.png?v=3";
+    if (fav) fav.href = iconStyle === "mascot" ? "./mascot-favicon.png?v=5" : iconStyle === "pro-light" ? "./favicon-light.png?v=1" : "./favicon.png?v=5";
     const apple = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
-    if (apple) apple.href = iconStyle === "mascot" ? "./mascot-192.png?v=3" : "./apple-touch-icon.png?v=3";
+    if (apple) apple.href = iconStyle === "mascot" ? "./mascot-192.png?v=5" : iconStyle === "pro-light" ? "./apple-touch-icon-light.png?v=1" : "./apple-touch-icon.png?v=5";
     const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
-    if (manifest) manifest.href = iconStyle === "mascot" ? "./manifest-mascot.json?v=2" : "./manifest.json?v=7";
+    if (manifest) manifest.href = iconStyle === "mascot" ? "./manifest-mascot.json?v=3" : iconStyle === "pro-light" ? "./manifest-light.json?v=1" : "./manifest.json?v=9";
   }, [iconStyle]);
 
   // 已安裝的 app 圖示不會跟著變；切換時靜默更新 App 內圖示，需要換主畫面時由設定「更換圖示」進入步驟
@@ -2471,7 +2471,7 @@ ${safetyText}`;
             appName="Rixvia"
             theme={theme}
             iconStyle={iconStyle}
-            icons={{ pro: "./icon-192.png?v=3", mascot: "./mascot-192.png?v=3" }}
+            icons={{ pro: "./icon-192.png?v=5", "pro-light": "./icon-light-192.png?v=1", mascot: "./mascot-192.png?v=5" }}
             hasDeferredPrompt={!!deferredPrompt}
             onInstall={handleInstallApp}
             onClose={() => setIsInstallPickerOpen(false)}

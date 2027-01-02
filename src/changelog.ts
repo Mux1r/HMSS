@@ -2,6 +2,13 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "4.3.21",
+    date: "2027-01-02",
+    items: [
+      "安裝與更換圖示新增三款可選（深色標誌／淺色標誌／角色圖示），並依目前深淺主題自動預選。",
+    ],
+  },
+  {
     version: "4.3.20",
     date: "2027-01-02",
     items: [
