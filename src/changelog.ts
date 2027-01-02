@@ -2,6 +2,13 @@
 // 寫使用者看得到的改變，用他們的話講；純內部調整就寫「小修正」。
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
+    version: "4.3.19",
+    date: "2027-01-02",
+    items: [
+      "所有 App 圖示（標誌款／角色款與分頁小圖示）皆套用 22.5% 柔和圓角，不再是直角方塊。",
+    ],
+  },
+  {
     version: "4.3.18",
     date: "2027-01-02",
     items: [
