@@ -2619,7 +2619,7 @@ ${safetyText}`;
 
       {/* 懸浮的 top bar：標誌＋全名、功能下拉、AI 建議按鈕，最右邊設定，與 Pheluna、Vitas 同一套 */}
       <header
-        className="glass-bar h-12 mx-2 md:mx-4 mt-[calc(0.5rem+env(safe-area-inset-top))] px-2 rounded-full flex items-center justify-between shrink-0 z-[70]"
+        className="relative glass-bar h-12 mx-2 md:mx-4 mt-[calc(0.5rem+env(safe-area-inset-top))] px-2 rounded-full flex items-center justify-between shrink-0 z-[70]"
       >
         {/* 收藏頁、手機的藥品詳情：名稱讓位給返回，寫的是會回到哪裡 */}
         <div ref={barRef} className="flex items-center shrink-0">
@@ -2631,8 +2631,8 @@ ${safetyText}`;
                 <BrandMark mascot={iconStyle === "mascot"} className="w-7 h-7 -m-0.5 shrink-0 max-[350px]:hidden" />
                 <BrandName />
               </span>
-              {/* 動態島融合膠囊：模式切換 ↔ 立即更新（同一顆容器彈性變形、微彈動＋掃光） */}
-              <div className="relative ml-2.5" onKeyDown={(e) => { if (e.key === "Escape") setIsModeMenuOpen(false); }}>
+              {/* 動態島融合膠囊：置中於頁首正中央，模式切換 ↔ 立即更新 */}
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10" onKeyDown={(e) => { if (e.key === "Escape") setIsModeMenuOpen(false); }}>
                 <motion.div
                   layout
                   animate={
@@ -2727,7 +2727,7 @@ ${safetyText}`;
                       <div className="fixed inset-0 z-40" onClick={() => setIsModeMenuOpen(false)} />
                       <motion.div {...anim.menu}
                         role="menu"
-                        className="absolute top-full left-0 mt-3 p-1.5 min-w-[200px] max-h-[70vh] overflow-y-auto no-scrollbar glass rounded-[22px] z-50"
+                        className="absolute top-full left-1/2 -translate-x-1/2 mt-3 p-1.5 min-w-[200px] max-h-[70vh] overflow-y-auto no-scrollbar glass rounded-[22px] z-50"
                       >
                         <button
                           role="menuitem"
